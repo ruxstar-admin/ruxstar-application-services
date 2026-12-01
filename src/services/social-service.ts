@@ -25,7 +25,7 @@ export interface ApiAuthor {
   verified: boolean;
 }
 
-interface ApiPost {
+export interface ApiPost {
   id: string;
   author: ApiAuthor;
   kind: PostKind;
@@ -71,7 +71,7 @@ export const toAuthor = (a: ApiAuthor): Author => ({
   verified: a.verified,
 });
 
-const toPost = ({ author, media, counts, ...rest }: ApiPost): Post => ({
+export const toPost = ({ author, media, counts, ...rest }: ApiPost): Post => ({
   ...rest,
   author: toAuthor(author),
   photos: media,
@@ -120,8 +120,11 @@ export const SocialService = {
   /** A JPEG the app has already shrunk. Returns the id to pass to `createPost`. */
   uploadPhoto: (token: string, jpeg: Uint8Array<ArrayBuffer>) =>
     apiPostBytes<PostPhoto & { id: string }>('/v1/social/media', { data: jpeg, type: 'image/jpeg' }, token),
-  /** `businessId` says which business a business post is for; needed when the vendor has more than one. */
-  createPost: async (token: string, post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string }) =>
+  /**
+   * `businessId` says which business a business post is for; needed when the vendor has more than one.
+   * `communityId` posts into a community, where only its admins and granted posters may post; it shows only there.
+   */
+  createPost: async (token: string, post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string }) =>
     toPost(await apiPost<ApiPost>('/v1/social/posts', post, token)),
   updatePost: async (token: string, id: string, text: string) => toPost(await apiPatch<ApiPost>(path(id), { text }, token)),
   deletePost: (token: string, id: string) => apiDelete<Done>(path(id), token),

@@ -12,9 +12,10 @@ import type { Post } from '@/types/social';
 
 /**
  * The "…" menu for a post and everything it can lead to: edit, delete (confirmed), report.
+ * `canRemove` lets a community's admins delete other people's posts there too.
  * Returns `openMenu` for the card and `sheets` to render once on the screen.
  */
-export function usePostMenu({ onRemoved }: { onRemoved: (post: Post) => void }) {
+export function usePostMenu({ onRemoved, canRemove }: { onRemoved: (post: Post) => void; canRemove?: (post: Post) => boolean }) {
   const router = useRouter();
   const token = useAuthToken();
   const removePost = useFeedStore((s) => s.removePost);
@@ -67,7 +68,12 @@ export function usePostMenu({ onRemoved }: { onRemoved: (post: Post) => void }) 
             <ListRow icon="trash-outline" title="Delete post" destructive onPress={() => chooseFromMenu(() => setDeleting(true))} />
           </>
         ) : (
-          <ListRow icon="flag-outline" title="Report post" onPress={() => chooseFromMenu(() => setReporting(true))} />
+          <>
+            {target && canRemove?.(target) ? (
+              <ListRow icon="trash-outline" title="Remove post" destructive onPress={() => chooseFromMenu(() => setDeleting(true))} />
+            ) : null}
+            <ListRow icon="flag-outline" title="Report post" onPress={() => chooseFromMenu(() => setReporting(true))} />
+          </>
         )}
       </BottomSheet>
 
@@ -81,9 +87,9 @@ export function usePostMenu({ onRemoved }: { onRemoved: (post: Post) => void }) 
 
       <ConfirmSheet
         visible={deleting}
-        title="Delete this post?"
-        message="It will be removed for everyone. This cannot be undone."
-        confirmLabel="Delete"
+        title={target?.mine ? 'Delete this post?' : 'Remove this post?'}
+        message={target?.mine ? 'It will be removed for everyone. This cannot be undone.' : 'It will be removed from the community for everyone. This cannot be undone.'}
+        confirmLabel={target?.mine ? 'Delete' : 'Remove'}
         loading={busy}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(false)}

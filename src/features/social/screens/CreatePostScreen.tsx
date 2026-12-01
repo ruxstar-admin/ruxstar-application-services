@@ -53,6 +53,7 @@ const ratioOf = (asset: ImagePicker.ImagePickerAsset) =>
  * Create a post (up to four photos and a caption), or edit the text of your own post when opened with an `id`.
  * Photos come first: pick or take them, choose their shape, drag them into order, then write.
  * `kind=business` posts to the Business tab; the vendor portal opens it that way.
+ * `communityId` (with `communityName`) posts into a community, which is the only place it shows.
  */
 export function CreatePostScreen() {
   const router = useRouter();
@@ -65,9 +66,12 @@ export function CreatePostScreen() {
     kind: kindParam,
     businessId: businessParam,
     teamOf,
-  } = useLocalSearchParams<{ id?: string; text?: string; kind?: PostKind; businessId?: string; teamOf?: string }>();
+    communityId,
+    communityName,
+  } = useLocalSearchParams<{ id?: string; text?: string; kind?: PostKind; businessId?: string; teamOf?: string; communityId?: string; communityName?: string }>();
   const editing = !!id;
-  const kind: PostKind = kindParam === 'business' ? 'business' : 'personal';
+  const inCommunity = !editing && !!communityId;
+  const kind: PostKind = kindParam === 'business' && !inCommunity ? 'business' : 'personal';
   // From Work, `teamOf` names the business someone posts for; it goes out as the owner's.
   const forTeam = kind === 'business' && !!teamOf && !!businessParam;
   // A new post starts with photos, so only editing opens the keyboard.
@@ -168,14 +172,15 @@ export function CreatePostScreen() {
         const saved = await SocialService.updatePost(token, id, text.trim());
         editPost(saved.id, { text: saved.text, editedAt: saved.editedAt });
       } else {
-        addPost(
-          await SocialService.createPost(token, {
-            text: text.trim(),
-            mediaIds: drafts.map((d) => d.id!),
-            kind,
-            ...(kind === 'business' && businessId ? { businessId } : {}),
-          }),
-        );
+        const post = await SocialService.createPost(token, {
+          text: text.trim(),
+          mediaIds: drafts.map((d) => d.id!),
+          kind,
+          ...(kind === 'business' && businessId ? { businessId } : {}),
+          ...(inCommunity ? { communityId } : {}),
+        });
+        // A community post shows on the community's page only, which reloads when it is shown again.
+        if (!inCommunity) addPost(post);
       }
       Feedback.success();
       router.back();
@@ -185,7 +190,9 @@ export function CreatePostScreen() {
         forTeam && err instanceof ApiError && err.status >= 400 && err.status < 500
           ? err.message
           : err instanceof ApiError && err.status === 403
-            ? 'Only vendors can post to a business page.'
+            ? inCommunity
+              ? 'Only the admins and people they let post can post in this community.'
+              : 'Only vendors can post to a business page.'
             : 'Could not post. Please try again.',
       );
     } finally {
@@ -193,7 +200,7 @@ export function CreatePostScreen() {
     }
   };
 
-  const title = editing ? 'Edit post' : kind === 'business' ? 'New business post' : 'New post';
+  const title = editing ? 'Edit post' : kind === 'business' ? 'New business post' : inCommunity ? 'New community post' : 'New post';
 
   return (
     <ScreenContainer
@@ -205,6 +212,7 @@ export function CreatePostScreen() {
       {kind === 'business' && !editing ? (
         <Badge label={forTeam ? `Posts for ${teamOf}, under the owner’s name` : 'Shows on your Business tab'} tone="accent" />
       ) : null}
+      {inCommunity ? <Badge label={communityName ? `Posts in ${communityName} only` : 'Posts in this community only'} tone="accent" /> : null}
       {kind === 'business' && !editing && (businesses.data?.length ?? 0) > 1 ? (
         <View style={styles.picker}>
           <Text style={styles.pickerLabel}>Posting for</Text>
