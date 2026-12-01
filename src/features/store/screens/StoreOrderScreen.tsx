@@ -23,7 +23,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { StoreService } from '@/services/store-service';
@@ -124,7 +124,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
       setBusy(false);
     }
   };
-  const askReturn = (ask: ReturnAsk) => void run(() => StoreService.requestReturn(token, order.id, ask, { idempotencyKey: newIdempotencyKey() }));
+  const askReturn = (ask: ReturnAsk) => void run(() => withActionKey('store-return-request', { id: order.id, ask }, (idempotencyKey) => StoreService.requestReturn(token, order.id, ask, { idempotencyKey })));
 
   const full = order.refunds.find((r) => r.kind === 'full');
   const windowLine = order.canReturn ? returnWindowText(order.returnUntil, now) : null;
@@ -253,7 +253,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
         message={unpaid ? 'Nothing has been paid, so nothing is charged.' : `${money(order.price.total)} goes back to how you paid.`}
         confirmLabel="Cancel order"
         loading={busy}
-        onConfirm={() => void run(() => StoreService.cancel(token, order.id, undefined, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run(() => withActionKey('store-cancel', order.id, (idempotencyKey) => StoreService.cancel(token, order.id, undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       {order.canReturn ? <ReturnSheet order={order} visible={sheet === 'return'} busy={busy} failure={sheetFailure} onCancel={() => setSheet(null)} onConfirm={askReturn} /> : null}

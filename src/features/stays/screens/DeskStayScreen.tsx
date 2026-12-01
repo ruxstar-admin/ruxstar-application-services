@@ -20,7 +20,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { istDayKey } from '@/lib/booking/days';
 import { nightsBetween } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
@@ -163,7 +163,7 @@ function StayView({ stay, property, now, setStay, reload }: { stay: DeskReservat
         message="They can then tell Ruxstar within the check window if something’s wrong. If they don’t, your share is paid out."
         confirmLabel="Yes, moved in"
         loading={busy}
-        onConfirm={() => void run(() => StaysDeskService.movedIn(token, stay.id, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run(() => withActionKey('stay-moved-in', stay.id, (idempotencyKey) => StaysDeskService.movedIn(token, stay.id, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <MoveOutSheet
@@ -172,7 +172,7 @@ function StayView({ stay, property, now, setStay, reload }: { stay: DeskReservat
         busy={busy}
         failure={sheetFailure}
         onCancel={() => setSheet(null)}
-        onConfirm={(on, reason) => void run(() => StaysDeskService.moveOut(token, stay.id, { on, ...(reason ? { reason } : {}) }, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(on, reason) => void run(() => withActionKey('stay-move-out', { id: stay.id, on, reason }, (idempotencyKey) => StaysDeskService.moveOut(token, stay.id, { on, ...(reason ? { reason } : {}) }, { idempotencyKey })))}
       />
       <ReasonSheet
         visible={sheet === 'cancel'}
@@ -183,7 +183,7 @@ function StayView({ stay, property, now, setStay, reload }: { stay: DeskReservat
         confirmLabel="Cancel and refund"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(reason) => void run(() => StaysDeskService.cancel(token, stay.id, reason, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(reason) => void run(() => withActionKey('stay-desk-cancel', { id: stay.id, reason }, (idempotencyKey) => StaysDeskService.cancel(token, stay.id, reason, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
     </ScreenContainer>

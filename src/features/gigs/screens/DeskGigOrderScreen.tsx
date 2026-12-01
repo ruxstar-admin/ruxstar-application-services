@@ -18,7 +18,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { GigDeskService } from '@/services/gigs-service';
@@ -82,7 +82,7 @@ function OrderView({ order, rules, setOrder }: { order: GigOrder; rules: GigsRul
     setBusy(true);
     setFailure(null);
     try {
-      setOrder(await GigDeskService.accept(token, order.id, { idempotencyKey: newIdempotencyKey() }));
+      setOrder(await withActionKey('gig-accept', order.id, (idempotencyKey) => GigDeskService.accept(token, order.id, { idempotencyKey })));
       Feedback.success();
     } catch (err) {
       Feedback.error();
@@ -196,7 +196,7 @@ function OrderView({ order, rules, setOrder }: { order: GigOrder; rules: GigsRul
         confirmLabel="Decline"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(reason) => void decide(() => GigDeskService.decline(token, order.id, reason, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(reason) => void decide(() => withActionKey('gig-decline', { id: order.id, reason }, (idempotencyKey) => GigDeskService.decline(token, order.id, reason, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <ReasonSheet
@@ -208,7 +208,7 @@ function OrderView({ order, rules, setOrder }: { order: GigOrder; rules: GigsRul
         confirmLabel="Cancel order"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(reason) => void decide(() => GigDeskService.cancel(token, order.id, reason, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(reason) => void decide(() => withActionKey('gig-desk-cancel', { id: order.id, reason }, (idempotencyKey) => GigDeskService.cancel(token, order.id, reason, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
     </ScreenContainer>

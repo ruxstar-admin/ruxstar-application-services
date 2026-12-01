@@ -18,7 +18,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { FreelanceService } from '@/services/gigs-service';
 import type { GigPhoto, MyGig } from '@/types/gigs';
@@ -86,8 +86,8 @@ function Dashboard({ gig, setGig, reload, fresh }: { gig: MyGig; setGig: (g: MyG
     }
   };
 
-  const publish = () => run('publish', () => FreelanceService.publish(token, gig.id, { idempotencyKey: newIdempotencyKey() }));
-  const pause = () => run('pause', () => FreelanceService.pause(token, gig.id, { idempotencyKey: newIdempotencyKey() }));
+  const publish = () => run('publish', () => withActionKey('gig-publish', gig.id, (idempotencyKey) => FreelanceService.publish(token, gig.id, { idempotencyKey })));
+  const pause = () => run('pause', () => withActionKey('gig-pause', gig.id, (idempotencyKey) => FreelanceService.pause(token, gig.id, { idempotencyKey })));
   const footer = removed ? null : gig.status === 'live' ? (
     <PrimaryButton label="Pause this gig" variant="outline" loading={busy === 'pause'} onPress={pause} />
   ) : needsKyc ? (

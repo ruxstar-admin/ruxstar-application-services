@@ -21,7 +21,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { reviewsOf } from '@/services/review-service';
 import { TurfService } from '@/services/turf-service';
@@ -100,7 +100,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
     setFailure(null);
     try {
       const whole = !picked || picked.length === cancellable.length;
-      await TurfService.cancel(token, booking.id, whole ? undefined : picked, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('turf-cancel', { id: booking.id, whole, picked }, (idempotencyKey) => TurfService.cancel(token, booking.id, whole ? undefined : picked, { idempotencyKey }));
       Feedback.success();
       reload();
     } catch (err) {

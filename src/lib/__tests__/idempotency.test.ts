@@ -1,5 +1,5 @@
 import { ApiError } from '../api-error';
-import { IdempotentAttempt, keepIdempotencyKey, newIdempotencyKey } from '../idempotency';
+import { IdempotentAttempt, keepIdempotencyKey, newIdempotencyKey, withActionKey } from '../idempotency';
 
 describe('keepIdempotencyKey', () => {
   it('keeps the key when the server may have done the work', () => {
@@ -61,5 +61,46 @@ describe('IdempotentAttempt', () => {
   it('keeps the key across taps before any answer', () => {
     const attempt = new IdempotentAttempt();
     expect(attempt.keyFor(['a', 1])).toBe(attempt.keyFor(['a', 1]));
+  });
+});
+
+describe('withActionKey', () => {
+  it('sends the same key on a retry after a network error', async () => {
+    const keys: string[] = [];
+    const send = async (key: string) => {
+      keys.push(key);
+      if (keys.length === 1) throw ApiError.network();
+      return 'done';
+    };
+    await expect(withActionKey('cancel', { id: 'o1' }, send)).rejects.toBeInstanceOf(ApiError);
+    await expect(withActionKey('cancel', { id: 'o1' }, send)).resolves.toBe('done');
+    expect(keys[0]).toBe(keys[1]);
+  });
+
+  it('makes a new key after the action succeeded', async () => {
+    const keys: string[] = [];
+    const send = async (key: string) => void keys.push(key);
+    await withActionKey('publish', { id: 'e1' }, send);
+    await withActionKey('publish', { id: 'e1' }, send);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
+  it('makes a new key after a real refusal', async () => {
+    const keys: string[] = [];
+    const send = async (key: string) => {
+      keys.push(key);
+      if (keys.length === 1) throw new ApiError(409, 'x');
+    };
+    await expect(withActionKey('approve', { id: 'g1' }, send)).rejects.toBeInstanceOf(ApiError);
+    await withActionKey('approve', { id: 'g1' }, send);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
+  it('keeps separate keys for different inputs', async () => {
+    const keys: string[] = [];
+    const send = async (key: string) => void keys.push(key);
+    await withActionKey('moveOut', { on: '2026-12-01' }, send);
+    await withActionKey('moveOut', { on: '2026-12-02' }, send);
+    expect(keys[0]).not.toBe(keys[1]);
   });
 });

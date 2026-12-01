@@ -21,7 +21,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { boardKey, type BoardColumn, type BoardRow } from '@/lib/booking/board';
 import { istDayKey } from '@/lib/booking/days';
 import { Feedback } from '@/lib/haptics';
@@ -124,7 +124,7 @@ function SlotSheet({ ground, picked, onClose, onDone }: { ground: DeskGround; pi
                     variant={booking.arrival === 'arrived' ? 'primary' : 'outline'}
                     disabled={!choices.arrived || booking.arrival === 'arrived'}
                     loading={busy === 'arrived'}
-                    onPress={() => run('arrived', () => TurfDeskService.arrival(token, booking.id, booking.n, 'arrived', { idempotencyKey: newIdempotencyKey() }))}
+                    onPress={() => run('arrived', () => withActionKey('turf-arrived', { id: booking.id, n: booking.n }, (idempotencyKey) => TurfDeskService.arrival(token, booking.id, booking.n, 'arrived', { idempotencyKey })))}
                   />
                 </View>
                 <View style={styles.half}>
@@ -133,7 +133,7 @@ function SlotSheet({ ground, picked, onClose, onDone }: { ground: DeskGround; pi
                     variant={booking.arrival === 'no_show' ? 'primary' : 'outline'}
                     disabled={!choices.noShow || booking.arrival === 'no_show'}
                     loading={busy === 'no_show'}
-                    onPress={() => run('no_show', () => TurfDeskService.arrival(token, booking.id, booking.n, 'no_show', { idempotencyKey: newIdempotencyKey() }))}
+                    onPress={() => run('no_show', () => withActionKey('turf-no-show', { id: booking.id, n: booking.n }, (idempotencyKey) => TurfDeskService.arrival(token, booking.id, booking.n, 'no_show', { idempotencyKey })))}
                   />
                 </View>
               </View>
@@ -160,7 +160,7 @@ function SlotSheet({ ground, picked, onClose, onDone }: { ground: DeskGround; pi
               <PrimaryButton
                 label="Unblock"
                 loading={busy === 'unblock'}
-                onPress={() => run('unblock', () => TurfDeskService.unblock(token, court.id, [slot.startAt], { idempotencyKey: newIdempotencyKey() }))}
+                onPress={() => run('unblock', () => withActionKey('turf-unblock', { court: court.id, at: slot.startAt }, (idempotencyKey) => TurfDeskService.unblock(token, court.id, [slot.startAt], { idempotencyKey })))}
               />
             ) : null}
           </>
@@ -176,7 +176,7 @@ function SlotSheet({ ground, picked, onClose, onDone }: { ground: DeskGround; pi
                 <PrimaryButton
                   label="Block this slot"
                   loading={busy === 'block'}
-                  onPress={() => run('block', () => TurfDeskService.block(token, court.id, [slot.startAt], note.trim() || undefined, { idempotencyKey: newIdempotencyKey() }))}
+                  onPress={() => run('block', () => withActionKey('turf-block', { court: court.id, at: slot.startAt, note: note.trim() || undefined }, (idempotencyKey) => TurfDeskService.block(token, court.id, [slot.startAt], note.trim() || undefined, { idempotencyKey })))}
                 />
                 <Text style={styles.small}>Nobody can book a blocked slot until you unblock it.</Text>
               </>
@@ -198,7 +198,7 @@ function SlotSheet({ ground, picked, onClose, onDone }: { ground: DeskGround; pi
           loading={busy === 'cancel'}
           failure={failure}
           onConfirm={(reason) =>
-            run('cancel', () => TurfDeskService.cancel(token, booking.id, { ...(booking.weeks > 1 ? { occurrences: [booking.n] } : {}), reason }, { idempotencyKey: newIdempotencyKey() }))
+            run('cancel', () => withActionKey('turf-desk-cancel-booking', { id: booking.id, n: booking.n, reason }, (idempotencyKey) => TurfDeskService.cancel(token, booking.id, { ...(booking.weeks > 1 ? { occurrences: [booking.n] } : {}), reason }, { idempotencyKey })))
           }
           onCancel={() => setCancelling(false)}
         />

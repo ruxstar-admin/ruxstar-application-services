@@ -21,7 +21,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { GigsService } from '@/services/gigs-service';
@@ -219,7 +219,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
         confirmLabel="Approve and complete"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(note) => void run(() => GigsService.approve(token, order.id, note || undefined, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(note) => void run(() => withActionKey('gig-approve', { id: order.id, note: note || undefined }, (idempotencyKey) => GigsService.approve(token, order.id, note || undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <NoteSheet
@@ -233,7 +233,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
         confirmLabel="Send"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(note) => void run(() => GigsService.revision(token, order.id, note, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(note) => void run(() => withActionKey('gig-revision', { id: order.id, note }, (idempotencyKey) => GigsService.revision(token, order.id, note, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <NoteSheet
@@ -247,7 +247,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
         confirmLabel="Report"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(reason) => void run(() => GigsService.problem(token, order.id, reason, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(reason) => void run(() => withActionKey('gig-problem', { id: order.id, reason }, (idempotencyKey) => GigsService.problem(token, order.id, reason, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <ConfirmSheet
@@ -256,7 +256,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
         message={sheetFailure ?? (unpaid ? 'Nothing has been paid, so nothing is charged.' : `${money(order.price.total)} goes back to how you paid.`)}
         confirmLabel="Cancel order"
         loading={busy}
-        onConfirm={() => void run(() => GigsService.cancel(token, order.id, undefined, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run(() => withActionKey('gig-cancel', order.id, (idempotencyKey) => GigsService.cancel(token, order.id, undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
     </ScreenContainer>

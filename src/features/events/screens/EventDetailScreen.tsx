@@ -20,7 +20,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { EventsService } from '@/services/events-service';
 import type { EventDetail, MyWait } from '@/types/events';
@@ -85,7 +85,7 @@ function EventView({ event, reload }: { event: EventDetail; reload: () => void }
     setBusy(true);
     setFailure(null);
     try {
-      await EventsService.joinWaitlist(token, event.id, tierId, event.team ? 1 : quantity, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('event-waitlist', { id: event.id, tierId, quantity: event.team ? 1 : quantity }, (idempotencyKey) => EventsService.joinWaitlist(token, event.id, tierId, event.team ? 1 : quantity, { idempotencyKey }));
       Feedback.success();
       setJoining(false);
       reload();

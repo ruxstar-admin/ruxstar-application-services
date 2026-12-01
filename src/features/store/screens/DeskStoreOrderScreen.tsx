@@ -20,7 +20,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { StoreDeskService } from '@/services/store-service';
@@ -88,7 +88,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
           variant={i === 0 ? 'primary' : 'outline'}
           loading={busy === m}
           disabled={!!busy}
-          onPress={() => void run(m, () => StoreDeskService.move(token, order.id, m, { idempotencyKey: newIdempotencyKey() }))}
+          onPress={() => void run(m, () => withActionKey('store-move', { id: order.id, to: m }, (idempotencyKey) => StoreDeskService.move(token, order.id, m, { idempotencyKey })))}
         />
       ))}
     </>
@@ -196,7 +196,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
         confirmLabel="Cancel order"
         loading={busy === 'cancel'}
         failure={sheetFailure}
-        onConfirm={(reason) => void run('cancel', () => StoreDeskService.cancel(token, order.id, reason, { idempotencyKey: newIdempotencyKey() }), true)}
+        onConfirm={(reason) => void run('cancel', () => withActionKey('store-desk-cancel', { id: order.id, reason }, (idempotencyKey) => StoreDeskService.cancel(token, order.id, reason, { idempotencyKey })), true)}
         onCancel={() => setSheet(null)}
       />
       <ConfirmSheet
@@ -205,7 +205,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
         message={pickup ? 'The customer brings the items back. Refund them once you have the items.' : 'Get the items back, then refund the customer here.'}
         confirmLabel="Accept return"
         loading={busy === 'approve'}
-        onConfirm={() => void run('approve', () => StoreDeskService.decideReturn(token, order.id, 'approve', undefined, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run('approve', () => withActionKey('store-return-approve', order.id, (idempotencyKey) => StoreDeskService.decideReturn(token, order.id, 'approve', undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <ReasonSheet
@@ -217,7 +217,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
         confirmLabel="Turn it down"
         loading={busy === 'reject'}
         failure={sheetFailure}
-        onConfirm={(note) => void run('reject', () => StoreDeskService.decideReturn(token, order.id, 'reject', note, { idempotencyKey: newIdempotencyKey() }), true)}
+        onConfirm={(note) => void run('reject', () => withActionKey('store-return-reject', { id: order.id, note }, (idempotencyKey) => StoreDeskService.decideReturn(token, order.id, 'reject', note, { idempotencyKey })), true)}
         onCancel={() => setSheet(null)}
       />
       <ConfirmSheet
@@ -226,7 +226,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
         message={r ? `${money(r.amount)} goes back to the customer now. This can’t be undone.` : ''}
         confirmLabel="Refund the customer"
         loading={busy === 'received'}
-        onConfirm={() => void run('received', () => StoreDeskService.received(token, order.id, undefined, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run('received', () => withActionKey('store-received', order.id, (idempotencyKey) => StoreDeskService.received(token, order.id, undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
     </ScreenContainer>

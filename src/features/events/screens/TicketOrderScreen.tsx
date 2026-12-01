@@ -17,7 +17,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { openLink } from '@/lib/open-link';
 import { EventsService } from '@/services/events-service';
@@ -64,7 +64,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
   const cancel = async () => {
     setBusy(true);
     try {
-      await EventsService.cancel(token, order.id, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('event-ticket-cancel', order.id, (idempotencyKey) => EventsService.cancel(token, order.id, { idempotencyKey }));
       Feedback.success();
       reload();
     } catch (err) {

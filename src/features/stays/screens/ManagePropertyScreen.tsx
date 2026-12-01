@@ -18,7 +18,7 @@ import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { VendorStaysService } from '@/services/stays-service';
 import type { StayPhoto, VendorProperty } from '@/types/stays';
@@ -144,7 +144,7 @@ function Dashboard({ property, setProperty, reload, fresh }: { property: VendorP
       label="Publish"
       loading={busy === 'publish'}
       disabled={property.missing.length > 0}
-      onPress={() => run('publish', () => VendorStaysService.publish(token, property.id, { idempotencyKey: newIdempotencyKey() }))}
+      onPress={() => run('publish', () => withActionKey('property-publish', property.id, (idempotencyKey) => VendorStaysService.publish(token, property.id, { idempotencyKey })))}
     />
   ) : property.status === 'live' ? (
     <PrimaryButton label="Open the bed map" variant="outline" onPress={() => desk('/(customer)/stays-desk/[id]')} />

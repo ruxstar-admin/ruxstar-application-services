@@ -33,3 +33,24 @@ export class IdempotentAttempt {
     if (!keepIdempotencyKey(err)) this.current = null;
   }
 }
+
+/** Keys of writes that may still be in flight, by action and its inputs. */
+const inFlight = new Map<string, string>();
+
+/**
+ * Runs one write with the key for this action and these inputs. The key stays while a try may have gone through, so a
+ * retry, or a second tap while the first is still running, reuses it and the API applies the action once.
+ */
+export async function withActionKey<T>(action: string, inputs: unknown, send: (idempotencyKey: string) => Promise<T>): Promise<T> {
+  const id = `${action}:${JSON.stringify(inputs) ?? ''}`;
+  const key = inFlight.get(id) ?? newIdempotencyKey();
+  inFlight.set(id, key);
+  try {
+    const result = await send(key);
+    inFlight.delete(id);
+    return result;
+  } catch (err) {
+    if (!keepIdempotencyKey(err)) inFlight.delete(id);
+    throw err;
+  }
+}

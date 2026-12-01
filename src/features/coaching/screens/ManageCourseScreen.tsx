@@ -19,7 +19,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { VendorCoachingService } from '@/services/coaching-service';
 import type { VendorBatch, VendorCourse } from '@/types/coaching';
@@ -135,7 +135,7 @@ function Dashboard({ course, setCourse, reload, fresh }: { course: VendorCourse;
       label="Publish course"
       loading={busy === 'publish'}
       disabled={course.missing.length > 0}
-      onPress={() => run('publish', () => VendorCoachingService.publish(token, course.id, { idempotencyKey: newIdempotencyKey() }))}
+      onPress={() => run('publish', () => withActionKey('coaching-publish', course.id, (idempotencyKey) => VendorCoachingService.publish(token, course.id, { idempotencyKey })))}
     />
   ) : open ? (
     <PrimaryButton label="Add a batch" variant="outline" onPress={() => editBatch()} />

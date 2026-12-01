@@ -21,7 +21,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { CoachingService } from '@/services/coaching-service';
 import { reviewsOf } from '@/services/review-service';
@@ -77,7 +77,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: CoachingOrder; re
   const cancel = async () => {
     setBusy(true);
     try {
-      await CoachingService.cancel(token, order.id, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('coaching-cancel', order.id, (idempotencyKey) => CoachingService.cancel(token, order.id, { idempotencyKey }));
       Feedback.success();
       reload();
     } catch (err) {

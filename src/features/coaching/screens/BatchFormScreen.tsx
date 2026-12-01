@@ -18,7 +18,7 @@ import { dayLabel, istDays } from '@/features/events/lib/events';
 import { errorText } from '@/features/events/lib/messages';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
-import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
+import { keepIdempotencyKey, newIdempotencyKey, withActionKey } from '@/lib/api-client';
 import type { BoardColumn, BoardRow } from '@/lib/booking/board';
 import { istDayKey } from '@/lib/booking/days';
 import { Feedback } from '@/lib/haptics';
@@ -108,7 +108,7 @@ function Form({ rules, course, batch, coaches }: { rules: CoachingRules; course:
     setBusy('cancel');
     setFailure(null);
     try {
-      await VendorCoachingService.cancelBatch(token, batch.id, reason, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('batch-cancel', { id: batch.id, reason }, (idempotencyKey) => VendorCoachingService.cancelBatch(token, batch.id, reason, { idempotencyKey }));
       Feedback.success();
       setCancelling(false);
       router.back();

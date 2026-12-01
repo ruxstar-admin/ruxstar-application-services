@@ -18,7 +18,7 @@ import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { VendorTurfService } from '@/services/turf-service';
 import type { GroundPhoto, VendorGround } from '@/types/turf';
@@ -141,7 +141,7 @@ function Dashboard({ ground, setGround, reload, fresh }: { ground: VendorGround;
       label="Publish ground"
       loading={busy === 'publish'}
       disabled={ground.missing.length > 0}
-      onPress={() => run('publish', () => VendorTurfService.publish(token, ground.id, { idempotencyKey: newIdempotencyKey() }))}
+      onPress={() => run('publish', () => withActionKey('turf-publish', ground.id, (idempotencyKey) => VendorTurfService.publish(token, ground.id, { idempotencyKey })))}
     />
   ) : ground.status === 'live' ? (
     <PrimaryButton label="Open the board" variant="outline" onPress={() => router.push({ pathname: '/(customer)/ground-desk/[id]', params: { id: ground.id } })} />

@@ -24,7 +24,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { istDayKey } from '@/lib/booking/days';
 import { nightsBetween } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
@@ -225,7 +225,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         message={unpaid ? 'The bed goes to someone else.' : back ? `The bed is given up and ${money(back)} goes back to how you paid.` : 'The bed is given up. It’s too late for a refund by the property’s rule.'}
         confirmLabel="Cancel reservation"
         loading={busy}
-        onConfirm={() => void run(() => StaysService.cancel(token, stay.id, undefined, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run(() => withActionKey('stay-cancel', stay.id, (idempotencyKey) => StaysService.cancel(token, stay.id, undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <ReasonSheet
@@ -237,7 +237,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         confirmLabel="Send to Ruxstar"
         loading={busy}
         failure={sheetFailure}
-        onConfirm={(reason) => void run(() => StaysService.object(token, stay.id, reason, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(reason) => void run(() => withActionKey('stay-object', { id: stay.id, reason }, (idempotencyKey) => StaysService.object(token, stay.id, reason, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <ConfirmSheet
@@ -246,7 +246,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         message="Ruxstar stops looking into it and the owner is paid."
         confirmLabel="Withdraw"
         loading={busy}
-        onConfirm={() => void run(() => StaysService.withdrawObjection(token, stay.id, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={() => void run(() => withActionKey('stay-withdraw-objection', stay.id, (idempotencyKey) => StaysService.withdrawObjection(token, stay.id, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <NoticeSheet
@@ -255,7 +255,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         busy={busy}
         failure={sheetFailure}
         onCancel={() => setSheet(null)}
-        onConfirm={(on) => void run(() => StaysService.giveNotice(token, stay.id, on, { idempotencyKey: newIdempotencyKey() }))}
+        onConfirm={(on) => void run(() => withActionKey('stay-notice', { id: stay.id, on }, (idempotencyKey) => StaysService.giveNotice(token, stay.id, on, { idempotencyKey })))}
       />
     </ScreenContainer>
   );

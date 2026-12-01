@@ -191,7 +191,7 @@ export const apiPatch = <T>(path: string, body: Json, token: string, options?: W
 export const apiDelete = <T>(path: string, token: string, body?: Json, options?: WriteOptions): Promise<T> =>
   request<T>({ method: 'DELETE', path, body, token, ...options });
 
-export { IdempotentAttempt, keepIdempotencyKey, newIdempotencyKey } from './idempotency';
+export { IdempotentAttempt, keepIdempotencyKey, newIdempotencyKey, withActionKey } from './idempotency';
 
 export const apiPutBytes = <T>(path: string, bytes: NonNullable<RequestOptions['bytes']>, token: string): Promise<T> =>
   request<T>({ method: 'PUT', path, bytes, token });

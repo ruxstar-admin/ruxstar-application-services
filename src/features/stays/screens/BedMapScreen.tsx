@@ -17,7 +17,7 @@ import { errorText } from '@/features/events/lib/messages';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { boardKey, type BoardColumn, type BoardRow } from '@/lib/booking/board';
 import { istDayKey } from '@/lib/booking/days';
 import { addDays } from '@/lib/dates';
@@ -130,11 +130,11 @@ function BedSheet({ property, picked, onClose, onDone }: { property: DeskPropert
             label={bed.status === 'open' ? 'Mark this bed full' : 'Mark this bed free'}
             variant="outline"
             loading={busy === 'bed'}
-            onPress={() => run('bed', () => StaysDeskService.bedStatus(token, bed.id, bed.status === 'open' ? 'closed' : 'open', { idempotencyKey: newIdempotencyKey() }))}
+            onPress={() => run('bed', () => withActionKey('bed-status', { id: bed.id, from: bed.status }, (idempotencyKey) => StaysDeskService.bedStatus(token, bed.id, bed.status === 'open' ? 'closed' : 'open', { idempotencyKey })))}
           />
           <TextLink
             label={room.status === 'paused' ? `Open ${room.name} for reservations` : `Mark all of ${room.name} full`}
-            onPress={() => run('room', () => StaysDeskService.roomStatus(token, room.id, room.status === 'paused' ? 'live' : 'paused', { idempotencyKey: newIdempotencyKey() }))}
+            onPress={() => run('room', () => withActionKey('room-status', { id: room.id, from: room.status }, (idempotencyKey) => StaysDeskService.roomStatus(token, room.id, room.status === 'paused' ? 'live' : 'paused', { idempotencyKey })))}
           />
           <Text style={styles.small}>A full bed or room stays full on every day until you mark it free.</Text>
         </View>

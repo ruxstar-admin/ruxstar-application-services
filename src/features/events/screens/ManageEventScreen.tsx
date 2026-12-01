@@ -18,7 +18,7 @@ import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { VendorEventsService } from '@/services/events-service';
 import type { VendorEvent } from '@/types/events';
@@ -90,7 +90,7 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
   };
 
   const cancel = async () => {
-    const done = await run('cancel', () => VendorEventsService.cancel(token, event.id, reason.trim(), { idempotencyKey: newIdempotencyKey() }));
+    const done = await run('cancel', () => withActionKey('event-cancel', { id: event.id, reason: reason.trim() }, (idempotencyKey) => VendorEventsService.cancel(token, event.id, reason.trim(), { idempotencyKey })));
     if (done) setCancelling(false);
   };
 
@@ -115,7 +115,7 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
       label="Publish and start selling"
       loading={busy === 'publish'}
       disabled={event.missing.length > 0}
-      onPress={() => run('publish', () => VendorEventsService.publish(token, event.id, { idempotencyKey: newIdempotencyKey() }))}
+      onPress={() => run('publish', () => withActionKey('event-publish', event.id, (idempotencyKey) => VendorEventsService.publish(token, event.id, { idempotencyKey })))}
     />
   ) : event.status === 'live' && !event.online ? (
     <PrimaryButton label="Scan tickets" onPress={() => router.push({ pathname: '/(customer)/gate/[id]', params: { id: event.id } })} />

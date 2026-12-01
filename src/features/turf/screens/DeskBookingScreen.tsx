@@ -16,7 +16,7 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { TurfDeskService } from '@/services/turf-service';
 import type { DeskBooking, DeskGround, Occurrence } from '@/types/turf';
@@ -70,7 +70,7 @@ function BookingView({ booking, ground, now, reload }: { booking: DeskBooking; g
     setBusy(`${o.n}:${mark}`);
     setFailure(null);
     try {
-      await TurfDeskService.arrival(token, booking.id, o.n, mark, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('turf-arrival', { id: booking.id, n: o.n, mark }, (idempotencyKey) => TurfDeskService.arrival(token, booking.id, o.n, mark, { idempotencyKey }));
       Feedback.success();
       reload();
     } catch (err) {
@@ -93,7 +93,7 @@ function BookingView({ booking, ground, now, reload }: { booking: DeskBooking; g
     setFailure(null);
     try {
       const whole = picked.length === open.length;
-      await TurfDeskService.cancel(token, booking.id, { ...(whole ? {} : { occurrences: picked }), reason }, { idempotencyKey: newIdempotencyKey() });
+      await withActionKey('turf-desk-cancel', { id: booking.id, whole, picked, reason }, (idempotencyKey) => TurfDeskService.cancel(token, booking.id, { ...(whole ? {} : { occurrences: picked }), reason }, { idempotencyKey }));
       Feedback.success();
       setAsking(false);
       reload();
