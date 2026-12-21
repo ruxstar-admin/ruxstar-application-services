@@ -219,7 +219,12 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     } catch (err) {
       // An order that timed out may have been placed; trying again with the same key returns it instead of placing it twice.
       attempt.current.settle(err);
-      setError(messageOf(err));
+      if (err instanceof ApiError && err.code === 'COUPON_INVALID') {
+        setCouponCode(null);
+        setError(`${err.message} We took the coupon off. Check the new total and place the order again.`);
+      } else {
+        setError(messageOf(err));
+      }
       Feedback.error();
     } finally {
       setPlacing(false);
