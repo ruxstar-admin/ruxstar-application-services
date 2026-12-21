@@ -36,7 +36,15 @@ export type TeamPermission =
   | 'store.cancel'
   | 'store.returns'
   | 'store.products'
-  | 'store.stock';
+  | 'store.stock'
+  | 'salon.bookings'
+  | 'salon.block'
+  | 'salon.cancel'
+  | 'salon.arrivals'
+  | 'clinic.bookings'
+  | 'clinic.block'
+  | 'clinic.cancel'
+  | 'clinic.arrivals';
 
 /** One permission as the API describes it. `needs` is given along with it. */
 export interface PermissionInfo {

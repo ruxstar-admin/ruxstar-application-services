@@ -42,15 +42,17 @@ describe('module blocks', () => {
     expect(blockEmpty({ ...empty, orders: { today: 0, thisWeek: 0, open: 0 } })).toBe(false);
   });
 
-  it('names orders, bookings and trips', () => {
+  it('names orders, bookings, appointments and trips', () => {
     expect(ordersWord('shop')).toBe('Orders');
     expect(ordersWord('turf')).toBe('Bookings');
+    expect(ordersWord('clinic')).toBe('Appointments');
     expect(ordersWord('delivery')).toBe('Trips');
   });
 
   it('names listings', () => {
     expect(listingsLabel('product')).toBe('Products on sale');
     expect(listingsLabel('property')).toBe('Live PGs & hostels');
+    expect(listingsLabel('place')).toBe('Live places');
   });
 
   it('has stats for business modules and delivery, not the ledger', () => {

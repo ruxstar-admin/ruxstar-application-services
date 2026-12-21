@@ -5,6 +5,7 @@ import { InputField } from '@/components/ui/InputField';
 import { MultiChoiceChips } from '@/components/ui/MultiChoiceChips';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { WORDS, type Words } from '@/features/appointments/lib/appointments';
 import { FILE_TYPES } from '@/features/gigs/lib/files';
 import { slotLengthText } from '@/features/turf/lib/turf';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -12,6 +13,7 @@ import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { AdminService } from '@/services/admin-service';
 import type { CoachingRuleSettings, EventRuleSettings, ModuleSettings } from '@/types/admin';
+import type { ApptModule, ApptRuleSettings } from '@/types/appointments';
 import type { GigsRuleSettings } from '@/types/gigs';
 import type { StaysRuleSettings } from '@/types/stays';
 import type { ShopRuleSettings } from '@/types/store';
@@ -19,7 +21,7 @@ import type { SlotMinutes, TurfRuleSettings } from '@/types/turf';
 import { useCan } from '../access';
 import { Fact, Facts, consoleStyles, errorText } from './parts';
 
-type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules';
+type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules' | 'salonRules' | 'clinicRules';
 type Rules = Record<string, number>;
 
 const SLOT_LENGTHS: SlotMinutes[] = [30, 60, 90];
@@ -40,6 +42,46 @@ interface Field {
 
 const count = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? one : many}`;
 const plain = (n: number) => String(n);
+
+const apptRules = (module: ApptModule) => {
+  const w = WORDS[module];
+  return {
+    title: `${w.Place} rules`,
+    intro: `Every ${w.place}’s ${w.staffs}, ${w.services} and appointments follow these. Appointments already made keep their refund rule.`,
+    save: `Save ${w.place} rules`,
+    fields: apptFields(w),
+  };
+};
+
+const apptFields = (w: Words): Field[] => [
+  {
+    key: 'refundFullHours',
+    min: 0,
+    max: 168,
+    label: `New ${w.places}: full refund up to this many hours before`,
+    show: count('hour', 'hours'),
+    hint: `What a new ${w.place} starts with. Owners can change it between the limits below.`,
+  },
+  {
+    key: 'refundHalfHours',
+    min: 0,
+    max: 168,
+    label: `New ${w.places}: part refund up to this many hours before`,
+    show: count('hour', 'hours'),
+    hint: `Between this and the full-refund hours, ${w.customer}s get the share below back. No more than the full-refund hours.`,
+  },
+  { key: 'halfPercent', min: 0, max: 100, label: 'Part refund (%)', show: (n) => `${n}%`, hint: '0 turns the middle step off.' },
+  { key: 'minFullHours', min: 0, max: 168, label: 'Owners’ full-refund hours: at least', show: count('hour', 'hours'), hint: 'The fewest hours an owner can pick.' },
+  { key: 'maxFullHours', min: 0, max: 168, label: 'Owners’ full-refund hours: at most', show: count('hour', 'hours'), hint: 'The most hours an owner can pick.' },
+  { key: 'holdMinutes', min: 5, max: 60, label: 'Minutes a time is held while paying', show: count('minute', 'minutes'), hint: 'Unpaid appointments free the time after this.' },
+  { key: 'bookAheadDays', min: 1, max: 180, label: 'Days ahead an appointment can be', show: count('day', 'days'), hint: 'From today.' },
+  { key: 'leadMinutes', min: 0, max: 1440, label: 'Minutes from now the soonest appointment can start', show: count('minute', 'minutes'), hint: '0 allows a time starting now.' },
+  { key: 'maxServicesPerBooking', min: 1, max: 10, label: `${w.Services} in one appointment`, show: plain, hint: `Done back to back by the same ${w.staff}.` },
+  { key: 'maxBufferMinutes', min: 0, max: 120, label: 'Longest gap after each appointment', show: count('minute', 'minutes'), hint: `The most a ${w.place} can keep free to get ready for the next one.` },
+  { key: 'maxPlaces', min: 1, max: 100, label: `${w.Place}s per business`, show: plain, hint: `Checked when an owner adds a ${w.place}.` },
+  { key: 'maxServices', min: 1, max: 200, label: `${w.Services} per ${w.place}`, show: plain, hint: `Checked when an owner adds a ${w.service}.` },
+  { key: 'maxStaff', min: 1, max: 200, label: `${w.Staffs} per ${w.place}`, show: plain, hint: `Checked when an owner adds a ${w.staff}.` },
+];
 
 const SETS: Record<RulesKey, { title: string; intro: string; save: string; fields: Field[] }> = {
   eventRules: {
@@ -273,6 +315,8 @@ const SETS: Record<RulesKey, { title: string; intro: string; save: string; field
       { key: 'maxAnswer', min: 100, max: 2000, label: 'Characters in one answer', show: count('character', 'characters'), hint: 'A customer’s answer to each of a gig’s questions.' },
     ],
   },
+  salonRules: apptRules('salon'),
+  clinicRules: apptRules('clinic'),
 };
 
 const wholeOf = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : NaN);
@@ -318,7 +362,9 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
                 ? { shopRules: changes as Partial<ShopRuleSettings> }
                 : kind === 'gigsRules'
                   ? { gigsRules: { ...changes, ...(typesChanged ? { fileTypes: typeOptions.filter((t) => types.includes(t)) } : {}) } as Partial<GigsRuleSettings> }
-                  : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
+                  : kind === 'salonRules' || kind === 'clinicRules'
+                    ? { [kind]: changes as Partial<ApptRuleSettings> }
+                    : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
       const done = await AdminService.updateModule(token, m.module, patch, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();

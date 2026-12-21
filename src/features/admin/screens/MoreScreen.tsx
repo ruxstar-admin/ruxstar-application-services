@@ -47,6 +47,8 @@ const SECTIONS: { title: string; icon: Icon; tint: Tint; items: Item[] }[] = [
       { label: 'Sports list', icon: 'list-outline', href: '/(admin)/sports', needs: ['businesses.view'] },
       { label: 'PGs & hostels', icon: 'bed-outline', href: '/(admin)/properties', needs: ['businesses.view'] },
       { label: 'Facilities', icon: 'list-outline', href: '/(admin)/facilities', needs: ['businesses.view'] },
+      { label: 'Salons & spas', icon: 'cut-outline', href: { pathname: '/(admin)/places/[module]', params: { module: 'salon' } }, needs: ['businesses.view'] },
+      { label: 'Clinics', icon: 'medkit-outline', href: { pathname: '/(admin)/places/[module]', params: { module: 'clinic' } }, needs: ['businesses.view'] },
       { label: 'Objections', icon: 'shield-outline', href: '/(admin)/objections', needs: ['orders.view'] },
       { label: 'Local shops', icon: 'storefront-outline', href: '/(admin)/stores', needs: ['businesses.view'] },
       { label: 'Shop products', icon: 'pricetags-outline', href: '/(admin)/store-products', needs: ['businesses.view'] },

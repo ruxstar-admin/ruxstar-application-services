@@ -1,3 +1,5 @@
+import type { ApptModule } from './appointments';
+
 export interface Page<T> {
   items: T[];
   /** Pass back to load the next page; null when there are no more. */
@@ -170,4 +172,10 @@ export interface AppNotification {
   freelance?: boolean;
   /** A withdrawal of a freelancer with no other business arrived or came back: tapping opens Payments in Freelancing. */
   freelancePayments?: boolean;
+  /** A salon's or clinic's page. */
+  apptPlace?: { module: ApptModule; id: string };
+  /** Your salon or clinic appointment changed: tapping opens it. */
+  apptOrder?: { module: ApptModule; id: string };
+  /** A salon or clinic you own or work at: tapping opens its board. */
+  deskApptPlace?: { module: ApptModule; id: string };
 }

@@ -39,6 +39,9 @@ type Target = Pick<
   | 'deskGigOrderId'
   | 'freelance'
   | 'freelancePayments'
+  | 'apptPlace'
+  | 'apptOrder'
+  | 'deskApptPlace'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
@@ -79,6 +82,9 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.deskGigOrderId) return { pathname: '/(customer)/freelance/orders/[id]', params: { id: n.deskGigOrderId } };
   if (n.freelance) return '/(customer)/freelance';
   if (n.freelancePayments) return '/(customer)/freelance/payments';
+  if (n.apptPlace) return { pathname: '/(customer)/appointments/[module]/[id]', params: n.apptPlace };
+  if (n.apptOrder) return { pathname: '/(customer)/appointments/[module]/booking/[id]', params: n.apptOrder };
+  if (n.deskApptPlace) return { pathname: '/(customer)/appointment-desk/[module]/[id]', params: n.deskApptPlace };
   return undefined;
 }
 
@@ -120,6 +126,12 @@ const LINKS = {
   vendor_gig_order: (id) => ({ deskGigOrderId: id }),
   freelance: () => ({ freelance: true }),
   freelance_payments: () => ({ freelancePayments: true }),
+  salon: (id) => ({ apptPlace: { module: 'salon', id } }),
+  salon_order: (id) => ({ apptOrder: { module: 'salon', id } }),
+  vendor_salon: (id) => ({ deskApptPlace: { module: 'salon', id } }),
+  clinic: (id) => ({ apptPlace: { module: 'clinic', id } }),
+  clinic_order: (id) => ({ apptOrder: { module: 'clinic', id } }),
+  vendor_clinic: (id) => ({ deskApptPlace: { module: 'clinic', id } }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */

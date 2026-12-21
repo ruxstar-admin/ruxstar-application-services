@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { PlaceCardView } from '@/features/appointments/components/PlaceCardView';
 import { CourseCardView } from '@/features/coaching/components/CourseCardView';
 import { EventCardView } from '@/features/events/components/EventCardView';
 import { GigCardView } from '@/features/gigs/components/GigCardView';
@@ -16,6 +17,7 @@ import { GroundCardView } from '@/features/turf/components/GroundCardView';
 import { BUSINESS_MODULES } from '@/features/vendor/lib/business-modules';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { appointmentsOf } from '@/services/appointment-service';
 import { CoachingService } from '@/services/coaching-service';
 import { EventsService } from '@/services/events-service';
 import { GigsService } from '@/services/gigs-service';
@@ -62,6 +64,13 @@ function load(module: BusinessModule, token: string, q: string, router: Router):
     case 'gigs':
       return first(GigsService.list(token, query)).then((items) =>
         items.map((g) => <GigCardView key={g.id} gig={g} onPress={() => router.push({ pathname: '/(customer)/gigs/[id]', params: { id: g.id } })} />),
+      );
+    case 'salon':
+    case 'clinic':
+      return first(appointmentsOf(module).list(token, query)).then((items) =>
+        items.map((p) => (
+          <PlaceCardView key={p.id} place={p} onPress={() => router.push({ pathname: '/(customer)/appointments/[module]/[id]', params: { module, id: p.id } })} />
+        )),
       );
     default:
       return null;

@@ -3,7 +3,7 @@ import type { ModuleName, Stats, StatsModule, StatsModuleBlock } from '@/types/a
 
 type ListingKind = NonNullable<StatsModuleBlock['listings']>['kind'];
 
-const STATS_MODULES: readonly StatsModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'delivery'];
+const STATS_MODULES: readonly StatsModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic', 'delivery'];
 
 export const isStatsModule = (m: ModuleName): m is StatsModule => (STATS_MODULES as readonly string[]).includes(m);
 
@@ -16,6 +16,8 @@ export const MODULE_LIST: Record<StatsModule, Href> = {
   stays: '/(admin)/properties',
   shop: '/(admin)/stores',
   gigs: '/(admin)/freelancers',
+  salon: { pathname: '/(admin)/places/[module]', params: { module: 'salon' } },
+  clinic: { pathname: '/(admin)/places/[module]', params: { module: 'clinic' } },
   delivery: { pathname: '/(admin)/modules/[module]', params: { module: 'delivery' } },
 };
 
@@ -32,11 +34,13 @@ const LISTINGS: Record<ListingKind, string> = {
   property: 'Live PGs & hostels',
   product: 'Products on sale',
   gig: 'Live gigs',
+  place: 'Live places',
 };
 
 export const listingsLabel = (kind: ListingKind) => LISTINGS[kind] ?? 'Live listings';
 
-export const ordersWord = (module: StatsModule) => (module === 'delivery' ? 'Trips' : module === 'turf' || module === 'stays' ? 'Bookings' : 'Orders');
+export const ordersWord = (module: StatsModule) =>
+  module === 'delivery' ? 'Trips' : module === 'turf' || module === 'stays' ? 'Bookings' : module === 'salon' || module === 'clinic' ? 'Appointments' : 'Orders';
 
 /** "Counted just now", "Counted 3 min ago", or the clock time after an hour. */
 export function asOfText(iso: string, now: number = Date.now()): string {

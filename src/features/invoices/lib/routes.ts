@@ -31,11 +31,17 @@ const CUSTOMER_ORDER_PATH = {
   stay_reservation: '/(customer)/stays/order/[id]',
   shop_order: '/(customer)/store/order/[id]',
   gig_order: '/(customer)/gigs/order/[id]',
-} as const satisfies Record<Invoice['order']['type'], string>;
+} as const satisfies Record<Exclude<Invoice['order']['type'], 'salon_booking' | 'clinic_booking'>, string>;
 
 /** Where "View order" goes from a document, when the viewer has an order screen for it. */
 export function orderHref(invoice: Pick<Invoice, 'order'>, audience: InvoiceAudience) {
   const { type, id } = invoice.order;
+  if (type === 'salon_booking' || type === 'clinic_booking') {
+    const module = type === 'salon_booking' ? 'salon' : 'clinic';
+    if (audience === 'customer') return { pathname: '/(customer)/appointments/[module]/booking/[id]', params: { module, id } } as const;
+    if (audience === 'vendor') return { pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module, id } } as const;
+    return null;
+  }
   if (audience === 'customer') {
     const pathname = CUSTOMER_ORDER_PATH[type];
     return { pathname, params: { id } } as const;

@@ -3,7 +3,7 @@ import type { Business, BusinessModule } from '@/types/business';
 import type { AppliedCoupon, CouponCheck, CouponFunder, CouponKind, CouponModule, CouponPatch, CouponState, ManagedCoupon, NewCoupon } from '@/types/coupon';
 
 /** Businesses whose orders take coupons; the API refuses a vendor coupon for any other. */
-const COUPON_MODULES: readonly BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs'];
+const COUPON_MODULES: readonly BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic'];
 
 /** The vendor's businesses a coupon can work at. */
 export const couponShops = (businesses: readonly Pick<Business, 'id' | 'name' | 'module'>[]) =>
@@ -18,6 +18,8 @@ export const WORKS_ON: { key: CouponModule; label: string; what: string }[] = [
   { key: 'stays', label: 'PG and hostel stays', what: 'PG and hostel stays' },
   { key: 'shop', label: 'Local shop orders', what: 'local shop orders' },
   { key: 'gigs', label: 'Freelance orders', what: 'freelance orders' },
+  { key: 'salon', label: 'Salon and spa appointments', what: 'salon and spa appointments' },
+  { key: 'clinic', label: 'Clinic appointments', what: 'clinic appointments' },
 ];
 
 const andList = (words: string[]) => (words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);

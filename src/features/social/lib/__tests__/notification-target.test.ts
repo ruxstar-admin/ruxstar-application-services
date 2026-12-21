@@ -113,8 +113,26 @@ describe('notificationHref', () => {
       'vendor_gig_order',
       'freelance',
       'freelance_payments',
+      'salon',
+      'salon_order',
+      'vendor_salon',
+      'clinic',
+      'clinic_order',
+      'vendor_clinic',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
+  });
+
+  it('opens the salon or clinic, your appointment, or its board, with the module in the route', () => {
+    expect(notificationHref(notificationLink('salon', 'p1'))).toEqual({ pathname: '/(customer)/appointments/[module]/[id]', params: { module: 'salon', id: 'p1' } });
+    expect(notificationHref(notificationLink('clinic_order', 'o8'))).toEqual({
+      pathname: '/(customer)/appointments/[module]/booking/[id]',
+      params: { module: 'clinic', id: 'o8' },
+    });
+    expect(notificationHref(notificationLink('vendor_salon', 'p2'))).toEqual({
+      pathname: '/(customer)/appointment-desk/[module]/[id]',
+      params: { module: 'salon', id: 'p2' },
+    });
   });
 
   it('opens Payments in Freelancing for a freelancer’s withdrawal, and the vendor portal’s Payments for a vendor’s', () => {

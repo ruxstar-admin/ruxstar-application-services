@@ -27,10 +27,30 @@ export const REPORT_REASONS: { key: ReviewReportReason; label: string }[] = [
 export const STAR_WORDS: Record<number, string> = { 1: 'Poor', 2: 'Not great', 3: 'Okay', 4: 'Good', 5: 'Excellent' };
 
 /** Who answers reviews at each kind of business. Old print reviews have no `module`. */
-const OWNER: Record<ReviewModule, string> = { pod: 'shop', events: 'organiser', coaching: 'institute', turf: 'ground', stays: 'owner', shop: 'shop', gigs: 'freelancer' };
+const OWNER: Record<ReviewModule, string> = {
+  pod: 'shop',
+  events: 'organiser',
+  coaching: 'institute',
+  turf: 'ground',
+  stays: 'owner',
+  shop: 'shop',
+  gigs: 'freelancer',
+  salon: 'salon',
+  clinic: 'clinic',
+};
 export const replyFrom = (module: ReviewModule = 'pod') => `From the ${OWNER[module]}`;
 
-const ORDER_WORD: Record<ReviewModule, string> = { pod: 'Order', events: 'Booking', coaching: 'Enrolment', turf: 'Booking', stays: 'Reservation', shop: 'Order', gigs: 'Order' };
+const ORDER_WORD: Record<ReviewModule, string> = {
+  pod: 'Order',
+  events: 'Booking',
+  coaching: 'Enrolment',
+  turf: 'Booking',
+  stays: 'Reservation',
+  shop: 'Order',
+  gigs: 'Order',
+  salon: 'Appointment',
+  clinic: 'Appointment',
+};
 export const orderWord = (module: ReviewModule = 'pod') => ORDER_WORD[module];
 /** "Booking #12", "Enrolment #12", "Order #12". */
 export const orderLabel = (review: Pick<ShopReview, 'module' | 'orderNo'>) => `${orderWord(review.module)} #${review.orderNo}`;
@@ -42,14 +62,15 @@ const LISTING: Record<ReviewListing['type'], { one: string; many: string }> = {
   property: { one: 'Property', many: 'properties' },
   product: { one: 'Product', many: 'products' },
   gig: { one: 'Gig', many: 'gigs' },
+  place: { one: 'Place', many: 'places' },
 };
 export const listingWord = (type: ReviewListing['type']) => LISTING[type].one;
 /** Under a listing's rating, which covers the whole business: "Across Asha Events’s events". */
 export const acrossLine = (business: string, type: ReviewListing['type']) => `Across ${business}’s ${LISTING[type].many}`;
 
 /**
- * Where a business's review leads: the print order, the event's bookings, the course's students, the ground booking or the stay.
- * People on the team (`team`) open print orders from Work and ground bookings and stays from the desk; event and course lists are the owner's.
+ * Where a business's review leads: the print order, the event's bookings, the course's students, the ground booking, the stay or the appointment.
+ * People on the team (`team`) open print orders from Work and ground bookings, stays and appointments from the desk; event and course lists are the owner's.
  */
 export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orderId'>, team: boolean): { label: string; href: Href } | null {
   switch (review.module ?? 'pod') {
@@ -68,6 +89,9 @@ export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orde
       return { label: 'Open reservation', href: { pathname: '/(customer)/stays-desk/order/[id]', params: { id: review.orderId } } };
     case 'shop':
       return { label: 'Open order', href: { pathname: '/(customer)/store-desk/order/[id]', params: { id: review.orderId } } };
+    case 'salon':
+    case 'clinic':
+      return { label: 'Open appointment', href: { pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module: review.module, id: review.orderId } } };
     default:
       return null;
   }

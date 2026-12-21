@@ -9,6 +9,8 @@ export const MODULE_LABEL: Record<ModuleName, string> = {
   turf: 'Sports and turf',
   shop: 'Local shops',
   gigs: 'Freelancers',
+  salon: 'Salon and spa',
+  clinic: 'Hospitals and clinics',
   delivery: 'Delivery',
   ledger: 'Payments and ledger',
 };
@@ -21,6 +23,8 @@ export const GST_MODULE_LABEL: Record<GstModule, string> = {
   turf: MODULE_LABEL.turf,
   ecommerce: 'Online shop',
   gigs: MODULE_LABEL.gigs,
+  salon: MODULE_LABEL.salon,
+  clinic: MODULE_LABEL.clinic,
 };
 
 export const REASON_LABEL: Record<ReportReason, string> = {
@@ -189,6 +193,21 @@ export const ACTION_LABEL: Record<string, string> = {
   'gig_order.dispute': 'Reported a problem with a freelance order',
   'gig_order.decide': 'Decided a freelance problem',
   'gig_order.cancel': 'Cancelled a freelance order',
+  'appt_place.create': 'Added a salon or clinic',
+  'appt_place.update': "Changed a salon's or clinic's details",
+  'appt_place.publish': 'Published a salon or clinic',
+  'appt_place.delete': 'Deleted a draft salon or clinic',
+  'appt_place.take_down': 'Took a salon or clinic down',
+  'appt_staff.create': 'Added a stylist or doctor',
+  'appt_staff.update': 'Changed a stylist or doctor',
+  'appt_staff.delete': 'Removed a stylist or doctor',
+  'appt_service.create': 'Added a service',
+  'appt_service.update': 'Changed a service',
+  'appt_service.delete': 'Removed a service',
+  'appt_time.block': 'Blocked time',
+  'appt_time.unblock': 'Unblocked time',
+  'appt_booking.cancel': 'Cancelled an appointment',
+  'appt_booking.arrival': 'Marked a customer arrived or no-show',
   'gst.module_update': "Changed a module's GST rules",
   'gst.seller_update': "Changed Ruxstar's GST details",
 };

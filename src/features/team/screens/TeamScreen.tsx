@@ -72,7 +72,11 @@ export function TeamScreen() {
                           ? 'Invite wardens to run the bed map, move tenants in and out and mark beds full.'
                           : data.permissions.some((p) => p.key === 'store.orders')
                             ? 'Invite shop staff to accept and pack orders, deliver them, handle returns and keep stock up to date.'
-                            : 'Invite someone to help with orders, the shop or posts.'
+                            : data.permissions.some((p) => p.key === 'salon.bookings')
+                              ? 'Invite front desk staff to run the board, mark customers arrived and block time.'
+                              : data.permissions.some((p) => p.key === 'clinic.bookings')
+                                ? 'Invite front desk staff to run the board, mark patients arrived and block time.'
+                                : 'Invite someone to help with orders, the shop or posts.'
                 }
               />
             )}

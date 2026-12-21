@@ -1,18 +1,17 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
-import { KeyedSelectField } from '@/components/ui/KeyedSelectField';
 import { MultiChoiceChips } from '@/components/ui/MultiChoiceChips';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { Brand, Spacing, Typography } from '@/constants/theme';
 import { errorText } from '@/features/events/lib/messages';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -20,42 +19,10 @@ import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { TurfService, VendorTurfService } from '@/services/turf-service';
 import type { SlotMinutes, Sport, TurfRules, VendorGround } from '@/types/turf';
-import { AddOnsEditor, CLOSE_TIMES, OPEN_TIMES, PricesEditor } from '../components/PriceEditors';
-import { courtDraftOf, courtErrors, emptyCourt, hasCourtErrors, toCourtInput, type CourtDraft, type DayHours } from '../lib/forms';
-import { slotLengthText, WEEK_ORDER, WEEKDAY_SHORT } from '../lib/turf';
-
-const WEEKDAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function DayRow({ day, hours, onChange }: { day: number; hours: DayHours; onChange: (h: DayHours) => void }) {
-  return (
-    <View style={styles.day}>
-      <View style={styles.dayHead}>
-        <Text style={styles.dayName}>{WEEKDAY_NAME[day]}</Text>
-        <Text style={styles.small}>{hours.open ? 'Open' : 'Closed'}</Text>
-        <Switch
-          value={hours.open}
-          onValueChange={(open) => {
-            Feedback.select();
-            onChange({ ...hours, open });
-          }}
-          trackColor={{ false: Brand.disabled, true: Brand.primaryDeep }}
-          thumbColor={Brand.text}
-          accessibilityLabel={`Open on ${WEEKDAY_NAME[day]}`}
-        />
-      </View>
-      {hours.open ? (
-        <View style={styles.pair}>
-          <View style={styles.half}>
-            <KeyedSelectField label="Opens" value={hours.from} options={OPEN_TIMES} onChange={(v) => onChange({ ...hours, from: v })} />
-          </View>
-          <View style={styles.half}>
-            <KeyedSelectField label="Closes" value={hours.to} options={CLOSE_TIMES} onChange={(v) => onChange({ ...hours, to: v })} />
-          </View>
-        </View>
-      ) : null}
-    </View>
-  );
-}
+import { AddOnsEditor, PricesEditor } from '../components/PriceEditors';
+import { WeekHours } from '../components/WeekHours';
+import { courtDraftOf, courtErrors, emptyCourt, hasCourtErrors, toCourtInput, type CourtDraft } from '../lib/forms';
+import { slotLengthText } from '../lib/turf';
 
 function Form({ rules, sports, ground, courtId }: { rules: TurfRules; sports: Sport[]; ground: VendorGround; courtId?: string }) {
   const router = useRouter();
@@ -69,16 +36,10 @@ function Form({ rules, sports, ground, courtId }: { rules: TurfRules; sports: Sp
   const attempt = useRef(newIdempotencyKey());
   const errors = courtErrors(draft, rules);
   const set = <K extends keyof CourtDraft>(key: K, value: CourtDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const setDay = (day: number, h: DayHours) => setDraft((d) => ({ ...d, hours: d.hours.map((x, i) => (i === day ? h : x)) }));
   const shownErrors = shown ? errors : { peaks: {}, addOns: {} };
   const sportChips = sports.map((s) => ({ key: s.key, label: s.name }));
   for (const key of draft.sports) if (!sports.some((s) => s.key === key)) sportChips.push({ key, label: court?.sports.find((s) => s.key === key)?.name ?? key });
   const lengthChips = rules.slotLengths.map((m) => ({ key: String(m), label: slotLengthText(m) }));
-
-  const copyMonday = () => {
-    Feedback.tap();
-    setDraft((d) => ({ ...d, hours: d.hours.map(() => ({ ...d.hours[1]! })) }));
-  };
 
   const save = async () => {
     setShown(true);
@@ -137,11 +98,7 @@ function Form({ rules, sports, ground, courtId }: { rules: TurfRules; sports: Sp
       <Text style={styles.hint}>Players book one or more slots in a row, up to {rules.maxSlots} at a time.</Text>
 
       <Text style={styles.label}>Opening hours</Text>
-      {WEEK_ORDER.map((d) => (
-        <DayRow key={d} day={d} hours={draft.hours[d]!} onChange={(h) => setDay(d, h)} />
-      ))}
-      <TextLink label={`Use ${WEEKDAY_SHORT[1]}’s hours every day`} onPress={copyMonday} />
-      {shownErrors.hours ? <Text style={styles.error}>{shownErrors.hours}</Text> : null}
+      <WeekHours hours={draft.hours} onChange={(v) => set('hours', v)} error={shownErrors.hours} />
 
       <Text style={styles.label}>Prices</Text>
       <PricesEditor draft={draft} errors={shownErrors} onChange={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
@@ -205,11 +162,5 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -Spacing.three },
   label: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   hint: { ...Typography.caption, color: Brand.textMuted },
-  small: { ...Typography.caption, color: Brand.textMuted },
   error: { ...Typography.caption, color: Brand.error },
-  pair: { flexDirection: 'row', gap: Spacing.two },
-  half: { flex: 1 },
-  day: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.border },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  dayName: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text, flex: 1 },
 });

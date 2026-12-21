@@ -97,6 +97,20 @@ const WORK_AREAS: {
     href: () => '/(customer)/store-desk',
   },
   {
+    title: 'Salon desk',
+    subtitle: 'The day’s board by stylist, appointments, arrivals and blocks',
+    icon: 'cut-outline',
+    allowed: has('salon.bookings', 'salon.block', 'salon.cancel', 'salon.arrivals'),
+    href: () => ({ pathname: '/(customer)/appointment-desk/[module]', params: { module: 'salon' } }),
+  },
+  {
+    title: 'Clinic desk',
+    subtitle: 'The day’s board by doctor, appointments, arrivals and blocks',
+    icon: 'medkit-outline',
+    allowed: has('clinic.bookings', 'clinic.block', 'clinic.cancel', 'clinic.arrivals'),
+    href: () => ({ pathname: '/(customer)/appointment-desk/[module]', params: { module: 'clinic' } }),
+  },
+  {
     title: 'Post as the business',
     subtitle: 'It goes out under the owner’s name',
     icon: 'create-outline',

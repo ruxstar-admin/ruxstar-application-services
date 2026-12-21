@@ -1,5 +1,5 @@
 import { paiseOf } from '@/features/events/lib/events';
-import type { AddOnPer, Amenity, CourtInput, CourtView, GroundInput, Peak, SlotMinutes, TurfRules, VendorGround } from '@/types/turf';
+import type { AddOnPer, Amenity, CourtInput, CourtView, GroundInput, Hours, Peak, SlotMinutes, TurfRules, VendorGround } from '@/types/turf';
 
 /** The highest price a slot, peak or add-on can have, in paise. */
 const MAX_PRICE = 1_00_000_00;
@@ -69,13 +69,32 @@ export const toGroundInput = (d: GroundDraft): GroundInput => ({
   refunds: { fullHours: d.fullHours, halfHours: d.halfHours },
 });
 
-// A court.
+// Opening hours, shared with salons and clinics.
 
 export interface DayHours {
   open: boolean;
   from: string;
   to: string;
 }
+
+/** Saved hours as the week editor's seven days, 0 = Sunday; a day left out is closed with `fallback` times. */
+export const weekHoursOf = (hours: readonly Hours[], fallback: { from: string; to: string } = { from: '06:00', to: '23:00' }): DayHours[] =>
+  Array.from({ length: 7 }, (_, day) => {
+    const h = hours.find((x) => x.day === day);
+    return h ? { open: true, from: h.open, to: h.close } : { open: false, ...fallback };
+  });
+
+export const toHours = (days: readonly DayHours[]): Hours[] => days.flatMap((h, day) => (h.open ? [{ day, open: h.from, close: h.to }] : []));
+
+/** Open at least one day, and each open day closes after it opens. */
+export function hoursProblem(days: readonly DayHours[]): string | undefined {
+  const open = days.filter((h) => h.open);
+  if (!open.length) return 'Open it at least one day a week.';
+  if (open.some((h) => minutesOf(h.to) <= minutesOf(h.from))) return 'Each day has to close after it opens.';
+  return undefined;
+}
+
+// A court.
 
 export interface PeakDraft {
   days: number[];
@@ -124,10 +143,7 @@ export function courtDraftOf(c: CourtView): CourtDraft {
     name: c.name,
     sports: c.sports.map((s) => s.key),
     slotMinutes: c.slotMinutes === 30 || c.slotMinutes === 90 ? c.slotMinutes : 60,
-    hours: Array.from({ length: 7 }, (_, day) => {
-      const h = c.hours.find((x) => x.day === day);
-      return h ? { open: true, from: h.open, to: h.close } : { open: false, from: '06:00', to: '23:00' };
-    }),
+    hours: weekHoursOf(c.hours),
     base: rupees(c.prices.base),
     weekend: c.prices.weekend === null ? '' : rupees(c.prices.weekend),
     peaks: c.prices.peak.map((p) => ({ days: [...p.days], start: p.start, end: p.end, price: rupees(p.price) })),
@@ -161,10 +177,9 @@ export function courtErrors(d: CourtDraft, rules: Pick<TurfRules, 'maxAddOns'>):
   if (!name || name.length > 40) e.name = 'Give the court a name of up to 40 letters.';
   if (!d.sports.length) e.sports = 'Pick at least one sport played here.';
   else if (d.sports.length > 5) e.sports = 'Pick up to 5 sports.';
-  const open = d.hours.filter((h) => h.open);
-  if (!open.length) e.hours = 'Open it at least one day a week.';
-  else if (open.some((h) => minutesOf(h.to) <= minutesOf(h.from))) e.hours = 'Each day has to close after it opens.';
-  else if (open.some((h) => minutesOf(h.to) - minutesOf(h.from) < d.slotMinutes)) e.hours = 'Each open day needs room for at least one slot.';
+  const hours = hoursProblem(d.hours);
+  if (hours) e.hours = hours;
+  else if (d.hours.some((h) => h.open && minutesOf(h.to) - minutesOf(h.from) < d.slotMinutes)) e.hours = 'Each open day needs room for at least one slot.';
   if (!priceOk(paiseOf(d.base))) e.base = 'Enter the price of a slot, from ₹1.';
   if (d.weekend.trim() && !priceOk(paiseOf(d.weekend))) e.weekend = 'Enter a weekend price from ₹1, or leave it empty.';
   d.peaks.forEach((p, i) => {
@@ -201,7 +216,7 @@ export function toCourtInput(d: CourtDraft): CourtInput {
     name: d.name.trim(),
     sports: d.sports,
     slotMinutes: d.slotMinutes,
-    hours: d.hours.flatMap((h, day) => (h.open ? [{ day, open: h.from, close: h.to }] : [])),
+    hours: toHours(d.hours),
     prices: toPrices(d),
     addOns: toAddOns(d.addOns),
     status: d.paused ? 'paused' : 'live',

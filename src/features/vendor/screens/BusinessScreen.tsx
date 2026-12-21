@@ -13,6 +13,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
+import { WORDS } from '@/features/appointments/lib/appointments';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { ratingLine } from '@/features/reviews/lib/review';
 import { contactSupport } from '@/features/support/lib/support';
@@ -217,7 +218,8 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
   const turf = data?.module === 'turf';
   const stays = data?.module === 'stays';
   const shop = data?.module === 'shop';
-  const runs = !!data?.pod || events || coaching || turf || stays || shop;
+  const appt = data?.module === 'salon' || data?.module === 'clinic' ? data.module : null;
+  const runs = !!data?.pod || events || coaching || turf || stays || shop || !!appt;
   return (
     <ScreenContainer title={team ? 'Shop' : 'Business'}>
       <AsyncBoundary loading={loading || place.loading} error={error ?? place.error} hasData={!!data} onRetry={reload} skeletonRows={5}>
@@ -375,9 +377,44 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                     <Tile title="Orders" subtitle="Accept, pack, send with a rider or hand over, and returns" icon="bag-handle-outline" onPress={() => router.push({ pathname: '/(customer)/store-desk/[id]', params: { id } })} />
                   </>
                 ) : null}
+                {!team && appt ? (
+                  <>
+                    <Tile
+                      title={WORDS[appt].label}
+                      subtitle={
+                        data.status === 'live'
+                          ? `Photos, hours, ${WORDS[appt].staffs} and ${WORDS[appt].services}`
+                          : `Set up your ${WORDS[appt].place} now; publish the business to take appointments`
+                      }
+                      icon={WORDS[appt].icon}
+                      disabled={!!data.suspension}
+                      onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/places/[module]', params: { id, module: appt } })}
+                    />
+                    <Tile
+                      title="Board"
+                      subtitle={`Today’s appointments by ${WORDS[appt].staff}: arrivals and blocked time`}
+                      icon="grid-outline"
+                      onPress={() => router.push({ pathname: '/(customer)/appointment-desk/[module]', params: { module: appt } })}
+                    />
+                  </>
+                ) : null}
                 {!team && runs && !data.suspension ? (
                   <Tile
-                    title={events ? 'Team & gate keepers' : coaching ? 'Team & coaches' : turf ? 'Team & ground staff' : stays ? 'Team & wardens' : shop ? 'Team & shop staff' : 'Team'}
+                    title={
+                      events
+                        ? 'Team & gate keepers'
+                        : coaching
+                          ? 'Team & coaches'
+                          : turf
+                            ? 'Team & ground staff'
+                            : stays
+                              ? 'Team & wardens'
+                              : shop
+                                ? 'Team & shop staff'
+                                : appt
+                                  ? 'Team & front desk'
+                                  : 'Team'
+                    }
                     subtitle={
                       events
                         ? 'Invite people to scan tickets or help run events'
@@ -389,7 +426,9 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                               ? 'Invite wardens to run the bed map and move tenants in and out'
                               : shop
                                 ? 'Invite staff to pack orders, update stock and deliver'
-                                : 'Invite people to help with orders, the shop and posts'
+                                : appt
+                                  ? 'Invite staff to run the board, mark arrivals and block time'
+                                  : 'Invite people to help with orders, the shop and posts'
                     }
                     icon="people-outline"
                     onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/team', params: { id } })}
