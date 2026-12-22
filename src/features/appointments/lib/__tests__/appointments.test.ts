@@ -87,7 +87,8 @@ describe('boardModel', () => {
     services: ['Haircut'],
     startAt: at('10:15'),
     endAt: at('10:45'),
-    heldUntil: at('10:00'),
+    heldUntil: at('10:45'),
+    payBy: null,
     patient: null,
     ...extra,
   });
