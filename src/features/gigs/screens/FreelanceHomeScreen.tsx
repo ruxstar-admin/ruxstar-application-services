@@ -12,6 +12,8 @@ import { ROLES } from '@/constants/roles';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { Card, Notice, Section } from '@/features/coaching/components/Parts';
 import { useSalesInvoicePaths } from '@/features/invoices/lib/routes';
+import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
+import { moduleState } from '@/features/vendor/lib/business-modules';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -129,9 +131,8 @@ function Home({ me, rules, fresh }: { me: MyFreelancer; rules: GigsRules; fresh:
   );
 }
 
-function Intro({ rules }: { rules: GigsRules }) {
+function Intro({ open }: { open: boolean }) {
   const router = useRouter();
-  const open = rules.live && rules.signupsOpen;
   return (
     <ScreenContainer title="Freelancing" footer={open ? <PrimaryButton label="Get started" onPress={() => router.push('/(customer)/freelance/start')} /> : null}>
       <EmptyState
@@ -148,20 +149,22 @@ export function FreelanceHomeScreen() {
   const { fresh } = useLocalSearchParams<{ fresh?: string }>();
   const rules = useGigsRules();
   const me = useMyFreelancer();
+  const catalog = useBusinessCatalog();
   const reloadMe = me.reload;
   useRefetchOnFocus(useCallback(() => reloadMe(), [reloadMe]));
 
   if (rules.data && me.data) return <Home me={me.data} rules={rules.data} fresh={fresh === '1'} />;
-  if (rules.data && me.data === null) return <Intro rules={rules.data} />;
+  if (catalog.data && me.data === null) return <Intro open={moduleState(catalog.data.categories, 'gigs').signupsOpen} />;
   return (
     <ScreenContainer title="Freelancing">
       <AsyncBoundary
-        loading={rules.loading || me.loading}
-        error={rules.error ?? me.error}
+        loading={rules.loading || me.loading || catalog.loading}
+        error={rules.error ?? me.error ?? catalog.error}
         hasData={false}
         onRetry={() => {
           rules.reload();
           me.reload();
+          catalog.reload();
         }}
         skeletonRows={4}
       >

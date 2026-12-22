@@ -305,6 +305,8 @@ export interface PlacedHallBooking {
 
 export type VisitStatus = 'requested' | 'accepted' | 'declined' | 'cancelled';
 export type VisitsView = 'open' | 'all';
+/** A customer's own: `current` is asked for or accepted, from today on; `past` is the rest. */
+export type MyVisitsView = 'current' | 'past';
 
 export interface HallVisit {
   id: string;

@@ -234,7 +234,10 @@ export interface BusinessCatalog {
     module: BusinessModule;
     label: string;
     description: string;
+    /** For whoever is asking: switched on, or switched off but they are one of its testers or Ruxstar staff. */
     live: boolean;
+    /** Switched off for everyone else: open only because whoever is asking is a tester or Ruxstar staff. */
+    beta: boolean;
     /** Whether new businesses can be created in it. */
     signupsOpen: boolean;
     /** Publishing needs a verified GSTIN. */

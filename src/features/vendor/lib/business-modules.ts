@@ -1,5 +1,5 @@
 import type { Ionicons } from '@expo/vector-icons';
-import type { Business, BusinessMissing, BusinessModule, BusinessType } from '@/types/business';
+import type { Business, BusinessCatalog, BusinessMissing, BusinessModule, BusinessType } from '@/types/business';
 
 /** Icons and the short label for lists; the catalog has the full category names and descriptions. */
 export const BUSINESS_MODULES: Record<BusinessModule, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
@@ -22,6 +22,24 @@ const UNKNOWN_MODULE: { label: string; icon: keyof typeof Ionicons.glyphMap } = 
 
 /** The label and icon for a module from the API, with a plain fallback for one this build doesn't know. */
 export const moduleInfo = (module: string) => (isKnownModule(module) ? BUSINESS_MODULES[module] : UNKNOWN_MODULE);
+
+type CategoryState = Pick<BusinessCatalog['categories'][number], 'module' | 'live' | 'beta' | 'signupsOpen'>;
+
+/**
+ * A module as the catalog says it is for the signed-in person: testers and Ruxstar staff see a switched-off
+ * one as live, with `beta` set. A module the catalog doesn't list is closed.
+ */
+export function moduleState(categories: readonly CategoryState[], module: BusinessModule) {
+  const c = categories.find((x) => x.module === module);
+  return { live: !!c?.live, beta: !!c?.live && !!c.beta, signupsOpen: !!c?.live && !!c.signupsOpen };
+}
+
+/** The modules open to this person only because they test them or are Ruxstar staff. */
+export const betaModules = (categories: readonly CategoryState[]): ReadonlySet<BusinessModule> =>
+  new Set(categories.filter((c) => c.live && c.beta).map((c) => c.module));
+
+/** For places that can only show text, such as a dropdown option; elsewhere a "Beta" badge sits beside the name. */
+export const betaLabel = (label: string, beta: boolean) => (beta ? `${label} · Beta` : label);
 
 export const TYPE_ICONS: Record<BusinessType, keyof typeof Ionicons.glyphMap> = {
   print_shop: 'print-outline',

@@ -11,6 +11,7 @@ import type { ModuleName, StatsModule } from '@/types/admin';
 import { useCan } from '../access';
 import { DeliveryRates, ModuleCore, Withdrawals } from '../components/ModuleForms';
 import { ModuleStats } from '../components/ModuleStats';
+import { ModuleTesters } from '../components/ModuleTesters';
 import { GigCategoriesForm } from '../components/GigCategoriesForm';
 import { Card, Section, consoleStyles } from '../components/parts';
 import { RulesForm } from '../components/RulesForm';
@@ -52,6 +53,7 @@ function Settings({ module }: { module: ModuleName }) {
           <>
             {isStatsModule(module) ? <Numbers module={module} /> : null}
             <ModuleCore m={m} onSaved={setData} />
+            <ModuleTesters module={module} live={m.live} />
             {m.payouts ? (
               <>
                 <Section>Withdrawals</Section>
@@ -106,7 +108,7 @@ function Settings({ module }: { module: ModuleName }) {
   );
 }
 
-/** One module: its switches, commission and fee, its rules, and a way to its GST settings. */
+/** One module: its switches, who tests it while it's off, commission and fee, its rules, and a way to its GST settings. */
 export function ModuleScreen({ module }: { module: string | undefined }) {
   const router = useRouter();
   if (isModuleName(module)) return <Settings module={module} />;

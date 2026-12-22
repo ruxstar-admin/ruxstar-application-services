@@ -9,6 +9,8 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Brand, Typography } from '@/constants/theme';
 import { Fact, Facts } from '@/features/coaching/components/Parts';
 import { errorText } from '@/features/events/lib/messages';
+import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
+import { moduleState } from '@/features/vendor/lib/business-modules';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { IdempotentAttempt } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
@@ -72,13 +74,24 @@ function StartForm({ rules }: { rules: GigsRules }) {
 /** Making your freelancer profile: who you are and what you do. Verifying and gigs come after. */
 export function StartFreelancingScreen() {
   const rules = useGigsRules();
-  if (rules.data && rules.data.live && rules.data.signupsOpen) return <StartForm rules={rules.data} />;
+  const catalog = useBusinessCatalog({ fresh: true });
+  const gigs = catalog.data ? moduleState(catalog.data.categories, 'gigs') : null;
+  if (rules.data && gigs?.signupsOpen) return <StartForm rules={rules.data} />;
   return (
     <ScreenContainer title="Start freelancing">
-      {rules.data ? (
+      {rules.data && gigs ? (
         <EmptyState icon="briefcase-outline" title="Not taking new freelancers yet" message="Ruxstar opens freelancing to new people soon. Check back later." />
       ) : (
-        <AsyncBoundary loading={rules.loading} error={rules.error} hasData={false} onRetry={rules.reload} skeletonRows={4}>
+        <AsyncBoundary
+          loading={rules.loading || catalog.loading}
+          error={rules.error ?? catalog.error}
+          hasData={false}
+          onRetry={() => {
+            rules.reload();
+            catalog.reload();
+          }}
+          skeletonRows={4}
+        >
           {null}
         </AsyncBoundary>
       )}

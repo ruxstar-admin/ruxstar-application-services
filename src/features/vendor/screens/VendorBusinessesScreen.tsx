@@ -7,7 +7,9 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { BusinessCard } from '@/features/vendor/components/BusinessCard';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
+import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
+import { betaModules } from '@/features/vendor/lib/business-modules';
 import { Feedback } from '@/lib/haptics';
 
 /** Matches the API's cap. */
@@ -34,6 +36,8 @@ function AddButton({ onPress }: { onPress: () => void }) {
 export function VendorBusinessesScreen() {
   const router = useRouter();
   const businesses = useVendorBusinesses();
+  const catalog = useBusinessCatalog();
+  const beta = betaModules(catalog.data?.categories ?? []);
   const list = businesses.data ?? [];
   const canAdd = !!businesses.data && list.length < MAX_BUSINESSES;
 
@@ -47,6 +51,7 @@ export function VendorBusinessesScreen() {
               <BusinessCard
                 key={b.id}
                 business={b}
+                beta={beta.has(b.module)}
                 busy={businesses.busy.has(b.id)}
                 onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]', params: { id: b.id } })}
                 onToggle={(open) => businesses.setOne(b, open)}

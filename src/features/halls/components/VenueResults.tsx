@@ -19,8 +19,6 @@ import { VenueCardView } from './VenueCardView';
 const CITY_DELAY_MS = 350;
 /** Days offered in the date filter. */
 const DATE_DAYS = 60;
-/** A date filter drops venues from a page after it's read, so a short page loads the next one straight away. */
-const MIN_SHOWN = 4;
 
 const GUESTS = [
   { key: 'any', label: 'Any size' },
@@ -35,11 +33,6 @@ function Cards({ filters }: { filters: VenueFilters }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => HallsService.list(token, filters, cursor));
-  const { loading, loadingMore, hasMore, moreFailed, items, loadMore } = list;
-
-  useEffect(() => {
-    if (!loading && !loadingMore && !moreFailed && hasMore && items.length < MIN_SHOWN) loadMore();
-  }, [loading, loadingMore, moreFailed, hasMore, items.length, loadMore]);
 
   if (list.loading) {
     return (
@@ -58,7 +51,6 @@ function Cards({ filters }: { filters: VenueFilters }) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load venues" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
   const searching = Boolean(filters.q || filters.city || filters.guests || filters.date);
-  const filling = list.hasMore && !list.items.length;
   return (
     <FlatList
       data={list.items}
@@ -73,15 +65,13 @@ function Cards({ filters }: { filters: VenueFilters }) {
       initialNumToRender={4}
       windowSize={7}
       ListEmptyComponent={
-        filling ? null : (
-          <EmptyState
-            icon="business-outline"
-            title={searching ? 'No venues match' : 'No venues yet'}
-            message={searching ? 'Try another city, size or date.' : 'Function halls and banquets show up here as soon as they open for bookings.'}
-          />
-        )
+        <EmptyState
+          icon="business-outline"
+          title={searching ? 'No venues match' : 'No venues yet'}
+          message={searching ? 'Try another city, size or date.' : 'Function halls and banquets show up here as soon as they open for bookings.'}
+        />
       }
-      ListFooterComponent={list.loadingMore || filling ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
+      ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
       renderItem={({ item }) => <VenueCardView venue={item} onPress={() => router.push({ pathname: '/(customer)/halls/[id]', params: { id: item.id } })} />}
     />
   );

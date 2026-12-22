@@ -253,7 +253,7 @@ export function ModuleCore({ m, onSaved }: { m: ModuleSettings; onSaved: (m: Mod
       <Card>
         {canManage ? (
           <>
-            <ToggleRow title="Live" subtitle="Off hides it everywhere, for everyone." value={m.live} onValueChange={(live) => (live ? save({ live }) : setTurningOff(true))} />
+            <ToggleRow title="Live" subtitle="Off hides it everywhere, for everyone but its testers and Ruxstar staff." value={m.live} onValueChange={(live) => (live ? save({ live }) : setTurningOff(true))} />
             <ToggleRow title="New vendors can join" subtitle="Off keeps current vendors working but stops new ones joining." value={m.signupsOpen} onValueChange={(signupsOpen) => save({ signupsOpen })} />
             <ToggleRow title="Delivery" subtitle="Orders can be sent with a Ruxstar delivery partner." value={m.deliveryEnabled} onValueChange={(deliveryEnabled) => save({ deliveryEnabled })} />
             {m.gstinRequired !== null ? (
@@ -322,7 +322,7 @@ export function ModuleCore({ m, onSaved }: { m: ModuleSettings; onSaved: (m: Mod
       <ConfirmSheet
         visible={turningOff}
         title={`Turn ${MODULE_LABEL[m.module]} off?`}
-        message="It's hidden everywhere, for everyone, at once. You can turn it back on any time."
+        message="It's hidden everywhere at once, for everyone but its testers and Ruxstar staff. You can turn it back on any time."
         confirmLabel="Turn off"
         loading={busy === 'live'}
         onConfirm={async () => {

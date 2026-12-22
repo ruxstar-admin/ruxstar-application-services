@@ -367,6 +367,12 @@ export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 
     hallsRules?: Partial<HallsRuleSettings>;
   };
 
+/** Someone who can use a module while it's switched off. Ruxstar staff and admins always can, so aren't listed. */
+export interface ModuleTester {
+  user: { id: string; name: string; username: string; phone: string; avatarUrl: string | null };
+  addedAt: string;
+}
+
 /** Console events list: `q` matches the title or the organiser's name. */
 export interface EventFilter {
   q?: string;

@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Badge } from '@/components/ui/Badge';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 
 interface OptionCardProps {
@@ -8,13 +9,15 @@ interface OptionCardProps {
   subtitle: string;
   /** A second muted line, such as examples. */
   footnote?: string;
+  /** A small tag beside the title, such as "Beta". */
+  badge?: string;
   selected?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }
 
 /** One choice in a list of cards (categories, business types). */
-export function OptionCard({ icon, title, subtitle, footnote, selected = false, disabled = false, onPress }: OptionCardProps) {
+export function OptionCard({ icon, title, subtitle, footnote, badge, selected = false, disabled = false, onPress }: OptionCardProps) {
   return (
     <Pressable
       accessibilityRole="radio"
@@ -27,7 +30,14 @@ export function OptionCard({ icon, title, subtitle, footnote, selected = false, 
         <Ionicons name={icon} size={22} color={selected ? Brand.onAction : Brand.text} />
       </View>
       <View style={styles.text}>
-        <Text style={styles.title}>{title}</Text>
+        {badge ? (
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, styles.shrink]}>{title}</Text>
+            <Badge label={badge} tone="accent" />
+          </View>
+        ) : (
+          <Text style={styles.title}>{title}</Text>
+        )}
         <Text style={styles.subtitle}>{subtitle}</Text>
         {footnote ? <Text style={styles.footnote}>{footnote}</Text> : null}
       </View>
@@ -54,6 +64,8 @@ const styles = StyleSheet.create({
   iconSelected: { backgroundColor: Brand.action },
   text: { flex: 1, gap: 2 },
   title: { ...Typography.bodyStrong, color: Brand.text },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  shrink: { flexShrink: 1 },
   subtitle: { ...Typography.caption, fontSize: 14, color: Brand.textMuted },
   footnote: { ...Typography.caption, color: Brand.textFaint },
 });

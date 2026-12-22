@@ -4,7 +4,9 @@ import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ListRow } from '@/components/ui/ListRow';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { useGigsRules, useMyFreelancer } from '@/features/gigs/hooks/use-gigs';
+import { useMyFreelancer } from '@/features/gigs/hooks/use-gigs';
+import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
+import { moduleState } from '@/features/vendor/lib/business-modules';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePushPermission } from '@/hooks/use-push-permission';
 import { Feedback } from '@/lib/haptics';
@@ -25,7 +27,8 @@ export function SettingsScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
   const showActivity = useAuthStore((s) => s.showActivity);
   const setShowActivity = useAuthStore((s) => s.setShowActivity);
-  const gigs = useGigsRules();
+  const catalog = useBusinessCatalog();
+  const gigsLive = !!catalog.data && moduleState(catalog.data.categories, 'gigs').live;
   const freelancer = useMyFreelancer();
 
   // Shows the remembered value at once; this only corrects it if it changed elsewhere, like on the website.
@@ -60,7 +63,7 @@ export function SettingsScreen() {
       <ListRow icon="wallet-outline" title="Payments" subtitle="What you paid and any refunds" onPress={() => router.push('/(customer)/payments')} />
       <ListRow icon="document-text-outline" title="Invoices" subtitle="GST invoices and credit notes, as PDFs" onPress={() => router.push('/(customer)/invoices')} />
       <ListRow icon="briefcase-outline" title="Work" subtitle="Team invites and businesses you help run" onPress={() => router.push('/(customer)/work')} />
-      {freelancer.data || gigs.data?.live ? (
+      {freelancer.data || gigsLive ? (
         <ListRow
           icon="color-palette-outline"
           title="Freelancing"

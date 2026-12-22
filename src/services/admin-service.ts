@@ -15,6 +15,7 @@ import type {
   ModuleName,
   ModulePatch,
   ModuleSettings,
+  ModuleTester,
   Overview,
   PayoutStatus,
   Permission,
@@ -110,6 +111,14 @@ export const AdminService = {
   modules: (token: string) => apiGet<ModuleSettings[]>('/v1/ruxstar/modules', token),
   updateModule: (token: string, module: ModuleName, patch: ModulePatch, key: string) =>
     apiPatch<ModuleSettings>(`/v1/ruxstar/modules/${module}`, { ...patch }, token, keyed(key)),
+  /** Who can use the module while it's switched off, besides Ruxstar staff. */
+  testers: (token: string, module: ModuleName) => apiGet<ModuleTester[]>(`/v1/ruxstar/modules/${module}/testers`, token),
+  /** Takes effect within seconds; adding someone twice changes nothing. Answers the whole list. */
+  addTester: (token: string, module: ModuleName, userId: string, key: string) =>
+    apiPut<ModuleTester[]>(`/v1/ruxstar/modules/${module}/testers/${userId}`, token, undefined, keyed(key)),
+  /** What they booked or set up stays as it is. Answers the whole list. */
+  removeTester: (token: string, module: ModuleName, userId: string, key: string) =>
+    apiDelete<ModuleTester[]>(`/v1/ruxstar/modules/${module}/testers/${userId}`, token, undefined, keyed(key)),
 
   businesses: (token: string, filter: BusinessFilter, cursor?: string) =>
     apiGetPage<BusinessRow>('/v1/ruxstar/businesses', token, { ...filter, q: filter.q?.trim() || undefined, cursor }),

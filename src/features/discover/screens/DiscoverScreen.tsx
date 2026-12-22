@@ -21,7 +21,7 @@ import { PropertyResults } from '@/features/stays/components/PropertyResults';
 import { StoreResults } from '@/features/store/components/StoreResults';
 import { GroundResults } from '@/features/turf/components/GroundResults';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
-import { BUSINESS_MODULES, isKnownModule } from '@/features/vendor/lib/business-modules';
+import { BUSINESS_MODULES, betaLabel, betaModules, isKnownModule } from '@/features/vendor/lib/business-modules';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
@@ -139,9 +139,10 @@ export function DiscoverScreen() {
   }
 
   const categories = catalog.data?.categories ?? [];
+  const beta = betaModules(categories);
   const categoryOptions: { key: Category; label: string }[] = [
     { key: 'all', label: 'All businesses' },
-    ...categories.map((c) => ({ key: c.module, label: BUSINESS_MODULES[c.module].label })),
+    ...categories.map((c) => ({ key: c.module, label: betaLabel(BUSINESS_MODULES[c.module].label, beta.has(c.module)) })),
   ];
   const browsable = categories.filter((c) => c.live && OPEN_MODULES.includes(c.module)).map((c) => c.module);
   const picked = categories.find((c) => c.module === category);
@@ -249,7 +250,7 @@ export function DiscoverScreen() {
       ) : category === 'pod' ? (
         <Results key={`${q}|${product}`} filters={filters} />
       ) : catalog.data ? (
-        <AllBusinesses modules={browsable} q={q} onPick={pickCategory} />
+        <AllBusinesses modules={browsable} beta={beta} q={q} onPick={pickCategory} />
       ) : catalog.error ? (
         <EmptyState icon="cloud-offline-outline" title="Could not load businesses" message="Check your connection and try again." actionLabel="Try again" onAction={catalog.reload} />
       ) : (

@@ -116,6 +116,7 @@ export function CreateBusinessScreen() {
                   icon={BUSINESS_MODULES[c.module].icon}
                   title={c.label}
                   subtitle={c.signupsOpen ? c.description : closedNote(c)}
+                  badge={c.beta ? 'Beta' : undefined}
                   disabled={!c.signupsOpen}
                   onPress={() => chooseCategory(c)}
                 />

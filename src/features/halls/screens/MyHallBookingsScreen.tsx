@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { FilterButton } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -18,7 +19,7 @@ import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { HallsService } from '@/services/hall-service';
-import type { HallBooking, HallVisit } from '@/types/halls';
+import type { HallBooking, HallVisit, MyVisitsView } from '@/types/halls';
 import type { MyBookingsView } from '@/types/turf';
 import { VisitCard } from '../components/VisitCard';
 import { balanceText, BOOKING_STATUS, bookingState, bookingWhen } from '../lib/halls';
@@ -83,10 +84,29 @@ function Bookings({ view }: { view: MyBookingsView }) {
   );
 }
 
+const VISIT_VIEWS: { key: MyVisitsView; label: string }[] = [
+  { key: 'current', label: 'Coming up' },
+  { key: 'past', label: 'Past' },
+];
+
 function Visits() {
+  const [view, setView] = useState<MyVisitsView>('current');
+  return (
+    <>
+      <View style={styles.views}>
+        {VISIT_VIEWS.map((v) => (
+          <FilterButton key={v.key} label={v.label} active={view === v.key} onPress={() => setView(v.key)} />
+        ))}
+      </View>
+      <VisitList key={view} view={view} />
+    </>
+  );
+}
+
+function VisitList({ view }: { view: MyVisitsView }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => HallsService.visits(token, cursor));
+  const list = usePaginated((cursor) => HallsService.visits(token, view, cursor));
   const [cancelling, setCancelling] = useState<HallVisit | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -122,13 +142,17 @@ function Visits() {
         ListHeaderComponent={failure ? <ErrorBanner message={failure} /> : null}
         ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
         ListEmptyComponent={
-          <EmptyState
-            icon="walk-outline"
-            title="No site visits asked for"
-            message="See a venue before you book: ask for a visit from its page."
-            actionLabel="Find a venue"
-            onAction={() => router.push({ pathname: '/(customer)/(tabs)/discover', params: { category: 'halls' } })}
-          />
+          view === 'current' ? (
+            <EmptyState
+              icon="walk-outline"
+              title="No site visits coming up"
+              message="See a venue before you book: ask for a visit from its page."
+              actionLabel="Find a venue"
+              onAction={() => router.push({ pathname: '/(customer)/(tabs)/discover', params: { category: 'halls' } })}
+            />
+          ) : (
+            <EmptyState icon="walk-outline" title="No past site visits" message="Visits that are over, declined or cancelled show up here." />
+          )
         }
         renderItem={({ item }) => (
           <VisitCard visit={item} viewer="customer">
@@ -174,4 +198,5 @@ const styles = StyleSheet.create({
   skeletons: { gap: Spacing.three, paddingHorizontal: Spacing.three },
   footer: { paddingVertical: Spacing.three },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.four, marginTop: Spacing.one },
+  views: { flexDirection: 'row', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
 });

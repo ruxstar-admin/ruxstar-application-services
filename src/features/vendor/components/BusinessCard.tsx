@@ -10,13 +10,15 @@ import type { Business } from '@/types/business';
 
 interface BusinessCardProps {
   business: Business;
+  /** Its module is switched off and open to this person only as a tester or Ruxstar staff. */
+  beta?: boolean;
   busy: boolean;
   onPress: () => void;
   onToggle: (open: boolean) => void;
 }
 
 /** A business in the portal's grid: cover, status, name, and an Open switch when it can open. */
-export function BusinessCard({ business, busy, onPress, onToggle }: BusinessCardProps) {
+export function BusinessCard({ business, beta = false, busy, onPress, onToggle }: BusinessCardProps) {
   const info = moduleInfo(business.module);
   const status = statusOf(business);
   const cover = business.photos[0];
@@ -44,6 +46,7 @@ export function BusinessCard({ business, busy, onPress, onToggle }: BusinessCard
         )}
         <View style={styles.badge}>
           <Badge label={status.label} tone={status.tone} />
+          {beta ? <Badge label="Beta" tone="accent" /> : null}
         </View>
       </View>
       <View style={styles.body}>
@@ -85,7 +88,7 @@ const styles = StyleSheet.create({
   coverWrap: { position: 'relative' },
   cover: { width: '100%', aspectRatio: 4 / 3, backgroundColor: Brand.surfaceAlt },
   coverEmpty: { alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: Spacing.two, left: Spacing.two },
+  badge: { position: 'absolute', top: Spacing.two, left: Spacing.two, flexDirection: 'row', gap: Spacing.one },
   body: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.three, gap: 2, flexGrow: 1 },
   name: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   subtitle: { ...Typography.caption, fontSize: 12, color: Brand.textMuted },

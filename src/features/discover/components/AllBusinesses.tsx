@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
@@ -83,7 +84,21 @@ function load(module: BusinessModule, token: string, q: string, router: Router):
   }
 }
 
-function Section({ module, q, round, onSeeAll, onShown }: { module: BusinessModule; q: string; round: number; onSeeAll: () => void; onShown: (module: BusinessModule, shown: boolean) => void }) {
+function Section({
+  module,
+  beta,
+  q,
+  round,
+  onSeeAll,
+  onShown,
+}: {
+  module: BusinessModule;
+  beta: boolean;
+  q: string;
+  round: number;
+  onSeeAll: () => void;
+  onShown: (module: BusinessModule, shown: boolean) => void;
+}) {
   const router = useRouter();
   const token = useAuthToken();
   const { data, error, loading, reload } = useAsyncResource(() => load(module, token, q, router) ?? Promise.resolve([]), `${module}|${q}|${round}`);
@@ -101,6 +116,7 @@ function Section({ module, q, round, onSeeAll, onShown }: { module: BusinessModu
         <Text style={styles.sectionTitle} accessibilityRole="header">
           {info.label}
         </Text>
+        {beta ? <Badge label="Beta" tone="accent" /> : null}
         {data?.length ? <TextLink label="See all" onPress={onSeeAll} /> : null}
       </View>
       {loading && !data ? (
@@ -118,7 +134,18 @@ function Section({ module, q, round, onSeeAll, onShown }: { module: BusinessModu
 }
 
 /** Every kind of business at once, a few of each, until the customer picks a filter. The search box searches them all. */
-export function AllBusinesses({ modules, q, onPick }: { modules: readonly BusinessModule[]; q: string; onPick: (module: BusinessModule) => void }) {
+export function AllBusinesses({
+  modules,
+  beta,
+  q,
+  onPick,
+}: {
+  modules: readonly BusinessModule[];
+  /** Open to this person only as a tester or Ruxstar staff; their sections carry a Beta badge. */
+  beta: ReadonlySet<BusinessModule>;
+  q: string;
+  onPick: (module: BusinessModule) => void;
+}) {
   const [round, setRound] = useState(0);
   const [shown, setShown] = useState<Partial<Record<BusinessModule, boolean>>>({});
   const settled = modules.every((m) => shown[m] !== undefined);
@@ -134,7 +161,7 @@ export function AllBusinesses({ modules, q, onPick }: { modules: readonly Busine
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRound((r) => r + 1)} tintColor={Brand.primarySoft} />}
     >
       {modules.map((m) => (
-        <Section key={m} module={m} q={q} round={round} onSeeAll={() => onPick(m)} onShown={mark} />
+        <Section key={m} module={m} beta={beta.has(m)} q={q} round={round} onSeeAll={() => onPick(m)} onShown={mark} />
       ))}
       {nothing ? (
         <EmptyState

@@ -19,7 +19,7 @@ import { ratingLine } from '@/features/reviews/lib/review';
 import { contactSupport } from '@/features/support/lib/support';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
 import { canOpen } from '@/features/vendor/hooks/use-vendor-businesses';
-import { MISSING_LABEL, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { MISSING_LABEL, listOf, moduleInfo, moduleState, statusOf } from '@/features/vendor/lib/business-modules';
 import { addressOf, areaLine } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -231,6 +231,7 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                 <Text style={styles.name}>{data.name}</Text>
                 <Text style={styles.muted}>{typeLabel(data)}</Text>
               </View>
+              {catalog.data && moduleState(catalog.data.categories, data.module).beta ? <Badge label="Beta" tone="accent" /> : null}
               <Badge {...statusOf(data)} />
             </View>
 

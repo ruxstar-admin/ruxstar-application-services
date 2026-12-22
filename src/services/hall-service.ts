@@ -17,6 +17,7 @@ import type {
   HallSession,
   HallsRules,
   HallVisit,
+  MyVisitsView,
   PackageInput,
   PlacedHallBooking,
   VendorVenue,
@@ -55,7 +56,7 @@ export const HallsService = {
     apiPost<{ checkoutUrl: string }>(`${BASE}/orders/${id(bookingId)}/pay-balance`, { returnTo }, token, options),
   /** Paid, refunded by the booking's refund rule (`refundIfCancelled`). */
   cancel: (token: string, bookingId: string, options: WriteOptions) => apiPost<HallBooking>(`${BASE}/orders/${id(bookingId)}/cancel`, {}, token, options),
-  visits: (token: string, cursor?: string) => apiGetPage<HallVisit>(`${BASE}/visits`, token, { cursor }),
+  visits: (token: string, view: MyVisitsView, cursor?: string) => apiGetPage<HallVisit>(`${BASE}/visits`, token, { view, cursor }),
   requestVisit: (token: string, venueId: string, body: VisitInput, options: WriteOptions) =>
     apiPost<HallVisit>(`${BASE}/${id(venueId)}/visits`, { ...body }, token, options),
   cancelVisit: (token: string, visitId: string, options: WriteOptions) => apiPost<HallVisit>(`${BASE}/visits/${id(visitId)}/cancel`, undefined, token, options),
