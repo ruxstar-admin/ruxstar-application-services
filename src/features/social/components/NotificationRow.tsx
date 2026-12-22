@@ -51,6 +51,9 @@ const TYPE_ICONS: Partial<Record<string, keyof typeof Ionicons.glyphMap>> = {
   'hall.booked': 'business-outline',
   'hall.updated': 'business-outline',
   'hall.visit': 'walk-outline',
+  'gym.joined': 'barbell-outline',
+  'gym.reminder': 'alarm-outline',
+  'gym.updated': 'barbell-outline',
 };
 
 export const notificationIcon = (n: Pick<AppNotification, 'kind' | 'type'>) => (n.type && TYPE_ICONS[n.type]) || ICONS[n.kind];

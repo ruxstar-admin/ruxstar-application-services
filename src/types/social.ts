@@ -184,4 +184,8 @@ export interface AppNotification {
   hallOrderId?: string;
   /** A venue you own or work at: tapping opens its month calendar. */
   deskHallVenueId?: string;
+  /** A gym's page. */
+  gymId?: string;
+  /** Your gym membership changed or is ending: tapping opens it. */
+  gymOrderId?: string;
 }

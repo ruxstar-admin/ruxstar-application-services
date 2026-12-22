@@ -45,6 +45,8 @@ type Target = Pick<
   | 'hallVenueId'
   | 'hallOrderId'
   | 'deskHallVenueId'
+  | 'gymId'
+  | 'gymOrderId'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
@@ -91,6 +93,8 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.hallVenueId) return { pathname: '/(customer)/halls/[id]', params: { id: n.hallVenueId } };
   if (n.hallOrderId) return { pathname: '/(customer)/halls/booking/[id]', params: { id: n.hallOrderId } };
   if (n.deskHallVenueId) return { pathname: '/(customer)/hall-desk/[id]', params: { id: n.deskHallVenueId } };
+  if (n.gymId) return { pathname: '/(customer)/gym/[id]', params: { id: n.gymId } };
+  if (n.gymOrderId) return { pathname: '/(customer)/gym/membership/[id]', params: { id: n.gymOrderId } };
   return undefined;
 }
 
@@ -141,6 +145,8 @@ const LINKS = {
   halls: (id) => ({ hallVenueId: id }),
   hall_order: (id) => ({ hallOrderId: id }),
   vendor_halls: (id) => ({ deskHallVenueId: id }),
+  gym: (id) => ({ gymId: id }),
+  gym_order: (id) => ({ gymOrderId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */

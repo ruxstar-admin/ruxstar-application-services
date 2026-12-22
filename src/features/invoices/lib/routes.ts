@@ -31,6 +31,7 @@ const CUSTOMER_ORDER_PATH = {
   stay_reservation: '/(customer)/stays/order/[id]',
   shop_order: '/(customer)/store/order/[id]',
   gig_order: '/(customer)/gigs/order/[id]',
+  gym_membership: '/(customer)/gym/membership/[id]',
 } as const satisfies Record<Exclude<Invoice['order']['type'], 'salon_booking' | 'clinic_booking' | 'hall_booking'>, string>;
 
 /** Where "View order" goes from a document, when the viewer has an order screen for it. */

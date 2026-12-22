@@ -11,6 +11,7 @@ import { PlaceCardView } from '@/features/appointments/components/PlaceCardView'
 import { CourseCardView } from '@/features/coaching/components/CourseCardView';
 import { EventCardView } from '@/features/events/components/EventCardView';
 import { GigCardView } from '@/features/gigs/components/GigCardView';
+import { GymCardView } from '@/features/gym/components/GymCardView';
 import { VenueCardView } from '@/features/halls/components/VenueCardView';
 import { ShopCardView } from '@/features/pod/components/ShopCardView';
 import { PropertyCardView } from '@/features/stays/components/PropertyCardView';
@@ -23,6 +24,7 @@ import { appointmentsOf } from '@/services/appointment-service';
 import { CoachingService } from '@/services/coaching-service';
 import { EventsService } from '@/services/events-service';
 import { GigsService } from '@/services/gigs-service';
+import { GymService } from '@/services/gym-service';
 import { HallsService } from '@/services/hall-service';
 import { ShopService } from '@/services/shop-service';
 import { StaysService } from '@/services/stays-service';
@@ -78,6 +80,10 @@ function load(module: BusinessModule, token: string, q: string, router: Router):
     case 'halls':
       return first(HallsService.list(token, query)).then((items) =>
         items.map((v) => <VenueCardView key={v.id} venue={v} onPress={() => router.push({ pathname: '/(customer)/halls/[id]', params: { id: v.id } })} />),
+      );
+    case 'gym':
+      return first(GymService.list(token, query)).then((items) =>
+        items.map((g) => <GymCardView key={g.id} gym={g} onPress={() => router.push({ pathname: '/(customer)/gym/[id]', params: { id: g.id } })} />),
       );
     default:
       return null;

@@ -38,6 +38,7 @@ const OWNER: Record<ReviewModule, string> = {
   salon: 'salon',
   clinic: 'clinic',
   halls: 'venue',
+  gym: 'gym',
 };
 export const replyFrom = (module: ReviewModule = 'pod') => `From the ${OWNER[module]}`;
 
@@ -52,6 +53,7 @@ const ORDER_WORD: Record<ReviewModule, string> = {
   salon: 'Appointment',
   clinic: 'Appointment',
   halls: 'Booking',
+  gym: 'Membership',
 };
 export const orderWord = (module: ReviewModule = 'pod') => ORDER_WORD[module];
 /** "Booking #12", "Enrolment #12", "Order #12". */
@@ -66,6 +68,7 @@ const LISTING: Record<ReviewListing['type'], { one: string; many: string }> = {
   gig: { one: 'Gig', many: 'gigs' },
   place: { one: 'Place', many: 'places' },
   venue: { one: 'Venue', many: 'venues' },
+  gym: { one: 'Gym', many: 'gyms' },
 };
 export const listingWord = (type: ReviewListing['type']) => LISTING[type].one;
 /** Under a listing's rating, which covers the whole business: "Across Asha Events’s events". */
@@ -96,8 +99,7 @@ export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orde
     case 'clinic':
       return { label: 'Open appointment', href: { pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module: review.module, id: review.orderId } } };
     case 'halls':
-      return { label: 'Open booking', href: { pathname: '/(customer)/hall-desk/booking/[id]', params: { id: review.orderId } } };
-    default:
+      return { label: 'Open booking', href: { pathname: '/(customer)/hall-desk/booking/[id]', params: { id: review.orderId } } };    default:
       return null;
   }
 }

@@ -12,11 +12,11 @@ export interface ReviewAuthor {
 }
 
 /** The kind of business a review is about. Missing on old print reviews. */
-export type ReviewModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls';
+export type ReviewModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym';
 
-/** The event, course, ground, property, local shop product, gig, salon or clinic reviewed; null for print. */
+/** The event, course, ground, property, local shop product, gig, salon, clinic, venue or gym reviewed; null for print. */
 export interface ReviewListing {
-  type: 'event' | 'course' | 'ground' | 'property' | 'product' | 'gig' | 'place' | 'venue';
+  type: 'event' | 'course' | 'ground' | 'property' | 'product' | 'gig' | 'place' | 'venue' | 'gym';
   id: string;
 }
 
