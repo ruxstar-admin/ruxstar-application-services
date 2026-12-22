@@ -12,6 +12,8 @@ export interface Community {
   memberCount: number;
   /** Null when you are not in it. */
   myRole: CommunityRole | null;
+  /** A club of this institution: only its linked students and verified representatives can join. */
+  institutionId: string | null;
   createdAt: string;
 }
 

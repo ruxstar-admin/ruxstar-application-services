@@ -110,6 +110,16 @@ export function CommunityScreen() {
       </Pressable>
       {community.myRole ? <Badge label={ROLE_LABEL[community.myRole]} tone={community.myRole === 'member' ? 'neutral' : 'accent'} /> : null}
       {community.about ? <Text style={styles.about}>{community.about}</Text> : null}
+      {community.institutionId ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="A club of an institution. Open the institution"
+          hitSlop={8}
+          onPress={() => router.push({ pathname: '/(customer)/institution/[id]', params: { id: community.institutionId! } })}
+        >
+          <Text style={styles.members}>A club of an institution, for its students and representatives</Text>
+        </Pressable>
+      ) : null}
       {community.myRole === null ? (
         <View style={styles.join}>
           <PrimaryButton label="Join" onPress={join} loading={busy} />

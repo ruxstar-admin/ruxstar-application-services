@@ -1,0 +1,194 @@
+/**
+ * `/v1/social/institutions`: colleges and schools. Ruxstar checks each institution and each representative; verified
+ * representatives run the page, its clubs and its students. Amounts are paise; months are India's `YYYY-MM`.
+ */
+import type { PostPhoto } from './social';
+
+/** `coaching` is a coaching institute; `other` any other place of learning. */
+export type InstitutionType = 'school' | 'college' | 'university' | 'coaching' | 'other';
+/** `pending` waits for Ruxstar. Only `verified` institutions are public, take students and earn a share. */
+export type InstitutionStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
+export type RepStatus = 'pending' | 'verified' | 'rejected' | 'revoked';
+
+export interface InstitutionCard {
+  id: string;
+  name: string;
+  type: InstitutionType;
+  city: string;
+  logo: PostPhoto | null;
+  status: InstitutionStatus;
+}
+
+export interface Institution extends InstitutionCard {
+  address: string;
+  about: string;
+  website: string | null;
+  registrationNo: string | null;
+  cover: PostPhoto | null;
+  /** Why Ruxstar turned it down or put it on hold. */
+  reason: string | null;
+  studentCount: number;
+  clubCount: number;
+  me: {
+    /** Only verified representatives manage the page. */
+    representative: RepStatus | null;
+    /** `active`: you are its linked student. */
+    student: 'requested' | 'active' | null;
+  };
+  createdAt: string;
+}
+
+export interface MyInstitutions {
+  /** The one institution you are a linked student of. */
+  student: { institution: InstitutionCard; since: string; rollNo: string | null; course: string | null; year: number | null } | null;
+  requests: { id: string; institution: InstitutionCard; requestedAt: string }[];
+  representing: { institution: InstitutionCard; status: RepStatus }[];
+}
+
+export interface InstitutionFilters {
+  /** Names starting with this. */
+  q?: string;
+  city?: string;
+  type?: InstitutionType;
+}
+
+/** Photo ids come from `SocialService.uploadPhoto`. Only the Ruxstar team sees the proof. */
+export interface InstitutionCreate {
+  name: string;
+  type: InstitutionType;
+  city: string;
+  address: string;
+  about?: string;
+  website?: string;
+  registrationNo?: string;
+  logoId?: string;
+  coverId?: string;
+  designation: string;
+  officialEmail?: string;
+  proof: string;
+  proofPhotoIds?: string[];
+}
+
+/** Send only what changes. Null takes the website, registration number or a photo off. */
+export interface InstitutionPatch {
+  name?: string;
+  type?: InstitutionType;
+  city?: string;
+  address?: string;
+  about?: string;
+  website?: string | null;
+  registrationNo?: string | null;
+  logoId?: string | null;
+  coverId?: string | null;
+}
+
+export interface InstitutionPerson {
+  id: string;
+  name: string;
+  username: string | null;
+  avatarUrl: string | null;
+}
+
+export interface Rep {
+  id: string;
+  user: InstitutionPerson;
+  designation: string;
+  officialEmail: string | null;
+  status: RepStatus;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface RepAdd {
+  userId: string;
+  designation: string;
+  officialEmail?: string;
+  proof: string;
+  proofPhotoIds?: string[];
+}
+
+/** Without `proofPhotoIds` the photos sent before stay. */
+export interface RepProof {
+  designation: string;
+  officialEmail?: string | null;
+  proof: string;
+  proofPhotoIds?: string[];
+}
+
+export interface JoinBody {
+  rollNo?: string;
+  course?: string;
+  /** Year of study, 1 to 10. */
+  year?: number;
+}
+
+export type StudentLinkStatus = 'requested' | 'rejected' | 'active' | 'ended';
+
+export interface StudentLink {
+  id: string;
+  user: InstitutionPerson;
+  rollNo: string | null;
+  course: string | null;
+  year: number | null;
+  status: StudentLinkStatus;
+  requestedAt: string;
+  startAt: string | null;
+  endAt: string | null;
+  endReason: 'left' | 'removed' | 'switched' | null;
+  reason: string | null;
+}
+
+export interface BankBody {
+  holderName: string;
+  accountNumber: string;
+  ifsc: string;
+}
+
+export interface InstitutionEarnings {
+  balance: {
+    /** Booked this month and not closed yet. Can be below zero after a refund. */
+    pending: number;
+    /** From closed months, not paid yet. */
+    available: number;
+    paidOut: number;
+  };
+  /** Its share of Ruxstar's commission, never of the platform fee. */
+  sharePercent: number;
+  /** Days from a student's first link that their purchases earn a share. */
+  windowDays: number;
+  bank: { holderName: string; last4: string; ifsc: string } | null;
+}
+
+export interface StatementTotals {
+  shares: number;
+  clawbacks: number;
+  net: number;
+  count: number;
+}
+
+export interface StatementMonth {
+  month: string;
+  /** `closed`: its net moved to the available balance. */
+  status: 'open' | 'closed';
+  closedAt: string | null;
+  totals: StatementTotals;
+}
+
+export interface StatementEntry {
+  id: string;
+  /** `clawback` takes back a share after a refund. */
+  kind: 'share' | 'clawback';
+  /** Where the student bought, like `pod`, `events` or `gym`. */
+  module: string;
+  /** Minus for a clawback. */
+  amount: number;
+  /** Ruxstar's commission it was worked out from. */
+  commission: number;
+  percent: number;
+  purchasedAt: string;
+  at: string;
+}
+
+export interface Statement extends StatementMonth {
+  entries: StatementEntry[];
+}

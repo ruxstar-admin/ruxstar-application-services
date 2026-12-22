@@ -26,6 +26,12 @@ export function MyCommunities() {
     <View>
       <ListRow icon="search-outline" title="Find communities" subtitle="Anyone can read and join one" onPress={() => router.push('/(customer)/community/find')} />
       <ListRow icon="add-circle-outline" title="Start a community" subtitle="You become its admin" onPress={() => router.push('/(customer)/community/new')} />
+      <ListRow
+        icon="school-outline"
+        title="Colleges and schools"
+        subtitle="Yours, its clubs, and joining as a student"
+        onPress={() => router.push('/(customer)/institution')}
+      />
     </View>
   );
 

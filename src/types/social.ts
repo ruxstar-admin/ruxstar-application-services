@@ -198,4 +198,6 @@ export interface AppNotification {
   groceryOrderId?: string;
   /** An order at a grocery store you own or work at: tapping opens it on the grocery desk. */
   deskGroceryOrderId?: string;
+  /** An institution verified or turned down, you checked as its representative, or your join request answered: its page. */
+  institutionId?: string;
 }

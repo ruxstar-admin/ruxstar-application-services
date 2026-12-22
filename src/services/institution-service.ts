@@ -1,0 +1,75 @@
+import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPut, type WriteOptions } from '@/lib/api-client';
+import type { Community } from '@/types/community';
+import type {
+  BankBody,
+  Institution,
+  InstitutionCard,
+  InstitutionCreate,
+  InstitutionEarnings,
+  InstitutionFilters,
+  InstitutionPatch,
+  JoinBody,
+  MyInstitutions,
+  Rep,
+  RepAdd,
+  RepProof,
+  Statement,
+  StatementMonth,
+  StudentLink,
+} from '@/types/institution';
+
+type Done = { done: true };
+
+const BASE = '/v1/social/institutions';
+const one = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
+
+/**
+ * `/v1/social/institutions`: verified colleges and schools, asking for one's page, joining as a student, and for its
+ * verified representatives its page, clubs, students, representatives and money. Every write takes an idempotency key.
+ */
+export const InstitutionService = {
+  /** Verified ones whose name starts with `q`, newest first. */
+  list: (token: string, filters: InstitutionFilters, cursor?: string) =>
+    apiGetPage<InstitutionCard>(BASE, token, { q: filters.q?.trim() || undefined, city: filters.city?.trim() || undefined, type: filters.type, cursor }),
+  mine: (token: string) => apiGet<MyInstitutions>(`${BASE}/me`, token),
+  get: (token: string, id: string) => apiGet<Institution>(one(id), token),
+  /** You become its first representative once Ruxstar checks you. Up to 3 waiting at once. */
+  create: (token: string, body: InstitutionCreate, options: WriteOptions) => apiPost<Institution>(BASE, { ...body }, token, options),
+  /** Verified representatives, or the person who asked for it while it waits. Changing a turned-down one sends it back to Ruxstar. */
+  update: (token: string, id: string, body: InstitutionPatch, options: WriteOptions) => apiPatch<Institution>(one(id), { ...body }, token, options),
+
+  clubs: (token: string, id: string, cursor?: string) => apiGetPage<Community>(`${one(id)}/clubs`, token, { cursor }),
+  /** Verified representatives only; you become its admin. */
+  startClub: (token: string, id: string, body: { name: string; about?: string }, options: WriteOptions) =>
+    apiPost<Community>(`${one(id)}/clubs`, body, token, options),
+
+  /** Asks to be its linked student. Being approved ends your link to any other institution. */
+  join: (token: string, id: string, body: JoinBody, options: WriteOptions) => apiPost<StudentLink>(`${one(id)}/join`, { ...body }, token, options),
+  /** Ends your link, or takes back your request. */
+  leave: (token: string, id: string, options: WriteOptions) => apiPost<Done>(`${one(id)}/leave`, undefined, token, options),
+
+  representatives: (token: string, id: string) => apiGetPage<Rep>(`${one(id)}/representatives`, token),
+  addRepresentative: (token: string, id: string, body: RepAdd, options: WriteOptions) =>
+    apiPost<Rep>(`${one(id)}/representatives`, { ...body }, token, options),
+  /** Your own proof while Ruxstar hasn't verified you; after a turn-down it asks Ruxstar to check again. */
+  sendMyProof: (token: string, id: string, body: RepProof, options: WriteOptions) =>
+    apiPut<Rep>(`${one(id)}/representatives/me`, token, { ...body }, options),
+
+  requests: (token: string, id: string, cursor?: string) => apiGetPage<StudentLink>(`${one(id)}/requests`, token, { cursor }),
+  approve: (token: string, id: string, requestId: string, options: WriteOptions) =>
+    apiPost<StudentLink>(`${one(id)}/requests/${encodeURIComponent(requestId)}/approve`, undefined, token, options),
+  /** The student reads the reason in their notification. */
+  reject: (token: string, id: string, requestId: string, reason: string, options: WriteOptions) =>
+    apiPost<StudentLink>(`${one(id)}/requests/${encodeURIComponent(requestId)}/reject`, reason ? { reason } : {}, token, options),
+  students: (token: string, id: string, cursor?: string) => apiGetPage<StudentLink>(`${one(id)}/students`, token, { cursor }),
+  /** Their link is kept as history, and they leave its clubs. */
+  removeStudent: (token: string, id: string, userId: string, options: WriteOptions) =>
+    apiDelete<Done>(`${one(id)}/students/${encodeURIComponent(userId)}`, token, undefined, options),
+
+  earnings: (token: string, id: string) => apiGet<InstitutionEarnings>(`${one(id)}/earnings`, token),
+  /** Replaces the account set before; only its last 4 digits come back. */
+  setBank: (token: string, id: string, body: BankBody, options: WriteOptions) => apiPut<InstitutionEarnings>(`${one(id)}/bank`, token, { ...body }, options),
+  /** Up to 36 months with shares, newest first, on one page. */
+  statements: (token: string, id: string) => apiGetPage<StatementMonth>(`${one(id)}/statements`, token),
+  statement: (token: string, id: string, month: string) => apiGet<Statement>(`${one(id)}/statements/${encodeURIComponent(month)}`, token),
+};

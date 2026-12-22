@@ -1,0 +1,214 @@
+import { MODULE_LABEL } from '@/features/admin/labels';
+import { money } from '@/features/vendor/lib/pod';
+import type { ModuleName } from '@/types/admin';
+import type {
+  Institution,
+  InstitutionCard,
+  InstitutionCreate,
+  InstitutionStatus,
+  InstitutionType,
+  JoinBody,
+  RepStatus,
+  StudentLink,
+} from '@/types/institution';
+
+type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'error';
+
+export const TYPE_LABEL: Record<InstitutionType, string> = {
+  school: 'School',
+  college: 'College',
+  university: 'University',
+  coaching: 'Coaching institute',
+  other: 'Other',
+};
+
+export const TYPE_OPTIONS = (Object.keys(TYPE_LABEL) as InstitutionType[]).map((key) => ({ key, label: TYPE_LABEL[key] }));
+
+export const INSTITUTION_STATUS: Record<InstitutionStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Waiting for Ruxstar', tone: 'warning' },
+  verified: { label: 'Verified', tone: 'success' },
+  rejected: { label: 'Turned down', tone: 'error' },
+  suspended: { label: 'On hold', tone: 'error' },
+};
+
+export const REP_STATUS: Record<RepStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Waiting for Ruxstar', tone: 'warning' },
+  verified: { label: 'Verified', tone: 'success' },
+  rejected: { label: 'Turned down', tone: 'error' },
+  revoked: { label: 'Removed', tone: 'neutral' },
+};
+
+/** "College · Hyderabad" */
+export const cardLine = (card: Pick<InstitutionCard, 'type' | 'city'>) => `${TYPE_LABEL[card.type]} · ${card.city}`;
+
+export const countLabel = (n: number, one: string, many: string) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
+
+/** "22 Dec 2026" */
+export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+/** "B.Tech CSE · Year 2 · Roll 21A91", or null with none of them. */
+export const studentLine = (s: Pick<StudentLink, 'rollNo' | 'course' | 'year'>) =>
+  [s.course, s.year ? `Year ${s.year}` : null, s.rollNo ? `Roll ${s.rollNo}` : null].filter(Boolean).join(' · ') || null;
+
+/** What the page says about the institution's state to its representatives; null once it is verified. */
+export function statusNotice(i: Pick<Institution, 'status' | 'reason'>): { tone: 'warning' | 'error'; text: string } | null {
+  if (i.status === 'pending') return { tone: 'warning', text: 'Ruxstar is checking this institution. Only its representatives can see this page until then.' };
+  if (i.status === 'rejected') {
+    return { tone: 'error', text: `Ruxstar turned this down${i.reason ? `: ${i.reason}` : '.'} Change the page to ask Ruxstar to check again.` };
+  }
+  if (i.status === 'suspended') return { tone: 'error', text: `Ruxstar put this institution on hold${i.reason ? `: ${i.reason}` : '.'}` };
+  return null;
+}
+
+/**
+ * What you can do as one of its representatives. Only verified representatives manage it; most of that also needs the
+ * institution verified. The person who asked for it can change the page while it waits or after a turn-down.
+ */
+export function repAccess(i: Pick<Institution, 'status' | 'me'>) {
+  const rep = i.me.representative;
+  const verifiedRep = rep === 'verified';
+  const live = i.status === 'verified';
+  return {
+    /** Shows the Manage section at all. */
+    any: rep !== null,
+    /** Representatives, students, join requests, earnings and statements to read. */
+    read: verifiedRep,
+    /** Approve students, start clubs, add representatives and set the bank account. */
+    act: verifiedRep && live,
+    edit: verifiedRep || (rep === 'pending' && (i.status === 'pending' || i.status === 'rejected')),
+    /** Send or change your own proof. */
+    proof: rep === 'pending' || rep === 'rejected',
+  };
+}
+
+export interface JoinDraft {
+  rollNo: string;
+  course: string;
+  year: string;
+}
+
+/** The join request's body, or what to fix. Every field is optional. */
+export function checkJoin(d: JoinDraft): { body: JoinBody; errors: Partial<Record<keyof JoinDraft, string>> } {
+  const errors: Partial<Record<keyof JoinDraft, string>> = {};
+  const rollNo = d.rollNo.trim();
+  const course = d.course.trim();
+  const yearText = d.year.trim();
+  const year = yearText ? Number(yearText) : null;
+  if (rollNo.length > 40) errors.rollNo = 'Up to 40 characters.';
+  if (course.length > 80) errors.course = 'Up to 80 characters.';
+  if (year !== null && !(Number.isInteger(year) && year >= 1 && year <= 10)) errors.year = 'Enter a year from 1 to 10, or leave it blank.';
+  return {
+    body: { ...(rollNo ? { rollNo } : {}), ...(course ? { course } : {}), ...(year !== null ? { year } : {}) },
+    errors,
+  };
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WEBSITE = /^https?:\/\/\S+$/;
+
+/** Adds `https://` when a website is typed without it. */
+export const tidyWebsite = (text: string) => {
+  const t = text.trim();
+  if (!t) return '';
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+};
+
+const between = (text: string, min: number, max: number) => text.length >= min && text.length <= max;
+
+export interface ProofDraft {
+  designation: string;
+  officialEmail: string;
+  proof: string;
+}
+
+/** Problems with someone's designation, official email and proof. */
+export function checkProof(d: ProofDraft): Partial<Record<keyof ProofDraft, string>> {
+  const errors: Partial<Record<keyof ProofDraft, string>> = {};
+  if (!between(d.designation.trim(), 2, 80)) errors.designation = 'Their role there, 2 to 80 characters, like Principal.';
+  const email = d.officialEmail.trim();
+  if (email && (email.length > 120 || !EMAIL.test(email))) errors.officialEmail = 'Enter an email address, or leave it blank.';
+  if (!between(d.proof.trim(), 5, 1000)) errors.proof = 'Tell Ruxstar how to check, 5 to 1,000 characters.';
+  return errors;
+}
+
+export interface PageDraft {
+  name: string;
+  type: InstitutionType;
+  city: string;
+  address: string;
+  about: string;
+  website: string;
+  registrationNo: string;
+}
+
+/** Problems with the institution's own details. */
+export function checkPage(d: PageDraft): Partial<Record<keyof PageDraft, string>> {
+  const errors: Partial<Record<keyof PageDraft, string>> = {};
+  if (!between(d.name.trim(), 3, 120)) errors.name = 'Enter its full name, 3 to 120 characters.';
+  if (!between(d.city.trim(), 2, 60)) errors.city = 'Enter the city.';
+  if (!between(d.address.trim(), 5, 300)) errors.address = 'Enter the address, 5 to 300 characters.';
+  if (d.about.trim().length > 2000) errors.about = 'Up to 2,000 characters.';
+  const website = tidyWebsite(d.website);
+  if (website && (website.length > 200 || !WEBSITE.test(website))) errors.website = 'Enter a web address, like https://college.edu.in.';
+  const reg = d.registrationNo.trim();
+  if (reg && !between(reg, 2, 60)) errors.registrationNo = '2 to 60 characters, or leave it blank.';
+  return errors;
+}
+
+/** Someone's proof as the API takes it: blanks left out. */
+export const proofBody = (d: ProofDraft, photoIds: string[]) => {
+  const email = d.officialEmail.trim();
+  return {
+    designation: d.designation.trim(),
+    ...(email ? { officialEmail: email } : {}),
+    proof: d.proof.trim(),
+    ...(photoIds.length ? { proofPhotoIds: photoIds } : {}),
+  };
+};
+
+/** Asking for an institution's page: its details, an optional logo, and your proof. */
+export function createBody(page: PageDraft, proof: ProofDraft, photos: { logoId?: string; proofPhotoIds: string[] }): InstitutionCreate {
+  const about = page.about.trim();
+  const website = tidyWebsite(page.website);
+  const registrationNo = page.registrationNo.trim();
+  return {
+    name: page.name.trim(),
+    type: page.type,
+    city: page.city.trim(),
+    address: page.address.trim(),
+    ...(about ? { about } : {}),
+    ...(website ? { website } : {}),
+    ...(registrationNo ? { registrationNo } : {}),
+    ...(photos.logoId ? { logoId: photos.logoId } : {}),
+    ...proofBody(proof, photos.proofPhotoIds),
+  };
+}
+
+export interface BankDraft {
+  holderName: string;
+  accountNumber: string;
+  confirm: string;
+  ifsc: string;
+}
+
+export function checkBank(d: BankDraft): Partial<Record<keyof BankDraft, string>> {
+  const errors: Partial<Record<keyof BankDraft, string>> = {};
+  if (!between(d.holderName.trim(), 2, 100)) errors.holderName = 'Enter the name on the account.';
+  if (!/^\d{9,18}$/.test(d.accountNumber)) errors.accountNumber = 'Account numbers have 9 to 18 digits.';
+  else if (d.confirm !== d.accountNumber) errors.confirm = 'The two numbers do not match.';
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(d.ifsc)) errors.ifsc = 'An IFSC has 11 characters, like YESB0000262.';
+  return errors;
+}
+
+/** "December 2026" from "2026-12". */
+export const monthLabel = (month: string) => {
+  const [year, m] = month.split('-').map(Number);
+  if (!year || !m) return month;
+  return new Date(Date.UTC(year, m - 1, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+
+/** Where a student bought, in the app's words. */
+export const moduleLabel = (module: string) => (Object.hasOwn(MODULE_LABEL, module) ? MODULE_LABEL[module as ModuleName] : module);
+
+/** "+₹12.50" for a share, "−₹12.50" for a clawback. */
+export const signedMoney = (paise: number) => `${paise < 0 ? '−' : '+'}${money(Math.abs(paise))}`;

@@ -1,0 +1,125 @@
+import {
+  cardLine,
+  checkBank,
+  checkJoin,
+  checkPage,
+  checkProof,
+  createBody,
+  monthLabel,
+  moduleLabel,
+  repAccess,
+  signedMoney,
+  statusNotice,
+  studentLine,
+  tidyWebsite,
+  type PageDraft,
+  type ProofDraft,
+} from '../institution';
+
+const page: PageDraft = { name: 'Govt Degree College', type: 'college', city: 'Warangal', address: 'Hanamkonda, Warangal', about: '', website: '', registrationNo: '' };
+const proof: ProofDraft = { designation: 'Principal', officialEmail: '', proof: 'Staff ID 4411, call the office' };
+
+describe('institution text', () => {
+  it('says its type and city', () => {
+    expect(cardLine({ type: 'coaching', city: 'Hyderabad' })).toBe('Coaching institute · Hyderabad');
+  });
+
+  it('puts a student’s course, year and roll number on one line, or nothing', () => {
+    expect(studentLine({ course: 'B.Tech CSE', year: 2, rollNo: '21A91' })).toBe('B.Tech CSE · Year 2 · Roll 21A91');
+    expect(studentLine({ course: null, year: null, rollNo: '7' })).toBe('Roll 7');
+    expect(studentLine({ course: null, year: null, rollNo: null })).toBeNull();
+  });
+
+  it('names the month and where the student bought', () => {
+    expect(monthLabel('2026-12')).toBe('December 2026');
+    expect(moduleLabel('gym')).toBe('Gyms and fitness');
+    expect(moduleLabel('something_new')).toBe('something_new');
+  });
+
+  it('signs shares and clawbacks in rupees from paise', () => {
+    expect(signedMoney(1250)).toBe('+₹12.50');
+    expect(signedMoney(-40000)).toBe('−₹400');
+  });
+});
+
+describe('what a representative can do', () => {
+  const at = (status: 'pending' | 'verified' | 'rejected' | 'suspended', representative: 'pending' | 'verified' | 'rejected' | 'revoked' | null) => ({
+    status,
+    me: { representative, student: null },
+  });
+
+  it('lets verified representatives of a verified institution do everything', () => {
+    expect(repAccess(at('verified', 'verified'))).toEqual({ any: true, read: true, act: true, edit: true, proof: false });
+  });
+
+  it('lets them read but not act while the institution is on hold', () => {
+    expect(repAccess(at('suspended', 'verified'))).toMatchObject({ read: true, act: false, edit: true });
+  });
+
+  it('lets the person who asked change the page while it waits or after a turn-down, and send their proof', () => {
+    expect(repAccess(at('pending', 'pending'))).toMatchObject({ read: false, edit: true, proof: true });
+    expect(repAccess(at('rejected', 'pending'))).toMatchObject({ edit: true });
+    expect(repAccess(at('verified', 'pending'))).toMatchObject({ edit: false, proof: true });
+    expect(repAccess(at('verified', 'rejected'))).toMatchObject({ read: false, proof: true });
+  });
+
+  it('gives a removed representative and a stranger nothing', () => {
+    expect(repAccess(at('verified', 'revoked'))).toEqual({ any: true, read: false, act: false, edit: false, proof: false });
+    expect(repAccess(at('verified', null)).any).toBe(false);
+  });
+
+  it('explains a waiting, turned-down or held institution', () => {
+    expect(statusNotice({ status: 'verified', reason: null })).toBeNull();
+    expect(statusNotice({ status: 'pending', reason: null })?.tone).toBe('warning');
+    expect(statusNotice({ status: 'rejected', reason: 'No proof' })?.text).toContain('turned this down: No proof');
+    expect(statusNotice({ status: 'suspended', reason: null })?.text).toBe('Ruxstar put this institution on hold.');
+  });
+});
+
+describe('forms', () => {
+  it('sends only the join details given, with the year as a number', () => {
+    expect(checkJoin({ rollNo: ' 21A91 ', course: '', year: '2' })).toEqual({ body: { rollNo: '21A91', year: 2 }, errors: {} });
+    expect(checkJoin({ rollNo: '', course: '', year: '' }).body).toEqual({});
+    expect(checkJoin({ rollNo: '', course: '', year: '11' }).errors.year).toBeDefined();
+  });
+
+  it('checks the page against the API’s limits', () => {
+    expect(checkPage(page)).toEqual({});
+    expect(Object.keys(checkPage({ ...page, name: 'GD', city: '', address: 'x', website: 'not a site' }))).toEqual(['name', 'city', 'address', 'website']);
+    expect(checkPage({ ...page, website: 'gdc.ac.in' })).toEqual({});
+  });
+
+  it('adds https:// to a website typed without it', () => {
+    expect(tidyWebsite(' gdc.ac.in ')).toBe('https://gdc.ac.in');
+    expect(tidyWebsite('http://gdc.ac.in')).toBe('http://gdc.ac.in');
+    expect(tidyWebsite('  ')).toBe('');
+  });
+
+  it('checks the proof, with the email optional', () => {
+    expect(checkProof(proof)).toEqual({});
+    expect(Object.keys(checkProof({ designation: 'P', officialEmail: 'nope', proof: 'id' }))).toEqual(['designation', 'officialEmail', 'proof']);
+  });
+
+  it('leaves blanks out of the request for a page', () => {
+    expect(createBody({ ...page, website: 'gdc.ac.in' }, { ...proof, officialEmail: 'p@gdc.ac.in' }, { logoId: 'l1', proofPhotoIds: ['p1'] })).toEqual({
+      name: 'Govt Degree College',
+      type: 'college',
+      city: 'Warangal',
+      address: 'Hanamkonda, Warangal',
+      website: 'https://gdc.ac.in',
+      logoId: 'l1',
+      designation: 'Principal',
+      officialEmail: 'p@gdc.ac.in',
+      proof: 'Staff ID 4411, call the office',
+      proofPhotoIds: ['p1'],
+    });
+    expect(createBody(page, proof, { proofPhotoIds: [] })).not.toHaveProperty('proofPhotoIds');
+  });
+
+  it('checks a bank account the way the API does', () => {
+    const bank = { holderName: 'GDC Warangal', accountNumber: '123456789012', confirm: '123456789012', ifsc: 'SBIN0001234' };
+    expect(checkBank(bank)).toEqual({});
+    expect(checkBank({ ...bank, confirm: '1' }).confirm).toBeDefined();
+    expect(Object.keys(checkBank({ holderName: '', accountNumber: '12', confirm: '12', ifsc: 'SBIN1234' }))).toEqual(['holderName', 'accountNumber', 'ifsc']);
+  });
+});
