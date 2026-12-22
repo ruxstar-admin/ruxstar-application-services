@@ -40,7 +40,7 @@ export function RegisterInstitutionScreen() {
   const valid = !Object.keys(pageErrors).length && !Object.keys(proofErrors).length;
 
   const pickLogo = async () => {
-    const photo = await logoUpload.pick({ square: true });
+    const photo = await logoUpload.pick({ aspect: [1, 1] });
     if (photo) setLogo(photo);
   };
 

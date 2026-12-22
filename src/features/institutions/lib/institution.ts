@@ -5,6 +5,7 @@ import type {
   Institution,
   InstitutionCard,
   InstitutionCreate,
+  InstitutionPatch,
   InstitutionStatus,
   InstitutionType,
   JoinBody,
@@ -184,6 +185,37 @@ export function createBody(page: PageDraft, proof: ProofDraft, photos: { logoId?
   };
 }
 
+type PageFieldsOf = Pick<Institution, 'name' | 'type' | 'city' | 'address' | 'about' | 'website' | 'registrationNo'>;
+
+export const pageDraftOf = (i: PageFieldsOf): PageDraft => ({
+  name: i.name,
+  type: i.type,
+  city: i.city,
+  address: i.address,
+  about: i.about,
+  website: i.website ?? '',
+  registrationNo: i.registrationNo ?? '',
+});
+
+/** Only what changed; a cleared website or registration number goes as null. */
+export function patchBody(before: PageFieldsOf, d: PageDraft): InstitutionPatch {
+  const patch: InstitutionPatch = {};
+  const name = d.name.trim();
+  const city = d.city.trim();
+  const address = d.address.trim();
+  const about = d.about.trim();
+  const website = tidyWebsite(d.website) || null;
+  const registrationNo = d.registrationNo.trim() || null;
+  if (name !== before.name) patch.name = name;
+  if (d.type !== before.type) patch.type = d.type;
+  if (city !== before.city) patch.city = city;
+  if (address !== before.address) patch.address = address;
+  if (about !== before.about) patch.about = about;
+  if (website !== before.website) patch.website = website;
+  if (registrationNo !== before.registrationNo) patch.registrationNo = registrationNo;
+  return patch;
+}
+
 export interface BankDraft {
   holderName: string;
   accountNumber: string;
@@ -212,3 +244,6 @@ export const moduleLabel = (module: string) => (Object.hasOwn(MODULE_LABEL, modu
 
 /** "+₹12.50" for a share, "−₹12.50" for a clawback. */
 export const signedMoney = (paise: number) => `${paise < 0 ? '−' : '+'}${money(Math.abs(paise))}`;
+
+/** Rupees from paise, with a minus only below zero, as a month's balance can be after refunds. */
+export const amountText = (paise: number) => (paise < 0 ? `−${money(-paise)}` : money(paise));

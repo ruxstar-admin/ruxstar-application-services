@@ -130,6 +130,7 @@ describe('notificationHref', () => {
       'grocery_order',
       'vendor_grocery_order',
       'institution',
+      'institution_requests',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -158,8 +159,12 @@ describe('notificationHref', () => {
     expect(notificationHref(notificationLink('vendor_gym', 'g2'))).toEqual({ pathname: '/(customer)/gym-desk/[id]', params: { id: 'g2' } });
   });
 
-  it('opens the institution’s page', () => {
+  it('opens the institution’s page, or its join requests for its representatives', () => {
     expect(notificationHref(notificationLink('institution', 'i1'))).toEqual({ pathname: '/(customer)/institution/[id]', params: { id: 'i1' } });
+    expect(notificationHref(notificationLink('institution_requests', 'i2'))).toEqual({
+      pathname: '/(customer)/institution-desk/[id]/requests',
+      params: { id: 'i2' },
+    });
   });
 
   it('opens Payments in Freelancing for a freelancer’s withdrawal, and the vendor portal’s Payments for a vendor’s', () => {

@@ -13,16 +13,20 @@ import { withActionKey } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { CommunityService } from '@/services/community-service';
+import { InstitutionService } from '@/services/institution-service';
 
 const NAME_MIN = 3;
 const NAME_MAX = 60;
 const ABOUT_MAX = 500;
 
-/** Start a community (you become its admin), or with `id`, change its name and about as its admin. */
+/**
+ * Start a community (you become its admin), or with `id`, change its name and about as its admin. With `institution`, a
+ * verified representative starts a club of that institution.
+ */
 export function CommunityFormScreen() {
   const router = useRouter();
   const token = useAuthToken();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, institution } = useLocalSearchParams<{ id?: string; institution?: string }>();
   const editing = !!id;
   const existing = useAsyncResource(() => (id ? CommunityService.get(token, id) : Promise.resolve(null)), id);
 
@@ -50,7 +54,9 @@ export function CommunityFormScreen() {
         router.back();
       } else {
         const body = { name: nameShown.trim(), about: aboutShown.trim() };
-        const made = await withActionKey('community-create', body, (idempotencyKey) => CommunityService.create(token, body, { idempotencyKey }));
+        const made = institution
+          ? await withActionKey('institution-club', { institution, body }, (idempotencyKey) => InstitutionService.startClub(token, institution, body, { idempotencyKey }))
+          : await withActionKey('community-create', body, (idempotencyKey) => CommunityService.create(token, body, { idempotencyKey }));
         Feedback.success();
         router.replace({ pathname: '/(customer)/community/[id]', params: { id: made.id } });
       }
@@ -65,12 +71,16 @@ export function CommunityFormScreen() {
 
   return (
     <ScreenContainer
-      title={editing ? 'Edit community' : 'Start a community'}
-      footer={<PrimaryButton label={editing ? 'Save' : 'Start community'} onPress={submit} disabled={!ready} loading={saving} />}
+      title={editing ? 'Edit community' : institution ? 'Start a club' : 'Start a community'}
+      footer={<PrimaryButton label={editing ? 'Save' : institution ? 'Start club' : 'Start community'} onPress={submit} disabled={!ready} loading={saving} />}
     >
       <AsyncBoundary loading={editing && existing.loading && !existing.data} error={existing.error} hasData={!editing || !!existing.data} onRetry={existing.reload}>
         {!editing ? (
-          <Text style={styles.lead}>Anyone can find it, read it and join. You are its admin: you choose who else can post.</Text>
+          <Text style={styles.lead}>
+            {institution
+              ? 'Anyone can read it; only the institution’s linked students and representatives can join. You are its admin: you choose who else can post.'
+              : 'Anyone can find it, read it and join. You are its admin: you choose who else can post.'}
+          </Text>
         ) : null}
         <InputField
           label="Name"

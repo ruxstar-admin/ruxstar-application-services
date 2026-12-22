@@ -25,6 +25,7 @@ import { InstitutionService } from '@/services/institution-service';
 import type { Community } from '@/types/community';
 import type { Institution } from '@/types/institution';
 import { InstitutionLogo } from '../components/InstitutionRow';
+import { ManageSection } from '../components/ManageSection';
 import { cardLine, countLabel, INSTITUTION_STATUS, repAccess, statusNotice } from '../lib/institution';
 
 const COVER_WIDTH = 720;
@@ -167,6 +168,8 @@ export function InstitutionScreen() {
             ) : (
               <Text style={styles.small}>No clubs yet. Its representatives start them; its students and representatives can join.</Text>
             )}
+
+            <ManageSection institution={institution} />
           </ScrollView>
         ) : null}
       </AsyncBoundary>

@@ -1,4 +1,5 @@
 import {
+  amountText,
   cardLine,
   checkBank,
   checkJoin,
@@ -7,6 +8,8 @@ import {
   createBody,
   monthLabel,
   moduleLabel,
+  pageDraftOf,
+  patchBody,
   repAccess,
   signedMoney,
   statusNotice,
@@ -114,6 +117,22 @@ describe('forms', () => {
       proofPhotoIds: ['p1'],
     });
     expect(createBody(page, proof, { proofPhotoIds: [] })).not.toHaveProperty('proofPhotoIds');
+  });
+
+  it('sends only what changed on the page, clearing the website and registration number with null', () => {
+    const before = { ...page, website: 'https://gdc.ac.in', registrationNo: 'OU-114' };
+    expect(patchBody(before, pageDraftOf(before))).toEqual({});
+    expect(patchBody(before, { ...pageDraftOf(before), name: ' GDC Warangal ', website: '', registrationNo: ' ' })).toEqual({
+      name: 'GDC Warangal',
+      website: null,
+      registrationNo: null,
+    });
+    expect(patchBody({ ...page, website: null, registrationNo: null }, { ...page, website: 'gdc.ac.in' })).toEqual({ website: 'https://gdc.ac.in' });
+  });
+
+  it('shows a minus only below zero', () => {
+    expect(amountText(-250)).toBe('−₹2.50');
+    expect(amountText(0)).toBe('₹0');
   });
 
   it('checks a bank account the way the API does', () => {

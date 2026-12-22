@@ -19,7 +19,11 @@ interface PersonSearchProps {
   /** People already on the team or invited: shown, but they can't be picked again. */
   taken: ReadonlySet<string>;
   error?: string;
+  /** Words for another use than a team invite. */
+  copy?: { search: string; picked: string; pickedHint: string; taken: string };
 }
+
+const TEAM_COPY = { search: 'Who to invite', picked: 'Inviting', pickedHint: 'They get a notification and have 7 days to accept.', taken: 'On the team' };
 
 interface Loaded {
   q: string;
@@ -28,7 +32,7 @@ interface Loaded {
 }
 
 /** Find someone to invite by name or username, then pick them. Results for an older query are ignored. */
-export function PersonSearch({ picked, onPick, taken, error }: PersonSearchProps) {
+export function PersonSearch({ picked, onPick, taken, error, copy = TEAM_COPY }: PersonSearchProps) {
   const token = useAuthToken();
   const [query, setQuery] = useState('');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -52,7 +56,7 @@ export function PersonSearch({ picked, onPick, taken, error }: PersonSearchProps
   if (picked) {
     return (
       <View style={styles.gap}>
-        <Text style={styles.label}>Inviting</Text>
+        <Text style={styles.label}>{copy.picked}</Text>
         <View style={[styles.picked, error && styles.pickedError]}>
           <Avatar name={picked.name} uri={picked.avatarUrl} size={44} />
           <View style={styles.text}>
@@ -63,7 +67,7 @@ export function PersonSearch({ picked, onPick, taken, error }: PersonSearchProps
             <Text style={styles.change}>Change</Text>
           </Pressable>
         </View>
-        <Text style={error ? styles.error : styles.hint}>{error ?? 'They get a notification and have 7 days to accept.'}</Text>
+        <Text style={error ? styles.error : styles.hint}>{error ?? copy.pickedHint}</Text>
       </View>
     );
   }
@@ -71,7 +75,7 @@ export function PersonSearch({ picked, onPick, taken, error }: PersonSearchProps
   const current = loaded?.q === q ? loaded : null;
   return (
     <View style={styles.gap}>
-      <Text style={styles.label}>Who to invite</Text>
+      <Text style={styles.label}>{copy.search}</Text>
       <View style={styles.searchBox}>
         <Ionicons name="search" size={20} color={Brand.textMuted} />
         <TextInput
@@ -124,7 +128,7 @@ export function PersonSearch({ picked, onPick, taken, error }: PersonSearchProps
                   <Text style={styles.name}>{person.name}</Text>
                   <Text style={styles.username}>@{person.username}</Text>
                 </View>
-                {onTeam ? <Text style={styles.username}>On the team</Text> : <Ionicons name="add-circle-outline" size={22} color={Brand.primarySoft} />}
+                {onTeam ? <Text style={styles.username}>{copy.taken}</Text> : <Ionicons name="add-circle-outline" size={22} color={Brand.primarySoft} />}
               </Pressable>
             );
           })}

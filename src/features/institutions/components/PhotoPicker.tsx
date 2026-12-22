@@ -20,22 +20,22 @@ export interface UploadedPhoto {
 }
 
 /**
- * Picks a photo and uploads it at once, so the form only sends its id. `square` crops it for a logo. Uploads not sent
- * with a form within a day are deleted by the API.
+ * Picks a photo and uploads it at once, so the form only sends its id. `aspect` crops it, like [1, 1] for a logo. Uploads
+ * not sent with a form within a day are deleted by the API.
  */
 export function usePhotoUpload() {
   const token = useAuthToken();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const pick = async ({ square = false }: { square?: boolean } = {}): Promise<UploadedPhoto | null> => {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: square, aspect: square ? [1, 1] : undefined, quality: 1 });
+  const pick = async ({ aspect }: { aspect?: [number, number] } = {}): Promise<UploadedPhoto | null> => {
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: !!aspect, aspect, quality: 1 });
     const asset = picked.canceled ? null : picked.assets[0];
     if (!asset) return null;
     setBusy(true);
     setFailure(null);
     try {
-      const photo = await SocialService.uploadPhoto(token, await toUploadJpeg(asset, UPLOAD_SIDE, square ? 1 : undefined));
+      const photo = await SocialService.uploadPhoto(token, await toUploadJpeg(asset, UPLOAD_SIDE, aspect ? aspect[0] / aspect[1] : undefined));
       Feedback.success();
       return { id: photo.id, url: photo.smaller?.[0]?.url ?? photo.url };
     } catch (err) {

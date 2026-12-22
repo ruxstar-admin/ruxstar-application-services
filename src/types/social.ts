@@ -200,4 +200,6 @@ export interface AppNotification {
   deskGroceryOrderId?: string;
   /** An institution verified or turned down, you checked as its representative, or your join request answered: its page. */
   institutionId?: string;
+  /** A student asked to join an institution you represent: tapping opens its join requests. */
+  institutionRequestsId?: string;
 }
