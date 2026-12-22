@@ -33,7 +33,7 @@ import type { ShopFilters } from '@/types/shop';
 /** Waits this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 350;
 /** Categories customers can already browse here; the rest show "coming soon". */
-const OPEN_MODULES: BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic', 'halls', 'gym'];
+const OPEN_MODULES: BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic', 'halls', 'gym', 'grocery'];
 const SEARCH_HINT: Partial<Record<Category, { placeholder: string; label: string }>> = {
   shop: { placeholder: 'Shop name', label: 'Search local shops' },
   gigs: { placeholder: 'Gig or freelancer', label: 'Search freelancers' },
@@ -45,6 +45,7 @@ const SEARCH_HINT: Partial<Record<Category, { placeholder: string; label: string
   clinic: { placeholder: 'Clinic, hospital or area', label: 'Search clinics' },
   halls: { placeholder: 'Venue or area', label: 'Search function halls' },
   gym: { placeholder: 'Gym or studio name', label: 'Search gyms' },
+  grocery: { placeholder: 'Store or product', label: 'Search grocery stores' },
 };
 
 type Filter = 'all' | PodProduct;
@@ -236,13 +237,15 @@ export function DiscoverScreen() {
       ) : category === 'stays' ? (
         <PropertyResults q={q} />
       ) : category === 'shop' ? (
-        <StoreResults q={q} />
+        <StoreResults key="shop" q={q} />
       ) : category === 'salon' || category === 'clinic' ? (
         <PlaceResults key={category} module={category} q={q} />
       ) : category === 'halls' ? (
         <VenueResults q={q} />
       ) : category === 'gym' ? (
         <GymResults q={q} />
+      ) : category === 'grocery' ? (
+        <StoreResults key="grocery" module="grocery" q={q} />
       ) : category === 'gigs' ? (
         gigs.data ? (
           <GigResults q={q} categories={gigs.data.categories} />

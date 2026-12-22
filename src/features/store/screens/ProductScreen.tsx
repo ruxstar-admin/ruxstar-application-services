@@ -15,21 +15,25 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { Feedback } from '@/lib/haptics';
-import { StoreService } from '@/services/store-service';
-import type { ProductDetail } from '@/types/store';
+import { storeApi } from '@/services/store-service';
+import type { ProductDetail, StoreModule } from '@/types/store';
 import { PriceTag } from '../components/PriceTag';
 import { VariantPicker } from '../components/VariantPicker';
-import { useStoreRules } from '../hooks/use-store-rules';
+import { useCartLimits, useGroceryCategories } from '../hooks/use-store-rules';
 import { addToCart, cartCount, lineMax, type CartLine } from '../lib/cart';
+import { categoryLabel } from '../lib/grocery';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { methodsText } from '../lib/store';
 import { firstPick, namedValues, stockLine, variantFor } from '../lib/variants';
 import { useCart } from '../stores/cart-store';
 
-function ProductView({ product }: { product: ProductDetail }) {
+function ProductView({ product, module }: { product: ProductDetail; module: StoreModule }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const rules = useStoreRules();
-  const { cart, setCart } = useCart();
+  const rules = useCartLimits(module);
+  const { cart, setCart } = useCart(module);
+  const categories = useGroceryCategories(!!product.grocery);
+  const words = STORE_WORDS[module];
   const [picked, setPicked] = useState(() => firstPick(product));
   const [quantity, setQuantity] = useState(1);
   const [asking, setAsking] = useState(false);
@@ -72,7 +76,7 @@ function ProductView({ product }: { product: ProductDetail }) {
     setCart(result.cart);
     setAsking(false);
     setQuantity(1);
-    setNote(result.capped ? { tone: 'warning', text: 'Added as many as the shop has. Your cart has all that are left.' } : { tone: 'success', text: 'Added to your cart.' });
+    setNote(result.capped ? { tone: 'warning', text: `Added as many as the ${words.place} has. Your cart has all that are left.` } : { tone: 'success', text: 'Added to your cart.' });
   };
 
   const buttonLabel = !live
@@ -90,7 +94,7 @@ function ProductView({ product }: { product: ProductDetail }) {
   const footer = (
     <>
       <PrimaryButton label={buttonLabel} onPress={() => add(false)} disabled={!canAdd} />
-      {fromHere ? <PrimaryButton label={`View cart (${fromHere})`} variant="outline" onPress={() => router.push('/(customer)/store/cart')} /> : null}
+      {fromHere ? <PrimaryButton label={`View cart (${fromHere})`} variant="outline" onPress={() => router.push(STORE_PATHS[module].cart)} /> : null}
     </>
   );
 
@@ -99,15 +103,15 @@ function ProductView({ product }: { product: ProductDetail }) {
       <ShopCover photo={product.photo ? { ...product.photo, smaller: [] } : null} name={product.title} width={width - Spacing.three * 2} style={styles.photo} dimmed={!canAdd} />
       <View style={styles.head}>
         <Text style={styles.title}>{product.title}</Text>
-        <TextLink label={`From ${product.business.name}`} onPress={() => router.push({ pathname: '/(customer)/store/[id]', params: { id: store.id } })} />
+        <TextLink label={`From ${product.business.name}`} onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: store.id } })} />
       </View>
       {product.status === 'removed' ? <Notice tone="error" text="Ruxstar took this product down. It isn’t for sale." /> : null}
-      {product.status === 'hidden' ? <Notice tone="warning" text="The shop took this off sale for now." /> : null}
+      {product.status === 'hidden' ? <Notice tone="warning" text={`The ${words.place} took this off sale for now.`} /> : null}
       {live && !product.canOrder && product.whyNot ? <Notice tone="warning" text={product.whyNot} /> : null}
 
       {variant ? <PriceTag price={variant.price} mrp={variant.mrp} big /> : <PriceTag price={product.priceFrom} mrp={product.mrpFrom} from big />}
       {variant && stockLine(stock) ? <Text style={[styles.stock, stock <= 0 && styles.soldOut]}>{stockLine(stock)}</Text> : null}
-      {product.options.length && !variant ? <Text style={styles.muted}>The shop doesn’t sell this combination. Pick another.</Text> : null}
+      {product.options.length && !variant ? <Text style={styles.muted}>{`The ${words.place} doesn’t sell this combination. Pick another.`}</Text> : null}
 
       {product.options.length ? <VariantPicker product={product} picked={picked} onPick={setPicked} /> : null}
 
@@ -121,8 +125,13 @@ function ProductView({ product }: { product: ProductDetail }) {
       {note ? <Notice tone={note.tone} text={note.text} /> : null}
 
       <Facts>
+        {product.grocery ? <Fact icon="basket-outline" title={categoryLabel(categories, product.grocery.category)} /> : null}
         <Fact icon="bicycle-outline" title={methodsText(product)} />
-        <Fact icon="return-down-back-outline" title={product.returnRule} />
+        {product.grocery?.perishable ? (
+          <Fact icon="leaf-outline" title="Fresh and perishable" detail="Can’t be returned. Tell the store at the door if something isn’t right." />
+        ) : (
+          <Fact icon="return-down-back-outline" title={product.returnRule} />
+        )}
       </Facts>
 
       {product.description ? (
@@ -132,12 +141,12 @@ function ProductView({ product }: { product: ProductDetail }) {
         </>
       ) : null}
 
-      <ListingReviews module="shop" listing={{ type: 'product', id: product.id }} business={product.business.name} rating={product.rating} />
+      <ListingReviews module={module} listing={{ type: 'product', id: product.id }} business={product.business.name} rating={product.rating} />
 
       <ConfirmSheet
         visible={asking}
         title="Start a new cart?"
-        message={`Your cart has items from ${cart?.store.name ?? 'another shop'}. An order is from one shop, so adding this clears them.`}
+        message={`Your cart has items from ${cart?.store.name ?? `another ${words.place}`}. An order is from one ${words.place}, so adding this clears them.`}
         confirmLabel="Clear cart and add"
         onConfirm={() => add(true)}
         onCancel={() => setAsking(false)}
@@ -146,15 +155,15 @@ function ProductView({ product }: { product: ProductDetail }) {
   );
 }
 
-/** One product: its photo, price with the MRP struck through, the option picker, stock, and Add to cart. */
-export function ProductScreen() {
+/** One product: its photo, price with the MRP struck through, the option or pack picker, stock, and Add to cart. */
+export function ProductScreen({ module = 'shop' }: { module?: StoreModule }) {
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading, error, reload } = useAsyncResource(() => StoreService.product(token, id), id);
+  const { data, loading, error, reload } = useAsyncResource(() => storeApi(module).product(token, id), id);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
 
   return data ? (
-    <ProductView key={data.id} product={data} />
+    <ProductView key={data.id} product={data} module={module} />
   ) : (
     <ScreenContainer title="Product">
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={5}>

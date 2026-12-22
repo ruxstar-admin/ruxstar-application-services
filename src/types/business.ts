@@ -2,7 +2,7 @@ import type { InvoiceRef } from './invoice';
 import type { Rating } from './review';
 
 /** The modules a business can be opened in. Each business is in exactly one. */
-export type BusinessModule = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym';
+export type BusinessModule = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'grocery';
 
 /** Each type belongs to one module; the catalog lists them. */
 export type BusinessType =
@@ -37,7 +37,11 @@ export type BusinessType =
   | 'convention_centre'
   | 'party_hall'
   | 'gym'
-  | 'fitness_studio';
+  | 'fitness_studio'
+  | 'supermarket'
+  | 'kirana'
+  | 'fruits_vegetables'
+  | 'dairy';
 
 export type PodProduct =
   | 'tshirts'
@@ -308,7 +312,7 @@ export interface StatementLine {
   kind: 'paid' | 'available' | 'refund' | 'delivery' | 'withdrawal' | 'returned';
   amount: number;
   at: string;
-  module: 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery' | 'ledger';
+  module: 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'grocery' | 'delivery' | 'ledger';
   /** Set on order lines. `customer` is the name it was delivered to; `total` what they paid. */
   order: {
     id: string;

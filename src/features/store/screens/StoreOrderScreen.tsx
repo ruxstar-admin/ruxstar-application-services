@@ -26,44 +26,46 @@ import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
-import { StoreService } from '@/services/store-service';
-import type { StoreOrder } from '@/types/store';
+import { storeApi } from '@/services/store-service';
+import type { StoreModule, StoreOrder } from '@/types/store';
 import { CartLines } from '../components/CartLines';
 import { ReturnSheet, type ReturnAsk } from '../components/ReturnSheet';
 import { openStoreCheckout, storeReturn } from '../lib/checkout';
+import { lineRefunds, slotText } from '../lib/grocery';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { orderTimeline, returnReasonLabel, returnWindowText, statusOf } from '../lib/store';
 
 const POLL_MS = 8000;
 
 const finished = (o: StoreOrder) => (o.status === 'delivered' || o.status === 'cancelled') && (!o.return || o.return.status === 'refunded' || o.return.status === 'rejected');
 
-function ReturnCard({ order }: { order: StoreOrder }) {
+function ReturnCard({ order, place }: { order: StoreOrder; place: string }) {
   const r = order.return!;
   const head =
     r.status === 'requested'
       ? 'You asked for a return'
       : r.status === 'approved'
-        ? 'The shop accepted your return'
+        ? `The ${place} accepted your return`
         : r.status === 'rejected'
-          ? 'The shop turned down your return'
+          ? `The ${place} turned down your return`
           : 'Return refunded';
   const next =
     r.status === 'requested'
-      ? 'The shop is looking at it. Ruxstar steps in if it takes too long.'
+      ? `The ${place} is looking at it. Ruxstar steps in if it takes too long.`
       : r.status === 'approved'
         ? order.method === 'pickup'
-          ? 'Take the items back to the shop. You get the money once they reach it.'
-          : 'Keep the items ready. You get the money once they reach the shop.'
+          ? `Take the items back to the ${place}. You get the money once they reach it.`
+          : `Keep the items ready. You get the money once they reach the ${place}.`
         : r.status === 'rejected'
           ? 'Not right? Contact Ruxstar support from Help and we’ll look into it.'
           : 'Banks take up to 7 days to show it.';
   return (
     <Card>
       <Text style={styles.strong}>{head}</Text>
-      <Text style={styles.muted}>{`${returnReasonLabel(r.reason)} · ${r.tripPaidBy === 'shop' ? 'the shop pays the trip back' : r.tripFee ? `${money(r.tripFee)} trip fee off` : 'no trip fee'}`}</Text>
+      <Text style={styles.muted}>{`${returnReasonLabel(r.reason)} · ${r.tripPaidBy === 'shop' ? `the ${place} pays the trip back` : r.tripFee ? `${money(r.tripFee)} trip fee off` : 'no trip fee'}`}</Text>
       {r.note ? <Text style={styles.text}>{r.note}</Text> : null}
       <Text style={styles.text}>{`${money(r.amount)} ${r.status === 'refunded' ? 'refunded' : 'to come back'}`}</Text>
-      {r.decision?.note ? <Notice tone={r.status === 'rejected' ? 'warning' : 'info'} text={`${r.decision.by === 'staff' ? 'Ruxstar' : 'The shop'}: ${r.decision.note}`} /> : null}
+      {r.decision?.note ? <Notice tone={r.status === 'rejected' ? 'warning' : 'info'} text={`${r.decision.by === 'staff' ? 'Ruxstar' : `The ${place}`}: ${r.decision.note}`} /> : null}
       <Text style={styles.muted}>{next}</Text>
     </Card>
   );
@@ -71,9 +73,20 @@ function ReturnCard({ order }: { order: StoreOrder }) {
 
 type Sheet = 'cancel' | 'return' | null;
 
-function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOrder; reload: () => void; setOrder: (o: StoreOrder) => void; openPay: boolean; fresh: boolean }) {
+interface OrderViewProps {
+  order: StoreOrder;
+  module: StoreModule;
+  reload: () => void;
+  setOrder: (o: StoreOrder) => void;
+  openPay: boolean;
+  fresh: boolean;
+}
+
+function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderViewProps) {
   const router = useRouter();
   const token = useAuthToken();
+  const api = storeApi(module);
+  const words = STORE_WORDS[module];
   const [now] = useState(Date.now);
   const [paying, setPaying] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -81,24 +94,26 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
   const [failure, setFailure] = useState<string | null>(null);
   const [sheetFailure, setSheetFailure] = useState<string | null>(null);
   const opened = useRef(false);
-  const status = statusOf(order);
+  const status = statusOf(order, words.place);
   const unpaid = order.status === 'awaiting_payment';
   const cancelled = order.status === 'cancelled';
   const pickup = order.method === 'pickup';
+  const slot = slotText(order.slot, now);
+  const missing = lineRefunds(order);
 
   const pay = useCallback(async () => {
     setPaying(true);
     setFailure(null);
     try {
-      const { checkoutUrl } = await StoreService.pay(token, order.id, storeReturn());
-      await openStoreCheckout(checkoutUrl);
+      const { checkoutUrl } = await storeApi(module).pay(token, order.id, storeReturn(module));
+      await openStoreCheckout(checkoutUrl, module);
     } catch (err) {
       setFailure(errorText(err));
     } finally {
       setPaying(false);
       reload();
     }
-  }, [token, order.id, reload]);
+  }, [token, order.id, reload, module]);
 
   useEffect(() => {
     if (openPay && unpaid && !opened.current) {
@@ -124,12 +139,13 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
       setBusy(false);
     }
   };
-  const askReturn = (ask: ReturnAsk) => void run(() => withActionKey('store-return-request', { id: order.id, ask }, (idempotencyKey) => StoreService.requestReturn(token, order.id, ask, { idempotencyKey })));
+  const askReturn = (ask: ReturnAsk) => void run(() => withActionKey('store-return-request', { id: order.id, ask }, (idempotencyKey) => api.requestReturn(token, order.id, ask, { idempotencyKey })));
 
   const full = order.refunds.find((r) => r.kind === 'full');
   const windowLine = order.canReturn ? returnWindowText(order.returnUntil, now) : null;
   const footer = unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
   const lines = order.lines.map((l) => ({ ...l, price: l.unitPrice, stock: l.quantity }));
+  const back = order.price.total - order.refunded;
 
   return (
     <ScreenContainer title="Your order" footer={footer}>
@@ -142,7 +158,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
 
       <View style={styles.head}>
         <View style={styles.headText}>
-          <Text style={styles.title} accessibilityRole="link" onPress={() => router.push({ pathname: '/(customer)/store/[id]', params: { id: order.business.id } })}>
+          <Text style={styles.title} accessibilityRole="link" onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: order.business.id } })}>
             {order.business.name}
           </Text>
           <Text style={styles.muted}>{`Order #${order.orderNo} · ${pickup ? 'Pickup' : 'Delivery'}`}</Text>
@@ -151,23 +167,44 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
       </View>
 
       {unpaid && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the order is cancelled.`} /> : null}
-      {order.status === 'paid' && order.acceptBy ? <Notice text={`The shop accepts it by ${formatDateTime(order.acceptBy)}, or you get everything back.`} /> : null}
-      {cancelled ? <Notice text={order.cancellation ? `Cancelled by ${order.cancellation.by === 'customer' ? 'you' : order.cancellation.by === 'staff' ? 'Ruxstar' : order.cancellation.by === 'system' ? 'Ruxstar' : 'the shop'}: ${order.cancellation.reason}` : 'Cancelled.'} /> : null}
+      {order.status === 'paid' && order.acceptBy ? <Notice text={`The ${words.place} accepts it by ${formatDateTime(order.acceptBy)}, or you get everything back.`} /> : null}
+      {cancelled ? (
+        <Notice
+          text={
+            order.cancellation
+              ? `Cancelled by ${order.cancellation.by === 'customer' ? 'you' : order.cancellation.by === 'staff' || order.cancellation.by === 'system' ? 'Ruxstar' : `the ${words.place}`}: ${order.cancellation.reason}`
+              : 'Cancelled.'
+          }
+        />
+      ) : null}
       {full ? (
         <Notice tone="success" text={full.status === 'done' ? `${money(full.amount)} refunded to how you paid. Banks take up to 7 days to show it.` : `Refunding ${money(full.amount)}…`} />
       ) : null}
+      {slot && !cancelled ? (
+        <Card>
+          <Text style={styles.muted}>Delivery time</Text>
+          <Text style={styles.strong}>{slot}</Text>
+        </Card>
+      ) : null}
+      {missing.map((r) => (
+        <Notice
+          key={`${r.at}:${r.lineIds?.join(',')}`}
+          tone="warning"
+          text={`${r.titles.join(', ') || 'Some items'} ${r.titles.length === 1 ? 'wasn’t' : 'weren’t'} available. ${r.status === 'done' ? `${money(r.amount)} refunded to how you paid.` : `Refunding ${money(r.amount)}…`}`}
+        />
+      ))}
 
       {!cancelled && !unpaid ? (
         <>
           <Section title="Progress" />
-          <StatusTimeline steps={orderTimeline(order)} />
+          <StatusTimeline steps={orderTimeline(order, words.place)} />
         </>
       ) : null}
 
       {order.delivery ? <RiderCard delivery={order.delivery} code={order.delivery.dropCode} /> : null}
-      {!pickup && !order.delivery && order.status === 'out_for_delivery' ? <Notice text="The shop’s own team is bringing it." /> : null}
+      {!pickup && !order.delivery && order.status === 'out_for_delivery' ? <Notice text={`The ${words.place}’s own team is bringing it.`} /> : null}
 
-      {order.return ? <ReturnCard order={order} /> : null}
+      {order.return ? <ReturnCard order={order} place={words.place} /> : null}
       {order.canReturn ? (
         <Card>
           <Text style={styles.strong}>Something not right?</Text>
@@ -192,7 +229,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
           <Text style={styles.text}>{order.pickupAt.address}</Text>
           <View style={styles.links}>
             <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: order.pickupAt!.address, city: '', point: order.pickupAt!.point }))} />
-            {order.pickupAt.phone ? <TextLink label="Call the shop" onPress={() => Linking.openURL(`tel:${order.pickupAt!.phone}`)} /> : null}
+            {order.pickupAt.phone ? <TextLink label={`Call the ${words.place}`} onPress={() => Linking.openURL(`tel:${order.pickupAt!.phone}`)} /> : null}
           </View>
           <Text style={styles.muted}>{`Show order #${order.orderNo} when you collect it.`}</Text>
         </>
@@ -210,7 +247,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
         <PriceLine label="Items" amount={order.price.items} />
         {!pickup ? <PriceLine label={order.price.deliveryKm !== null ? `Delivery (${order.price.deliveryKm} km)` : 'Delivery'} amount={order.price.delivery} /> : null}
         {order.price.platformFee ? <PriceLine label="Platform fee" amount={order.price.platformFee} /> : null}
-        {order.price.discount ? <PriceLine label={discountLine(order.price.discount, order.coupon, 'Shop')} amount={order.price.discount} minus /> : null}
+        {order.price.discount ? <PriceLine label={discountLine(order.price.discount, order.coupon, words.Place)} amount={order.price.discount} minus /> : null}
         <Divider />
         <PriceLine label={unpaid ? 'To pay' : 'Paid'} amount={order.price.total} strong />
         {order.refunded ? <PriceLine label="Refunded" amount={order.refunded} minus /> : null}
@@ -221,7 +258,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
       {order.canCancel ? (
         <TextLink
           muted
-          label={unpaid ? 'Cancel order' : `Cancel and get ${money(order.price.total)} back`}
+          label={unpaid ? 'Cancel order' : `Cancel and get ${money(back)} back`}
           onPress={() => {
             setSheetFailure(null);
             setSheet('cancel');
@@ -238,10 +275,10 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
               id: order.id,
               name: p.title,
               reviewUntil: p.reviewUntil,
-              api: StoreService.productReview(p.productId),
+              api: api.productReview(p.productId),
               noun: 'product',
               ask: `Rate ${p.title}`,
-              placeholder: 'Quality, fit, how it matched the photo',
+              placeholder: module === 'grocery' ? 'Freshness, quality, how it was packed' : 'Quality, fit, how it matched the photo',
             }}
           />
         ))}
@@ -250,22 +287,27 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: StoreOr
       <ConfirmSheet
         visible={sheet === 'cancel'}
         title="Cancel this order?"
-        message={unpaid ? 'Nothing has been paid, so nothing is charged.' : `${money(order.price.total)} goes back to how you paid.`}
+        message={unpaid ? 'Nothing has been paid, so nothing is charged.' : `${money(back)} goes back to how you paid.`}
         confirmLabel="Cancel order"
         loading={busy}
-        onConfirm={() => void run(() => withActionKey('store-cancel', order.id, (idempotencyKey) => StoreService.cancel(token, order.id, undefined, { idempotencyKey })))}
+        onConfirm={() => void run(() => withActionKey('store-cancel', order.id, (idempotencyKey) => api.cancel(token, order.id, undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
-      {order.canReturn ? <ReturnSheet order={order} visible={sheet === 'return'} busy={busy} failure={sheetFailure} onCancel={() => setSheet(null)} onConfirm={askReturn} /> : null}
+      {order.canReturn ? (
+        <ReturnSheet order={order} visible={sheet === 'return'} busy={busy} failure={sheetFailure} onCancel={() => setSheet(null)} onConfirm={askReturn} place={words.place} />
+      ) : null}
     </ScreenContainer>
   );
 }
 
-/** One shop order: paying, the timeline, the rider, pickup, cancelling, returns, invoices and a review for each product. */
-export function StoreOrderScreen() {
+/**
+ * One shop or grocery order: paying, the delivery slot, the timeline, the rider, pickup, lines the store didn't have and
+ * their refunds, cancelling, returns, invoices and a review for each product.
+ */
+export function StoreOrderScreen({ module = 'shop' }: { module?: StoreModule }) {
   const token = useAuthToken();
   const { id, pay, fresh } = useLocalSearchParams<{ id: string; pay?: string; fresh?: string }>();
-  const { data, loading, error, reload, setData } = useAsyncResource(() => StoreService.order(token, id), id);
+  const { data, loading, error, reload, setData } = useAsyncResource(() => storeApi(module).order(token, id), id);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
   const done = data ? finished(data) : true;
   useEffect(() => {
@@ -275,7 +317,7 @@ export function StoreOrderScreen() {
   }, [done, reload]);
 
   return data ? (
-    <OrderView order={data} reload={reload} setOrder={setData} openPay={pay === '1'} fresh={fresh === '1' || pay === '1'} />
+    <OrderView order={data} module={module} reload={reload} setOrder={setData} openPay={pay === '1'} fresh={fresh === '1' || pay === '1'} />
   ) : (
     <ScreenContainer title="Your order">
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={4}>

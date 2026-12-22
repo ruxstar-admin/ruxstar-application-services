@@ -6,11 +6,13 @@ import type {
   ReturnReason,
   StoreDeliveryFee,
   StoreMethod,
+  StoreModule,
   StoreOrderLine,
   StoreOrderStatus,
   StoreReturn,
   StoreSetup,
 } from '@/types/store';
+import { GROCERY_TYPE_LABEL } from './grocery';
 
 /** The shop business types, as Discover's chips and cards name them. */
 export const STORE_TYPE_LABEL: Record<string, string> = {
@@ -22,7 +24,8 @@ export const STORE_TYPE_LABEL: Record<string, string> = {
   general_store: 'General store',
 };
 export const STORE_TYPES = Object.keys(STORE_TYPE_LABEL);
-export const storeTypeLabel = (type: string) => STORE_TYPE_LABEL[type] ?? 'Local shop';
+export const storeTypeLabel = (type: string, module: StoreModule = 'shop') =>
+  module === 'grocery' ? (GROCERY_TYPE_LABEL[type] ?? 'Grocery store') : (STORE_TYPE_LABEL[type] ?? 'Local shop');
 
 /** Whole percent off the MRP; null without a higher MRP. */
 export const percentOff = (price: number, mrp: number | null | undefined) => (mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null);
@@ -79,10 +82,11 @@ export const RETURN_STATUS: Record<StoreReturn['status'], { label: string; tone:
   refunded: { label: 'Returned', tone: 'neutral' },
 };
 
-/** The one badge an order shows: an open or finished return beats Delivered, and a pickup reads Picked up. */
-export function statusOf(o: { status: StoreOrderStatus; method: StoreMethod; return: Pick<StoreReturn, 'status'> | null }): { label: string; tone: Tone } {
+/** The one badge an order shows: an open or finished return beats Delivered, and a pickup reads Picked up. `place` is "shop" or "store". */
+export function statusOf(o: { status: StoreOrderStatus; method: StoreMethod; return: Pick<StoreReturn, 'status'> | null }, place = 'shop'): { label: string; tone: Tone } {
   if (o.return) return RETURN_STATUS[o.return.status];
   if (o.status === 'delivered' && o.method === 'pickup') return { label: 'Picked up', tone: 'success' };
+  if (o.status === 'paid') return { ...ORDER_STATUS.paid, label: `Waiting for the ${place}` };
   return ORDER_STATUS[o.status];
 }
 
@@ -106,12 +110,12 @@ export const MOVES: readonly MoveStatus[] = ['accepted', 'packed', 'out_for_deli
 export const isMove = (s: StoreOrderStatus): s is MoveStatus => (MOVES as readonly string[]).includes(s);
 
 /** Placed, then the shop's steps, to delivered or picked up, with when each happened. */
-export function orderTimeline(o: { method: StoreMethod; paidAt: string | null; timeline: { status: StoreOrderStatus; at: string }[] }): TimelineStep[] {
+export function orderTimeline(o: { method: StoreMethod; paidAt: string | null; timeline: { status: StoreOrderStatus; at: string }[] }, place = 'shop'): TimelineStep[] {
   const at = (s: StoreOrderStatus) => o.timeline.find((t) => t.status === s)?.at;
   const pickup = o.method === 'pickup';
   return [
     { key: 'paid', label: 'Order placed', at: o.paidAt ?? at('paid') },
-    { key: 'accepted', label: 'The shop accepted it', at: at('accepted') },
+    { key: 'accepted', label: `The ${place} accepted it`, at: at('accepted') },
     { key: 'packed', label: 'Packed', at: at('packed') },
     pickup ? { key: 'ready_for_pickup', label: 'Ready for pickup', at: at('ready_for_pickup') } : { key: 'out_for_delivery', label: 'Out for delivery', at: at('out_for_delivery') },
     { key: 'delivered', label: pickup ? 'Picked up' : 'Delivered', at: at('delivered') },
@@ -157,9 +161,9 @@ export function returnSplit(
 }
 
 /** Who pays the trip back, in the customer's words. */
-export function tripText(reason: ReturnReason, method: StoreMethod, deliveryFee: number): string {
-  if (method === 'pickup') return 'Bring it back to the shop.';
-  if (tripPaidBy(reason) === 'shop') return 'The shop got it wrong, so the shop pays for the trip back.';
+export function tripText(reason: ReturnReason, method: StoreMethod, deliveryFee: number, place = 'shop'): string {
+  if (method === 'pickup') return `Bring it back to the ${place}.`;
+  if (tripPaidBy(reason) === 'shop') return `The ${place} got it wrong, so the ${place} pays for the trip back.`;
   return deliveryFee ? `The trip back costs one delivery fee, ${money(deliveryFee)}, taken off the refund.` : 'The trip back is free, as delivery was.';
 }
 

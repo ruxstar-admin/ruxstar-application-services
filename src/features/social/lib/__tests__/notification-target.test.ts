@@ -125,6 +125,10 @@ describe('notificationHref', () => {
       'gym',
       'gym_order',
       'vendor_gym',
+      'grocery',
+      'grocery_product',
+      'grocery_order',
+      'vendor_grocery_order',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -168,6 +172,13 @@ describe('notificationHref', () => {
     expect(notificationHref(notificationLink('store_product', 'x2'))).toEqual({ pathname: '/(customer)/store/product/[id]', params: { id: 'x2' } });
     expect(notificationHref(notificationLink('store_order', 'o6'))).toEqual({ pathname: '/(customer)/store/order/[id]', params: { id: 'o6' } });
     expect(notificationHref(notificationLink('vendor_store_order', 'o7'))).toEqual({ pathname: '/(customer)/store-desk/order/[id]', params: { id: 'o7' } });
+  });
+
+  it('opens the grocery store, its product, your grocery order, or the order on the grocery desk', () => {
+    expect(notificationHref(notificationLink('grocery', 's1'))).toEqual({ pathname: '/(customer)/grocery/[id]', params: { id: 's1' } });
+    expect(notificationHref(notificationLink('grocery_product', 'x2'))).toEqual({ pathname: '/(customer)/grocery/product/[id]', params: { id: 'x2' } });
+    expect(notificationHref(notificationLink('grocery_order', 'o6'))).toEqual({ pathname: '/(customer)/grocery/order/[id]', params: { id: 'o6' } });
+    expect(notificationHref(notificationLink('vendor_grocery_order', 'o7'))).toEqual({ pathname: '/(customer)/grocery-desk/order/[id]', params: { id: 'o7' } });
   });
 
   it('opens nothing when it points nowhere', () => {

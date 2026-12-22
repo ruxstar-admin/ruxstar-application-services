@@ -10,7 +10,7 @@ import { acrossLine, ratingLine } from '@/features/reviews/lib/review';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { reviewsOf } from '@/services/review-service';
-import { StoreService } from '@/services/store-service';
+import { storeApi } from '@/services/store-service';
 import { useAuthStore } from '@/stores/auth-store';
 import type { Rating, ReviewListing, ReviewModule } from '@/types/review';
 
@@ -28,9 +28,9 @@ interface ListingReviewsProps {
 export function ListingReviews({ module, listing, business, rating }: ListingReviewsProps) {
   const token = useAuthToken();
   const me = useAuthStore((s) => s.userId);
-  const product = listing.type === 'product';
+  const product = listing.type === 'product' && (module === 'shop' || module === 'grocery') ? module : null;
   const list = usePaginated((cursor) =>
-    product ? StoreService.productReviews(token, listing.id, cursor, PAGE) : reviewsOf(module).forListing(token, listing.id, cursor, PAGE),
+    product ? storeApi(product).productReviews(token, listing.id, cursor, PAGE) : reviewsOf(module).forListing(token, listing.id, cursor, PAGE),
   );
   const [reporting, setReporting] = useState<string | null>(null);
   const [reported, setReported] = useState<string[]>([]);

@@ -11,19 +11,27 @@ import { MyGigOrders } from '@/features/gigs/components/MyGigOrders';
 import { OrderRow } from '@/features/pod/components/OrderRow';
 import { STATUS_LABEL } from '@/features/pod/lib/order';
 import { StoreOrderRow } from '@/features/store/components/StoreOrderRow';
+import { STORE_PATHS, STORE_WORDS } from '@/features/store/lib/module';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { OrderService } from '@/services/order-service';
-import { StoreService } from '@/services/store-service';
+import { storeApi } from '@/services/store-service';
+import type { StoreModule } from '@/types/store';
 
-type Tab = 'print' | 'shops' | 'freelance';
+type Tab = 'print' | 'shops' | 'groceries' | 'freelance';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'print', label: 'Print' },
   { key: 'shops', label: 'Local shops' },
+  { key: 'groceries', label: 'Groceries' },
   { key: 'freelance', label: 'Freelance' },
 ];
 const tabOf = (tab: string | undefined): Tab => TABS.find((t) => t.key === tab)?.key ?? 'print';
+
+const EMPTY: Record<StoreModule, { title: string; message: string; action: string }> = {
+  shop: { title: 'No shop orders yet', message: 'Orders from local shops show up here, with where each one is.', action: 'Find local shops' },
+  grocery: { title: 'No grocery orders yet', message: 'Grocery orders show up here, with their delivery slot and where each one is.', action: 'Find grocery stores' },
+};
 
 function Skeletons() {
   return (
@@ -74,10 +82,10 @@ function PrintOrders() {
   );
 }
 
-function ShopOrders() {
+function StoreOrders({ module }: { module: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => StoreService.orders(token, 'all', cursor));
+  const list = usePaginated((cursor) => storeApi(module).orders(token, 'all', cursor));
   useRefetchOnFocus(list.refresh);
 
   if (list.loading) return <Skeletons />;
@@ -91,7 +99,8 @@ function ShopOrders() {
           order={item}
           subtitle={item.business.name}
           amount={item.price.total}
-          onPress={() => router.push({ pathname: '/(customer)/store/order/[id]', params: { id: item.id } })}
+          module={module}
+          onPress={() => router.push({ pathname: STORE_PATHS[module].order, params: { id: item.id } })}
         />
       )}
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
@@ -100,11 +109,11 @@ function ShopOrders() {
       onEndReachedThreshold={0.5}
       ListEmptyComponent={
         <EmptyState
-          icon="bag-handle-outline"
-          title="No shop orders yet"
-          message="Orders from local shops show up here, with where each one is."
-          actionLabel="Find local shops"
-          onAction={() => router.push({ pathname: '/(customer)/(tabs)/discover', params: { category: 'shop' } })}
+          icon={STORE_WORDS[module].icon}
+          title={EMPTY[module].title}
+          message={EMPTY[module].message}
+          actionLabel={EMPTY[module].action}
+          onAction={() => router.push({ pathname: '/(customer)/(tabs)/discover', params: { category: module } })}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -112,7 +121,7 @@ function ShopOrders() {
   );
 }
 
-/** Your print, local shop and freelance orders, newest first. Tickets, classes, slots and stays have their own lists. */
+/** Your print, local shop, grocery and freelance orders, newest first. Tickets, classes, slots and stays have their own lists. */
 export function MyOrdersScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -124,7 +133,15 @@ export function MyOrdersScreen() {
         <ScreenHeader title="Your orders" onBack={() => router.back()} />
         <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
       </View>
-      {tab === 'print' ? <PrintOrders /> : tab === 'shops' ? <ShopOrders /> : <MyGigOrders />}
+      {tab === 'print' ? (
+        <PrintOrders />
+      ) : tab === 'shops' ? (
+        <StoreOrders key="shop" module="shop" />
+      ) : tab === 'groceries' ? (
+        <StoreOrders key="grocery" module="grocery" />
+      ) : (
+        <MyGigOrders />
+      )}
     </SafeAreaView>
   );
 }

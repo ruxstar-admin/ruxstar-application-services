@@ -1,11 +1,16 @@
 /**
  * Local shops: `/v1/shop`, its desk `/v1/shop/desk`, the owner's `/v1/vendor` shop and product routes and the console's
  * `/v1/ruxstar/shop`. The backend module is `shop`; the app calls it store so it never mixes with the print shop. Amounts are paise.
+ * Groceries run on the same engine at `/v1/grocery`, with the extras in `./grocery`.
  */
 import type { AppliedCoupon, CouponCheck } from './coupon';
+import type { GroceryDelivery, GroceryInfo, GroceryPack, OrderSlot, SlotPick } from './grocery';
 import type { InvoiceRef } from './invoice';
 import type { CustomerDelivery, GeoPoint, OrderAddress, ShopDelivery } from './order';
 import type { Rating } from './review';
+
+/** The two businesses on the store engine: local shops and groceries. */
+export type StoreModule = 'shop' | 'grocery';
 
 export interface StorePhoto {
   url: string;
@@ -68,6 +73,8 @@ export interface StoreDetail extends StoreCard {
   whyNot: string | null;
   /** Live products. */
   products: number;
+  /** Grocery stores only: ASAP and delivery slots. */
+  grocery?: GroceryDelivery;
 }
 
 /** One combination sold, with `values` in the options' order; empty without options. */
@@ -78,6 +85,8 @@ export interface Variant {
   mrp: number | null;
   stock: number;
   sku: string | null;
+  /** Grocery only: the pack it's sold in; `values` holds its label. */
+  pack?: GroceryPack;
 }
 
 export interface ProductOption {
@@ -99,6 +108,8 @@ export interface ProductCard {
   mrpFrom: number | null;
   inStock: boolean;
   rating: Rating;
+  /** Grocery products only. */
+  grocery?: GroceryInfo;
 }
 
 export interface ProductsQuery {
@@ -106,6 +117,8 @@ export interface ProductsQuery {
   shop?: string;
   q?: string;
   inStock?: boolean;
+  /** Groceries only: a key of the grocery categories. */
+  category?: string;
 }
 
 export interface ProductDetail extends ProductCard {
@@ -186,6 +199,8 @@ export interface PlaceStoreOrderBody {
   coupon?: string;
   note?: string;
   returnTo: string;
+  /** Groceries: needed for delivery. */
+  slot?: SlotPick;
 }
 
 /** `paid` waits for the shop to accept. `delivered` covers picked up from the shop too. */
@@ -207,10 +222,19 @@ export interface StoreOrderLine {
   mrp: number | null;
   quantity: number;
   total: number;
+  /** Grocery only: the product's category. */
+  category?: string;
+  /** Grocery only: can't be returned. */
+  perishable?: boolean;
+  /** Grocery only: the store didn't have it when packing, and refunded it. */
+  unavailable?: boolean;
 }
 
+/** `full`: the order was cancelled. `return`: returned items. `line`: grocery lines the store didn't have. */
 export interface StoreRefund {
-  kind: 'full' | 'return';
+  kind: 'full' | 'return' | 'line';
+  /** `line` refunds: the lines. */
+  lineIds?: string[];
   amount: number;
   reason: string | null;
   status: 'pending' | 'done';
@@ -240,6 +264,8 @@ interface StoreOrderBase {
   business: { id: string; name: string };
   lines: StoreOrderLine[];
   method: StoreMethod;
+  /** Grocery deliveries: the window picked, or as soon as possible. */
+  slot?: OrderSlot | null;
   /** Null for pickup. */
   address: (Omit<OrderAddress, 'point'> & { point: GeoPoint | null }) | null;
   /** Pickup: where to collect it. */
@@ -296,6 +322,8 @@ export interface DeskStoreOrder extends StoreOrderBase {
   next: StoreOrderStatus[];
   /** Paid and not delivered; always a full refund. */
   canCancel: boolean;
+  /** Grocery only: paid or accepted, so lines can be marked unavailable and refunded. */
+  canMarkUnavailable?: boolean;
 }
 
 export type DeskStoreOrdersView = 'open' | 'returns' | 'done' | 'all';

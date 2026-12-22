@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Dropdown, DropdownRow } from '@/components/ui/Dropdown';
@@ -10,22 +10,34 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
-import { StoreService } from '@/services/store-service';
-import type { StoresQuery } from '@/types/store';
+import { storeApi } from '@/services/store-service';
+import type { StoreModule, StoresQuery } from '@/types/store';
+import { useGroceryCategories } from '../hooks/use-store-rules';
 import { cartCount } from '../lib/cart';
+import { GROCERY_TYPES } from '../lib/grocery';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { STORE_TYPES, storeTypeLabel } from '../lib/store';
 import { useCart } from '../stores/cart-store';
+import { ProductGrid } from './ProductGrid';
 import { StoreCardView } from './StoreCardView';
 
 /** Waits this long after the last keystroke before filtering by city. */
 const CITY_DELAY_MS = 350;
 
-const KIND_CHIPS = [{ key: 'all', label: 'All shops' }, ...STORE_TYPES.map((t) => ({ key: t, label: storeTypeLabel(t) }))];
+const KIND_CHIPS: Record<StoreModule, { key: string; label: string }[]> = {
+  shop: [{ key: 'all', label: 'All shops' }, ...STORE_TYPES.map((t) => ({ key: t, label: storeTypeLabel(t) }))],
+  grocery: [{ key: 'all', label: 'All stores' }, ...GROCERY_TYPES.map((t) => ({ key: t, label: storeTypeLabel(t, 'grocery') }))],
+};
 
-function Cards({ query, filtered }: { query: StoresQuery; filtered: boolean }) {
+const EMPTY: Record<StoreModule, { title: string; message: string }> = {
+  shop: { title: 'No local shops yet', message: 'Shops near you that deliver or let you pick up show up here as soon as they open.' },
+  grocery: { title: 'No grocery stores yet', message: 'Stores near you that deliver in slots or let you pick up show up here as soon as they open.' },
+};
+
+function Cards({ module, query, filtered }: { module: StoreModule; query: StoresQuery; filtered: boolean }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => StoreService.list(token, query, cursor));
+  const list = usePaginated((cursor) => storeApi(module).list(token, query, cursor));
 
   if (list.loading) {
     return (
@@ -41,7 +53,7 @@ function Cards({ query, filtered }: { query: StoresQuery; filtered: boolean }) {
     );
   }
   if (list.error && !list.items.length) {
-    return <EmptyState icon="cloud-offline-outline" title="Could not load shops" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
+    return <EmptyState icon="cloud-offline-outline" title={`Could not load ${STORE_WORDS[module].places}`} message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
   return (
     <FlatList
@@ -58,13 +70,13 @@ function Cards({ query, filtered }: { query: StoresQuery; filtered: boolean }) {
       windowSize={7}
       ListEmptyComponent={
         <EmptyState
-          icon="bag-handle-outline"
-          title={filtered ? 'No shops match' : 'No local shops yet'}
-          message={filtered ? 'Try another city, kind or name.' : 'Shops near you that deliver or let you pick up show up here as soon as they open.'}
+          icon={STORE_WORDS[module].icon}
+          title={filtered ? `No ${STORE_WORDS[module].places} match` : EMPTY[module].title}
+          message={filtered ? 'Try another city, kind or name.' : EMPTY[module].message}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
-      renderItem={({ item }) => <StoreCardView store={item} onPress={() => router.push({ pathname: '/(customer)/store/[id]', params: { id: item.id } })} />}
+      renderItem={({ item }) => <StoreCardView store={item} module={module} onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: item.id } })} />}
     />
   );
 }
@@ -87,11 +99,16 @@ export function BarButton({ icon, label, spoken, onPress }: { icon: keyof typeof
   );
 }
 
-/** Local shops for Discover: kind chips, city, the cart and your shop orders. The search box matches shop names. */
-export function StoreResults({ q }: { q: string }) {
+/**
+ * Local shops or grocery stores for Discover: kind chips, city, the cart and your orders. The search box matches store names;
+ * for groceries, picking an aisle shows its products across stores instead.
+ */
+export function StoreResults({ q, module = 'shop' }: { q: string; module?: StoreModule }) {
   const router = useRouter();
-  const { cart } = useCart();
+  const { cart } = useCart(module);
+  const categories = useGroceryCategories(module === 'grocery');
   const [kind, setKind] = useState('all');
+  const [aisle, setAisle] = useState('all');
   const [cityText, setCityText] = useState('');
   const [city, setCity] = useState('');
 
@@ -100,22 +117,36 @@ export function StoreResults({ q }: { q: string }) {
     return () => clearTimeout(t);
   }, [cityText]);
 
-  const query: StoresQuery = { ...(q ? { q } : {}), ...(city.length >= 2 ? { city } : {}), ...(kind !== 'all' ? { type: kind } : {}) };
+  const where = { ...(q ? { q } : {}), ...(city.length >= 2 ? { city } : {}) };
+  const query: StoresQuery = { ...where, ...(kind !== 'all' ? { type: kind } : {}) };
   const count = cartCount(cart);
+  const aisles = [{ key: 'all', label: 'Every aisle' }, ...(categories ?? [])];
 
   return (
     <>
       <DropdownRow>
-        <Dropdown title="Kind of shop" options={KIND_CHIPS} value={kind} onChange={setKind} />
+        <Dropdown title={module === 'shop' ? 'Kind of shop' : 'Kind of store'} options={KIND_CHIPS[module]} value={kind} onChange={setKind} />
+        {module === 'grocery' && categories?.length ? <Dropdown title="Aisle" icon="basket-outline" options={aisles} value={aisle} onChange={setAisle} /> : null}
       </DropdownRow>
       <View style={styles.bar}>
         <View style={styles.city}>
           <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
         </View>
-        <BarButton icon="cart-outline" label={count ? String(count) : 'Cart'} spoken={count ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart, empty'} onPress={() => router.push('/(customer)/store/cart')} />
-        <BarButton icon="receipt-outline" label="Orders" spoken="Your shop orders" onPress={() => router.push({ pathname: '/(customer)/orders', params: { tab: 'shops' } })} />
+        <BarButton icon="cart-outline" label={count ? String(count) : 'Cart'} spoken={count ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart, empty'} onPress={() => router.push(STORE_PATHS[module].cart)} />
+        <BarButton
+          icon="receipt-outline"
+          label="Orders"
+          spoken={module === 'shop' ? 'Your shop orders' : 'Your grocery orders'}
+          onPress={() => router.push({ pathname: '/(customer)/orders', params: { tab: STORE_WORDS[module].ordersTab } })}
+        />
       </View>
-      <Cards key={JSON.stringify(query)} query={query} filtered={Object.keys(query).length > 0} />
+      {module === 'grocery' && aisle !== 'all' ? (
+        <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          <ProductGrid key={JSON.stringify([where, aisle])} module={module} query={{ ...where, category: aisle, inStock: true }} searching={!!q || !!city} across />
+        </ScrollView>
+      ) : (
+        <Cards key={JSON.stringify(query)} module={module} query={query} filtered={Object.keys(query).length > 0} />
+      )}
     </>
   );
 }
@@ -137,6 +168,7 @@ const styles = StyleSheet.create({
   barText: { ...Typography.bodyStrong, fontSize: 14, color: Brand.text },
   pressed: { opacity: 0.8 },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
+  grid: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three },
   skeletons: { paddingHorizontal: Spacing.three, gap: Spacing.four },
   skeletonCard: { gap: Spacing.two },
   footer: { paddingVertical: Spacing.three },

@@ -8,8 +8,11 @@ import { money } from '@/features/vendor/lib/pod';
 import type { CartLine } from '../lib/cart';
 import { optionsText } from '../lib/variants';
 
+/** An order's line can say it's fresh, or that the store didn't have it and refunded it. */
+type ShownLine = CartLine & { perishable?: boolean; unavailable?: boolean };
+
 interface CartLinesProps {
-  lines: readonly CartLine[];
+  lines: readonly ShownLine[];
   /** Left now per variant, from the quote; a line over it is flagged. */
   stock?: ReadonlyMap<string, number>;
   /** With these, each line gets a quantity stepper and Remove. */
@@ -41,6 +44,8 @@ export function CartLines({ lines, stock, maxOf, onQuantity, onRemove }: CartLin
               </Text>
               {options ? <Text style={styles.small}>{options}</Text> : null}
               <Text style={styles.small}>{onQuantity ? `${money(line.price)} each` : `${line.quantity} × ${money(line.price)}`}</Text>
+              {line.perishable && !line.unavailable ? <Text style={styles.small}>Fresh · no returns</Text> : null}
+              {line.unavailable ? <Text style={styles.warn}>Not available · refunded</Text> : null}
               {short ? <Text style={styles.warn}>{left > 0 ? `Only ${left} left. Lower the quantity.` : 'Sold out. Remove it to check out.'}</Text> : null}
               {onQuantity && maxOf ? (
                 <View style={styles.controls}>
@@ -49,7 +54,7 @@ export function CartLines({ lines, stock, maxOf, onQuantity, onRemove }: CartLin
                 </View>
               ) : null}
             </View>
-            <Text style={styles.total}>{money(line.price * line.quantity)}</Text>
+            <Text style={[styles.total, line.unavailable && styles.struck]}>{money(line.price * line.quantity)}</Text>
           </View>
         );
       })}
@@ -67,4 +72,5 @@ const styles = StyleSheet.create({
   warn: { ...Typography.caption, color: Brand.warning },
   controls: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.one },
   total: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
+  struck: { textDecorationLine: 'line-through', color: Brand.textMuted },
 });

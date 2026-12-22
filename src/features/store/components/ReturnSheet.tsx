@@ -10,6 +10,7 @@ import { Brand, Spacing, Typography } from '@/constants/theme';
 import { Card, PriceLine } from '@/features/coaching/components/Parts';
 import { money } from '@/features/vendor/lib/pod';
 import type { ReturnReason, StoreOrder } from '@/types/store';
+import { returnableLines } from '../lib/grocery';
 import { RETURN_REASONS, returnSplit, tripText } from '../lib/store';
 import { optionsText } from '../lib/variants';
 
@@ -27,16 +28,22 @@ interface ReturnSheetProps {
   failure: string | null;
   onCancel: () => void;
   onConfirm: (ask: ReturnAsk) => void;
+  /** "shop" or "store". */
+  place?: string;
 }
 
-/** Asking for a return: why, which items and how many, a note, and what comes back after the trip fee. */
-export function ReturnSheet({ order, visible, busy, failure, onCancel, onConfirm }: ReturnSheetProps) {
+/**
+ * Asking for a return: why, which items and how many, a note, and what comes back after the trip fee. Perishable grocery
+ * lines and lines refunded as unavailable can't go back, so they aren't offered.
+ */
+export function ReturnSheet({ order, visible, busy, failure, onCancel, onConfirm, place = 'shop' }: ReturnSheetProps) {
+  const lines = returnableLines(order.lines);
   const [reason, setReason] = useState<ReturnReason>('wrong_item');
-  const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(order.lines.map((l) => [l.id, l.quantity])));
+  const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(lines.map((l) => [l.id, l.quantity])));
   const [note, setNote] = useState('');
 
-  const picked = order.lines.map((l) => ({ lineId: l.id, quantity: counts[l.id] ?? 0 })).filter((p) => p.quantity > 0);
-  const everything = order.lines.every((l) => (counts[l.id] ?? 0) === l.quantity);
+  const picked = lines.map((l) => ({ lineId: l.id, quantity: counts[l.id] ?? 0 })).filter((p) => p.quantity > 0);
+  const everything = lines.every((l) => (counts[l.id] ?? 0) === l.quantity);
   const split = returnSplit(order, picked, reason);
   const needsNote = reason === 'other' && note.trim().length < 5;
 
@@ -48,11 +55,12 @@ export function ReturnSheet({ order, visible, busy, failure, onCancel, onConfirm
       <View style={styles.bleed}>
         <ChoiceChips options={RETURN_REASONS} value={reason} onChange={setReason} />
       </View>
-      <Text style={styles.small}>{tripText(reason, order.method, order.price.delivery)}</Text>
+      <Text style={styles.small}>{tripText(reason, order.method, order.price.delivery, place)}</Text>
+      {lines.length < order.lines.length ? <Text style={styles.small}>Fresh items and ones that weren’t delivered can’t be returned.</Text> : null}
 
-      {order.lines.length > 1 || order.lines[0]!.quantity > 1 ? (
+      {lines.length > 1 || (lines[0]?.quantity ?? 0) > 1 ? (
         <ScrollView style={styles.lines} contentContainerStyle={styles.linesBody}>
-          {order.lines.map((l) => {
+          {lines.map((l) => {
             const options = optionsText(l.options);
             return (
               <View key={l.id} style={styles.line}>
@@ -88,7 +96,7 @@ export function ReturnSheet({ order, visible, busy, failure, onCancel, onConfirm
       ) : (
         <Text style={styles.small}>Pick at least one item to return.</Text>
       )}
-      <Text style={styles.small}>The shop has a look first. The money comes back once the items reach the shop.</Text>
+      <Text style={styles.small}>{`The ${place} has a look first. The money comes back once the items reach the ${place}.`}</Text>
       {failure ? <ErrorBanner message={failure} /> : null}
       <PrimaryButton label="Ask for a return" onPress={send} loading={busy} disabled={!picked.length || needsNote} />
       <PrimaryButton label="Not now" variant="outline" onPress={onCancel} disabled={busy} />

@@ -3,6 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { Badge } from '@/components/ui/Badge';
+import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { InputField } from '@/components/ui/InputField';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
@@ -16,24 +17,31 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { Feedback } from '@/lib/haptics';
-import { StoreService } from '@/services/store-service';
-import type { StoreDetail } from '@/types/store';
+import { storeApi } from '@/services/store-service';
+import type { StoreDetail, StoreModule } from '@/types/store';
 import { CartBar, useStoreCart } from '../components/CartBar';
 import { ProductGrid } from '../components/ProductGrid';
+import { useGroceryCategories } from '../hooks/use-store-rules';
+import { cutoffText, deliveryTimesText } from '../lib/grocery';
+import { STORE_WORDS } from '../lib/module';
 import { areaText, deliveryFeeText, storeTypeLabel } from '../lib/store';
 
-/** Waits this long after the last keystroke before searching the shop. */
+/** Waits this long after the last keystroke before searching the store. */
 const SEARCH_DELAY_MS = 350;
 
-function StoreView({ store }: { store: StoreDetail }) {
+function StoreView({ store, module }: { store: StoreDetail; module: StoreModule }) {
+  const words = STORE_WORDS[module];
+  const categories = useGroceryCategories(module === 'grocery');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
+  const [aisle, setAisle] = useState('all');
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(t);
   }, [text]);
-  const { setup } = store;
-  const cart = useStoreCart(store.id);
+  const { setup, grocery } = store;
+  const cart = useStoreCart(module, store.id);
+  const times = grocery && setup.delivery ? deliveryTimesText(grocery) : null;
   const call = () => {
     if (!store.phone) return;
     Feedback.tap();
@@ -41,12 +49,12 @@ function StoreView({ store }: { store: StoreDetail }) {
   };
 
   return (
-    <ScreenContainer title="Shop" footer={cart ? <CartBar cart={cart} /> : undefined}>
+    <ScreenContainer title={words.Place} footer={cart ? <CartBar cart={cart} module={module} /> : undefined}>
       <PhotoStrip photos={store.photos.map((p) => ({ ...p, id: p.url }))} name={store.name} dimmed={!store.open} />
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={styles.title}>{store.name}</Text>
-          <Text style={styles.muted}>{`${storeTypeLabel(store.type)} · ${ratingLine(store.rating)}`}</Text>
+          <Text style={styles.muted}>{`${storeTypeLabel(store.type, module)} · ${ratingLine(store.rating)}`}</Text>
         </View>
         <Badge label={store.open ? 'Open' : 'Closed'} tone={store.open ? 'success' : 'neutral'} />
       </View>
@@ -55,19 +63,33 @@ function StoreView({ store }: { store: StoreDetail }) {
       <Facts>
         <Fact icon="location-outline" title={store.address} detail={store.area ? `${store.area}, ${store.city}` : store.city} />
         {setup.delivery ? <Fact icon="bicycle-outline" title={deliveryFeeText(setup.deliveryFee)} detail={areaText(setup, store.city)} /> : null}
-        {setup.pickup ? <Fact icon="walk-outline" title="Pick up from the shop" detail="No delivery fee" /> : null}
+        {times && grocery ? <Fact icon="time-outline" title={times.title} detail={[times.detail, grocery.slots ? cutoffText(grocery.cutoffMinutes) : null].filter(Boolean).join('. ') || null} /> : null}
+        {setup.pickup ? <Fact icon="walk-outline" title={`Pick up from the ${words.place}`} detail="No delivery fee" /> : null}
         {setup.minOrder ? <Fact icon="cart-outline" title={`Minimum order ${money(setup.minOrder)}`} /> : null}
         <Fact icon="return-down-back-outline" title={store.returnDays ? `Returns within ${store.returnDays} day${store.returnDays === 1 ? '' : 's'}` : 'No returns'} detail={store.returnRule} />
       </Facts>
       <View style={styles.links}>
         <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: store.address, city: store.city, point: store.point }))} />
-        {store.phone ? <TextLink label="Call the shop" onPress={call} /> : null}
+        {store.phone ? <TextLink label={`Call the ${words.place}`} onPress={call} /> : null}
       </View>
       {setup.notes ? <Notice text={setup.notes} /> : null}
 
       <Section title={store.products ? `Products · ${store.products}` : 'Products'} />
-      <InputField value={text} onChangeText={setText} placeholder={`Search ${store.name}`} autoCorrect={false} returnKeyType="search" accessibilityLabel="Search this shop's products" />
-      <ProductGrid key={q} query={{ shop: store.id, ...(q ? { q } : {}) }} searching={!!q} />
+      <InputField
+        value={text}
+        onChangeText={setText}
+        placeholder={`Search ${store.name}`}
+        autoCorrect={false}
+        returnKeyType="search"
+        accessibilityLabel={`Search this ${words.place}'s products`}
+      />
+      {categories?.length ? <ChoiceChips options={[{ key: 'all', label: 'All' }, ...categories]} value={aisle} onChange={setAisle} secondary /> : null}
+      <ProductGrid
+        key={`${q}|${aisle}`}
+        module={module}
+        query={{ shop: store.id, ...(q ? { q } : {}), ...(aisle !== 'all' ? { category: aisle } : {}) }}
+        searching={!!q}
+      />
 
       {store.description ? (
         <>
@@ -79,17 +101,17 @@ function StoreView({ store }: { store: StoreDetail }) {
   );
 }
 
-/** One local shop: photos, where it is, delivery and pickup, minimum order, the return rule, then its products. */
-export function StoreScreen() {
+/** One local shop or grocery store: photos, where it is, delivery and pickup, slots, minimum order, the return rule, then its products. */
+export function StoreScreen({ module = 'shop' }: { module?: StoreModule }) {
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading, error, reload } = useAsyncResource(() => StoreService.get(token, id), id);
+  const { data, loading, error, reload } = useAsyncResource(() => storeApi(module).get(token, id), id);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
 
   return data ? (
-    <StoreView store={data} />
+    <StoreView store={data} module={module} />
   ) : (
-    <ScreenContainer title="Shop">
+    <ScreenContainer title={STORE_WORDS[module].Place}>
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={5}>
         {null}
       </AsyncBoundary>

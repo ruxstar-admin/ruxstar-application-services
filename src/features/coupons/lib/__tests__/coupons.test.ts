@@ -49,7 +49,7 @@ describe('worksAtLine', () => {
 });
 
 describe('couponShops', () => {
-  it('offers print shops, events, coaching, sports grounds, stays, local shops, salons, clinics, function halls and gyms', () => {
+  it('offers print shops, events, coaching, sports grounds, stays, local shops, salons, clinics, function halls, gyms and grocery stores', () => {
     const list = [
       { id: 'p', name: 'Prints', module: 'pod' },
       { id: 'e', name: 'Gigs', module: 'events' },
@@ -61,8 +61,9 @@ describe('couponShops', () => {
       { id: 'd', name: 'Care', module: 'clinic' },
       { id: 'v', name: 'Grand Hall', module: 'halls' },
       { id: 'g', name: 'Iron House', module: 'gym' },
+      { id: 'f', name: 'Fresh Mart', module: 'grocery' },
     ] as const;
-    expect(couponShops(list).map((b) => b.id)).toEqual(['p', 'e', 'c', 's', 't', 'l', 'h', 'd', 'v', 'g']);
+    expect(couponShops(list).map((b) => b.id)).toEqual(['p', 'e', 'c', 's', 't', 'l', 'h', 'd', 'v', 'g', 'f']);
   });
 });
 

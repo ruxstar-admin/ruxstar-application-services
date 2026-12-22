@@ -48,6 +48,10 @@ type Target = Pick<
   | 'gymId'
   | 'gymOrderId'
   | 'deskGymId'
+  | 'groceryStoreId'
+  | 'groceryProductId'
+  | 'groceryOrderId'
+  | 'deskGroceryOrderId'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
@@ -97,6 +101,10 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.gymId) return { pathname: '/(customer)/gym/[id]', params: { id: n.gymId } };
   if (n.gymOrderId) return { pathname: '/(customer)/gym/membership/[id]', params: { id: n.gymOrderId } };
   if (n.deskGymId) return { pathname: '/(customer)/gym-desk/[id]', params: { id: n.deskGymId } };
+  if (n.groceryStoreId) return { pathname: '/(customer)/grocery/[id]', params: { id: n.groceryStoreId } };
+  if (n.groceryProductId) return { pathname: '/(customer)/grocery/product/[id]', params: { id: n.groceryProductId } };
+  if (n.groceryOrderId) return { pathname: '/(customer)/grocery/order/[id]', params: { id: n.groceryOrderId } };
+  if (n.deskGroceryOrderId) return { pathname: '/(customer)/grocery-desk/order/[id]', params: { id: n.deskGroceryOrderId } };
   return undefined;
 }
 
@@ -150,6 +158,10 @@ const LINKS = {
   gym: (id) => ({ gymId: id }),
   gym_order: (id) => ({ gymOrderId: id }),
   vendor_gym: (id) => ({ deskGymId: id }),
+  grocery: (id) => ({ groceryStoreId: id }),
+  grocery_product: (id) => ({ groceryProductId: id }),
+  grocery_order: (id) => ({ groceryOrderId: id }),
+  vendor_grocery_order: (id) => ({ deskGroceryOrderId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */

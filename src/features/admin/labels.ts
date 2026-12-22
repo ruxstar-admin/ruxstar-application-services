@@ -29,6 +29,7 @@ export const GST_MODULE_LABEL: Record<GstModule, string> = {
   clinic: MODULE_LABEL.clinic,
   halls: MODULE_LABEL.halls,
   gym: MODULE_LABEL.gym,
+  grocery: 'Groceries',
 };
 
 export const REASON_LABEL: Record<ReportReason, string> = {

@@ -12,6 +12,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
+import { STORE_PATHS } from '@/features/store/lib/module';
 import { moduleInfo } from '@/features/vendor/lib/business-modules';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -117,7 +118,7 @@ export function MyPaymentsScreen() {
   const toOrder = (payment: Payment) => {
     setOpen(null);
     if (payment.order.id === openId && router.canGoBack()) router.back();
-    else if (payment.module === 'shop') router.push({ pathname: '/(customer)/store/order/[id]', params: { id: payment.order.id } });
+    else if (payment.module === 'shop' || payment.module === 'grocery') router.push({ pathname: STORE_PATHS[payment.module].order, params: { id: payment.order.id } });
     else router.push({ pathname: '/(customer)/pod/order/[id]', params: { id: payment.order.id } });
   };
   const toInvoices = (payment: Payment) => {

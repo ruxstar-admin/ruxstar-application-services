@@ -51,7 +51,13 @@ export type TeamPermission =
   | 'halls.visits'
   | 'gym.members'
   | 'gym.checkin'
-  | 'gym.cancel';
+  | 'gym.cancel'
+  | 'grocery.orders'
+  | 'grocery.move'
+  | 'grocery.cancel'
+  | 'grocery.returns'
+  | 'grocery.products'
+  | 'grocery.stock';
 
 /** One permission as the API describes it. `needs` is given along with it. */
 export interface PermissionInfo {

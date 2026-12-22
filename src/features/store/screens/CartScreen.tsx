@@ -7,29 +7,43 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Spacing, Typography } from '@/constants/theme';
-import { Card, Divider, PriceLine } from '@/features/coaching/components/Parts';
+import { Card, Divider, Notice, PriceLine } from '@/features/coaching/components/Parts';
+import { useAsyncResource } from '@/hooks/use-async-resource';
+import { useAuthToken } from '@/hooks/use-auth-token';
 import { Feedback } from '@/lib/haptics';
+import { storeApi } from '@/services/store-service';
+import type { StoreModule } from '@/types/store';
 import { CartLines } from '../components/CartLines';
-import { useStoreRules } from '../hooks/use-store-rules';
+import { useCartLimits } from '../hooks/use-store-rules';
 import { cartCount, cartTotals, lineMax, removeLine, setQuantity } from '../lib/cart';
+import { minOrderGap, minOrderText } from '../lib/grocery';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { useCart } from '../stores/cart-store';
 
-/** The cart on this phone: one shop's items, quantities and what they come to. Checkout prices them again. */
-export function CartScreen() {
+const EMPTY: Record<StoreModule, { message: string; action: string }> = {
+  shop: { message: 'Find a local shop and add what you need. An order is from one shop.', action: 'Find shops' },
+  grocery: { message: 'Find a grocery store and add what you need. An order is from one store.', action: 'Find grocery stores' },
+};
+
+/** The cart on this phone: one store's items, quantities and what they come to. Checkout prices them again. */
+export function CartScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
-  const rules = useStoreRules();
-  const { cart, setCart } = useCart();
+  const token = useAuthToken();
+  const rules = useCartLimits(module);
+  const { cart, setCart } = useCart(module);
   const [clearing, setClearing] = useState(false);
+  const storeId = module === 'grocery' ? cart?.store.id : undefined;
+  const store = useAsyncResource(() => (storeId ? storeApi(module).get(token, storeId) : Promise.resolve(null)), storeId ?? '');
 
   if (!cart || !cart.lines.length) {
     return (
       <ScreenContainer title="Your cart">
         <EmptyState
-          icon="bag-handle-outline"
+          icon={STORE_WORDS[module].icon}
           title="Your cart is empty"
-          message="Find a local shop and add what you need. An order is from one shop."
-          actionLabel="Find shops"
-          onAction={() => router.replace({ pathname: '/(customer)/(tabs)/discover', params: { category: 'shop' } })}
+          message={EMPTY[module].message}
+          actionLabel={EMPTY[module].action}
+          onAction={() => router.replace({ pathname: '/(customer)/(tabs)/discover', params: { category: module } })}
         />
       </ScreenContainer>
     );
@@ -37,10 +51,11 @@ export function CartScreen() {
 
   const totals = cartTotals(cart.lines);
   const n = cartCount(cart);
+  const minOrder = store.data?.setup.minOrder ?? 0;
   const footer = (
     <>
-      <PrimaryButton label="Checkout" onPress={() => router.push('/(customer)/store/checkout')} />
-      <PrimaryButton label="Keep shopping" variant="outline" onPress={() => router.push({ pathname: '/(customer)/store/[id]', params: { id: cart.store.id } })} />
+      <PrimaryButton label="Checkout" onPress={() => router.push(STORE_PATHS[module].checkout)} />
+      <PrimaryButton label="Keep shopping" variant="outline" onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: cart.store.id } })} />
     </>
   );
 
@@ -67,6 +82,7 @@ export function CartScreen() {
         {totals.saved > 0 ? <Divider /> : null}
         <PriceLine label={`Items (${n} item${n === 1 ? '' : 's'})`} amount={totals.items} strong />
       </Card>
+      {minOrderGap(totals.items, minOrder) ? <Notice tone="warning" text={minOrderText(cart.store.name, totals.items, minOrder)} /> : null}
       <Text style={styles.small}>Delivery, fees and offers are added at checkout, where prices and stock are checked again.</Text>
 
       <ConfirmSheet

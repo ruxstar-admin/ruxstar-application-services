@@ -4,14 +4,14 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { ratingShort } from '@/features/reviews/lib/review';
 import { Feedback } from '@/lib/haptics';
-import type { StoreCard } from '@/types/store';
+import type { StoreCard, StoreModule } from '@/types/store';
 import { methodsText, storeTypeLabel } from '../lib/store';
 
-/** A local shop on Discover: the photo, name, kind, where, open or closed, delivery or pickup, and the return rule. */
-export function StoreCardView({ store, onPress }: { store: StoreCard; onPress: () => void }) {
+/** A local shop or grocery store on Discover: the photo, name, kind, where, open or closed, delivery or pickup, and the return rule. */
+export function StoreCardView({ store, module = 'shop', onPress }: { store: StoreCard; module?: StoreModule; onPress: () => void }) {
   const { width } = useWindowDimensions();
   const where = [store.area, store.city].filter(Boolean).join(', ');
-  const kind = storeTypeLabel(store.type);
+  const kind = storeTypeLabel(store.type, module);
   const how = methodsText(store);
 
   return (

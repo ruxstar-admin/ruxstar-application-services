@@ -14,6 +14,7 @@ export const BUSINESS_MODULES: Record<BusinessModule, { label: string; icon: key
   clinic: { label: 'Hospitals & clinics', icon: 'medkit-outline' },
   halls: { label: 'Function halls & banquets', icon: 'business-outline' },
   gym: { label: 'Gyms & fitness', icon: 'barbell-outline' },
+  grocery: { label: 'Groceries', icon: 'basket-outline' },
 };
 
 /** Installed builds can be older than the API, which may already send a module they have never heard of. */
@@ -75,6 +76,10 @@ export const TYPE_ICONS: Record<BusinessType, keyof typeof Ionicons.glyphMap> = 
   party_hall: 'balloon-outline',
   gym: 'barbell-outline',
   fitness_studio: 'body-outline',
+  supermarket: 'cart-outline',
+  kirana: 'storefront-outline',
+  fruits_vegetables: 'nutrition-outline',
+  dairy: 'water-outline',
 };
 
 export const MISSING_LABEL: Record<BusinessMissing, string> = {

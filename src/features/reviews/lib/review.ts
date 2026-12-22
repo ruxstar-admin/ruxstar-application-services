@@ -39,6 +39,7 @@ const OWNER: Record<ReviewModule, string> = {
   clinic: 'clinic',
   halls: 'venue',
   gym: 'gym',
+  grocery: 'store',
 };
 export const replyFrom = (module: ReviewModule = 'pod') => `From the ${OWNER[module]}`;
 
@@ -54,6 +55,7 @@ const ORDER_WORD: Record<ReviewModule, string> = {
   clinic: 'Appointment',
   halls: 'Booking',
   gym: 'Membership',
+  grocery: 'Order',
 };
 export const orderWord = (module: ReviewModule = 'pod') => ORDER_WORD[module];
 /** "Booking #12", "Enrolment #12", "Order #12". */

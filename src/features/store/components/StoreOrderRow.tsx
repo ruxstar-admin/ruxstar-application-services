@@ -5,7 +5,8 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { money } from '@/features/vendor/lib/pod';
 import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
-import type { StoreOrderStatus, StoreMethod, StoreOrderLine, StoreReturn } from '@/types/store';
+import type { StoreMethod, StoreModule, StoreOrderLine, StoreOrderStatus, StoreReturn } from '@/types/store';
+import { STORE_WORDS } from '../lib/module';
 import { itemsCount, linesText, statusOf } from '../lib/store';
 
 interface StoreOrderRowProps {
@@ -21,12 +22,13 @@ interface StoreOrderRowProps {
   subtitle: string;
   /** Left out when null, as for someone on the team who can't see the money. */
   amount: number | null;
+  module?: StoreModule;
   onPress: () => void;
 }
 
-/** One shop order in a list: what, from or for whom, how much, and where it is. */
-export function StoreOrderRow({ order, subtitle, amount, onPress }: StoreOrderRowProps) {
-  const status = statusOf(order);
+/** One shop or grocery order in a list: what, from or for whom, how much, and where it is. */
+export function StoreOrderRow({ order, subtitle, amount, module = 'shop', onPress }: StoreOrderRowProps) {
+  const status = statusOf(order, STORE_WORDS[module].place);
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,7 +40,7 @@ export function StoreOrderRow({ order, subtitle, amount, onPress }: StoreOrderRo
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.icon}>
-        <Ionicons name="bag-handle-outline" size={20} color={Brand.primarySoft} />
+        <Ionicons name={STORE_WORDS[module].icon} size={20} color={Brand.primarySoft} />
       </View>
       <View style={styles.text}>
         <Text style={styles.title} numberOfLines={1}>

@@ -16,6 +16,7 @@ import { VenueCardView } from '@/features/halls/components/VenueCardView';
 import { ShopCardView } from '@/features/pod/components/ShopCardView';
 import { PropertyCardView } from '@/features/stays/components/PropertyCardView';
 import { StoreCardView } from '@/features/store/components/StoreCardView';
+import { STORE_PATHS } from '@/features/store/lib/module';
 import { GroundCardView } from '@/features/turf/components/GroundCardView';
 import { BUSINESS_MODULES } from '@/features/vendor/lib/business-modules';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -28,7 +29,7 @@ import { GymService } from '@/services/gym-service';
 import { HallsService } from '@/services/hall-service';
 import { ShopService } from '@/services/shop-service';
 import { StaysService } from '@/services/stays-service';
-import { StoreService } from '@/services/store-service';
+import { storeApi } from '@/services/store-service';
 import { TurfService } from '@/services/turf-service';
 import type { BusinessModule } from '@/types/business';
 
@@ -63,8 +64,9 @@ function load(module: BusinessModule, token: string, q: string, router: Router):
         items.map((p) => <PropertyCardView key={p.id} property={p} onPress={() => router.push({ pathname: '/(customer)/stays/[id]', params: { id: p.id } })} />),
       );
     case 'shop':
-      return first(StoreService.list(token, query)).then((items) =>
-        items.map((s) => <StoreCardView key={s.id} store={s} onPress={() => router.push({ pathname: '/(customer)/store/[id]', params: { id: s.id } })} />),
+    case 'grocery':
+      return first(storeApi(module).list(token, query)).then((items) =>
+        items.map((s) => <StoreCardView key={s.id} store={s} module={module} onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: s.id } })} />),
       );
     case 'gigs':
       return first(GigsService.list(token, query)).then((items) =>

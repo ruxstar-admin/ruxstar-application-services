@@ -190,4 +190,12 @@ export interface AppNotification {
   gymOrderId?: string;
   /** A gym you own or work at: tapping opens its desk. */
   deskGymId?: string;
+  /** A grocery store's page. */
+  groceryStoreId?: string;
+  /** A grocery product, such as back in stock or taken down. */
+  groceryProductId?: string;
+  /** Your grocery order changed: tapping opens it. */
+  groceryOrderId?: string;
+  /** An order at a grocery store you own or work at: tapping opens it on the grocery desk. */
+  deskGroceryOrderId?: string;
 }
