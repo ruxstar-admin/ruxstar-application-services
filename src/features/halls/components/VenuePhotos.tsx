@@ -16,6 +16,7 @@ export function VenuePhotos({
   editable,
   busy,
   cover = true,
+  max = MAX_PHOTOS,
   onAdd,
   onRemove,
 }: {
@@ -24,6 +25,7 @@ export function VenuePhotos({
   editable: boolean;
   busy: boolean;
   cover?: boolean;
+  max?: number;
   onAdd: () => void;
   onRemove: (p: HallPhoto) => void;
 }) {
@@ -40,7 +42,7 @@ export function VenuePhotos({
           ) : null}
         </View>
       ))}
-      {editable && photos.length < MAX_PHOTOS ? (
+      {editable && photos.length < max ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" disabled={busy} onPress={onAdd} style={({ pressed }) => [styles.thumb, styles.add, pressed && styles.pressed]}>
           {busy ? <ActivityIndicator color={Brand.primarySoft} /> : <Ionicons name="camera-outline" size={24} color={Brand.primarySoft} />}
           <Text style={styles.small}>{busy ? 'Uploading' : 'Add photo'}</Text>

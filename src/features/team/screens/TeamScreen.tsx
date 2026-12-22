@@ -78,7 +78,9 @@ export function TeamScreen() {
                                 ? 'Invite front desk staff to run the board, mark patients arrived and block time.'
                                 : data.permissions.some((p) => p.key === 'halls.bookings')
                                   ? 'Invite venue staff to see the calendar, block dates and answer site visits.'
-                                  : 'Invite someone to help with orders, the shop or posts.'
+                                  : data.permissions.some((p) => p.key === 'gym.checkin')
+                                    ? 'Invite gym staff to scan passes, check members in and see members.'
+                                    : 'Invite someone to help with orders, the shop or posts.'
                 }
               />
             )}

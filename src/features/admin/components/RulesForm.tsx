@@ -15,6 +15,7 @@ import { AdminService } from '@/services/admin-service';
 import type { CoachingRuleSettings, EventRuleSettings, ModuleSettings } from '@/types/admin';
 import type { ApptModule, ApptRuleSettings } from '@/types/appointments';
 import type { GigsRuleSettings } from '@/types/gigs';
+import type { GymRuleSettings } from '@/types/gym';
 import type { HallsRuleSettings } from '@/types/halls';
 import type { StaysRuleSettings } from '@/types/stays';
 import type { ShopRuleSettings } from '@/types/store';
@@ -22,7 +23,7 @@ import type { SlotMinutes, TurfRuleSettings } from '@/types/turf';
 import { useCan } from '../access';
 import { Fact, Facts, consoleStyles, errorText } from './parts';
 
-type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules' | 'salonRules' | 'clinicRules' | 'hallsRules';
+type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules' | 'salonRules' | 'clinicRules' | 'hallsRules' | 'gymRules';
 type Rules = Record<string, number>;
 
 const SLOT_LENGTHS: SlotMinutes[] = [30, 60, 90];
@@ -363,7 +364,25 @@ const SETS: Record<RulesKey, { title: string; intro: string; save: string; field
       { key: 'maxAddOns', min: 1, max: 100, label: 'Add-ons per venue', show: plain, hint: 'Checked when an owner adds an add-on.' },
     ],
   },
+  gymRules: {
+    title: 'Gym rules',
+    intro: 'Every gym’s plans and memberships follow these. Memberships already bought keep their dates and freeze days.',
+    save: 'Save gym rules',
+    fields: [
+      { key: 'holdMinutes', min: 5, max: 60, label: 'Minutes an unpaid membership waits', show: count('minute', 'minutes'), hint: 'Not paid by then: it’s dropped.' },
+      { key: 'startAheadDays', min: 0, max: 90, label: 'Days ahead a membership can start', show: count('day', 'days'), hint: 'From today. A renewal can always start the day after the last one ends.' },
+      { key: 'freezeLeadDays', min: 0, max: 14, label: 'Days ahead a freeze must start', show: count('day', 'days'), hint: '0 lets members freeze from today.' },
+      { key: 'maxFreezeDays', min: 0, max: 180, label: 'Most freeze days one plan can give', show: count('day', 'days'), hint: 'Checked when an owner saves a plan. 0 turns freezes off for new and edited plans.' },
+      { key: 'maxTrialDays', min: 1, max: 30, label: 'Longest trial', show: count('day', 'days'), hint: 'Checked when an owner saves a trial plan.' },
+      { key: 'maxGyms', min: 1, max: 100, label: 'Gyms per business', show: plain, hint: 'Checked when an owner adds a gym.' },
+      { key: 'maxTrainers', min: 0, max: 100, label: 'Trainers per gym', show: plain, hint: '0 hides trainers from new and edited gyms.' },
+    ],
+  },
 };
+
+const REMINDER_DAYS = [1, 2, 3, 5, 7, 10, 14, 30];
+const MAX_REMINDERS = 5;
+const reminderText = (n: number) => (n === 1 ? '1 day before' : `${n} days before`);
 
 const wholeOf = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : NaN);
 
@@ -381,6 +400,9 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
   const savedTypes = kind === 'gigsRules' ? (m.gigsRules?.fileTypes ?? []) : [];
   const [types, setTypes] = useState<string[]>(() => [...savedTypes]);
   const typeOptions = [...new Set<string>([...FILE_TYPES, ...savedTypes])];
+  const savedReminders = kind === 'gymRules' ? (m.gymRules?.reminderDays ?? []) : [];
+  const [reminders, setReminders] = useState<number[]>(() => [...savedReminders]);
+  const reminderOptions = [...new Set([...REMINDER_DAYS, ...savedReminders])].sort((a, b) => a - b);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
@@ -389,9 +411,11 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
   const errors = Object.fromEntries(fields.map((f) => [f.key, values[f.key]! >= f.min && values[f.key]! <= f.max ? undefined : `Enter a whole number from ${f.min} to ${f.max}`]));
   const lengthsChanged = kind === 'turfRules' && !sameItems(lengths, savedLengths);
   const typesChanged = kind === 'gigsRules' && !sameItems(types, savedTypes);
-  const invalid = fields.some((f) => errors[f.key]) || (kind === 'turfRules' && !lengths.length) || (kind === 'gigsRules' && !types.length);
+  const remindersChanged = kind === 'gymRules' && !sameItems(reminders, savedReminders);
+  const invalid =
+    fields.some((f) => errors[f.key]) || (kind === 'turfRules' && !lengths.length) || (kind === 'gigsRules' && !types.length) || reminders.length > MAX_REMINDERS;
   const changes = Object.fromEntries(fields.filter((f) => values[f.key] !== shown(rules, f)).map((f) => [f.key, values[f.key]! * (f.scale ?? 1)]));
-  const changed = Object.keys(changes).length > 0 || lengthsChanged || typesChanged;
+  const changed = Object.keys(changes).length > 0 || lengthsChanged || typesChanged || remindersChanged;
 
   const save = async () => {
     setBusy(true);
@@ -412,7 +436,9 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
                     ? { [kind]: changes as Partial<ApptRuleSettings> }
                     : kind === 'hallsRules'
                       ? { hallsRules: changes as Partial<HallsRuleSettings> }
-                      : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
+                      : kind === 'gymRules'
+                        ? { gymRules: { ...changes, ...(remindersChanged ? { reminderDays: [...reminders].sort((a, b) => a - b) } : {}) } as Partial<GymRuleSettings> }
+                        : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
       const done = await AdminService.updateModule(token, m.module, patch, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();
@@ -421,6 +447,7 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
       if (next) setText(textOf(next as unknown as Rules));
       if (done.turfRules) setLengths([...done.turfRules.slotLengths]);
       if (done.gigsRules) setTypes([...(done.gigsRules.fileTypes ?? [])]);
+      if (done.gymRules) setReminders([...done.gymRules.reminderDays]);
     } catch (err) {
       Feedback.error();
       if (!keepIdempotencyKey(err)) key.current = newIdempotencyKey();
@@ -440,6 +467,7 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
           ))}
           {kind === 'turfRules' ? <Fact label="Slot lengths" value={savedLengths.map(slotLengthText).join(', ')} /> : null}
           {kind === 'gigsRules' ? <Fact label="File types" value={savedTypes.map(typeLabel).join(', ')} /> : null}
+          {kind === 'gymRules' ? <Fact label="Reminders before the end" value={savedReminders.length ? savedReminders.map(reminderText).join(', ') : 'Only once it ends'} /> : null}
         </Facts>
       </>
     );
@@ -472,6 +500,19 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
           <Text style={styles.label}>File types customers and freelancers can send</Text>
           <MultiChoiceChips options={typeOptions.map((t) => ({ key: t, label: typeLabel(t) }))} value={types} onChange={setTypes} />
           <Text style={consoleStyles.muted}>{types.length ? 'For briefs and deliveries. Files already sent stay.' : 'Pick at least one.'}</Text>
+        </>
+      ) : null}
+      {kind === 'gymRules' ? (
+        <>
+          <Text style={styles.label}>Remind members before a month plan ends</Text>
+          <MultiChoiceChips options={reminderOptions.map((n) => ({ key: String(n), label: reminderText(n) }))} value={reminders.map(String)} onChange={(v) => setReminders(v.map(Number))} />
+          <Text style={consoleStyles.muted}>
+            {reminders.length > MAX_REMINDERS
+              ? `Pick up to ${MAX_REMINDERS}.`
+              : reminders.length
+                ? 'They also hear once it has ended.'
+                : 'None picked: members only hear once it has ended.'}
+          </Text>
         </>
       ) : null}
       <PrimaryButton label={saveLabel} variant="outline" onPress={save} loading={busy} disabled={invalid || !changed} />

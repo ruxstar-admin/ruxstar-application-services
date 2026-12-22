@@ -75,8 +75,8 @@ export const listingWord = (type: ReviewListing['type']) => LISTING[type].one;
 export const acrossLine = (business: string, type: ReviewListing['type']) => `Across ${business}’s ${LISTING[type].many}`;
 
 /**
- * Where a business's review leads: the print order, the event's bookings, the course's students, the ground or hall booking, the stay or the appointment.
- * People on the team (`team`) open print orders from Work and ground and hall bookings, stays and appointments from the desk; event and course lists are the owner's.
+ * Where a business's review leads: the print order, the event's bookings, the course's students, the ground or hall booking, the stay, the appointment or the gym membership.
+ * People on the team (`team`) open print orders from Work and ground and hall bookings, stays, appointments and memberships from the desk; event and course lists are the owner's.
  */
 export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orderId'>, team: boolean): { label: string; href: Href } | null {
   switch (review.module ?? 'pod') {
@@ -99,7 +99,10 @@ export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orde
     case 'clinic':
       return { label: 'Open appointment', href: { pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module: review.module, id: review.orderId } } };
     case 'halls':
-      return { label: 'Open booking', href: { pathname: '/(customer)/hall-desk/booking/[id]', params: { id: review.orderId } } };    default:
+      return { label: 'Open booking', href: { pathname: '/(customer)/hall-desk/booking/[id]', params: { id: review.orderId } } };
+    case 'gym':
+      return { label: 'Open membership', href: { pathname: '/(customer)/gym-desk/member/[id]', params: { id: review.orderId } } };
+    default:
       return null;
   }
 }

@@ -54,6 +54,7 @@ export function orderHref(invoice: Pick<Invoice, 'order'>, audience: InvoiceAudi
   }
   if (audience === 'vendor' && type === 'pod_order') return { pathname: '/(vendor)/sale/[id]', params: { id } } as const;
   if (audience === 'vendor' && type === 'shop_order') return { pathname: '/(customer)/store-desk/order/[id]', params: { id } } as const;
+  if (audience === 'vendor' && type === 'gym_membership') return { pathname: '/(customer)/gym-desk/member/[id]', params: { id } } as const;
   if (audience === 'vendor' && type === 'gig_order') return { pathname: '/(customer)/freelance/orders/[id]', params: { id } } as const;
   if (audience === 'staff' && type === 'gig_order') return { pathname: '/(admin)/gig-order/[id]', params: { id } } as const;
   return null;

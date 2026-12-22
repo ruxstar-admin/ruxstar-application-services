@@ -1,5 +1,6 @@
 import {
   addMonths,
+  canCheckInByHand,
   canRenew,
   canStartOn,
   cancelRefundText,
@@ -12,6 +13,7 @@ import {
   endDateOf,
   freezePreview,
   freezeWindow,
+  gymCan,
   gymQuote,
   letsIn,
   openFreeze,
@@ -212,5 +214,21 @@ describe('the pass', () => {
     expect(letsIn('already')).toBe(true);
     expect(letsIn('stale')).toBe(false);
     expect(letsIn('frozen')).toBe(false);
+  });
+});
+
+describe('the desk', () => {
+  it('lets the owner do everything and a team member what they were given', () => {
+    expect(gymCan({ owner: true, permissions: [] }, 'gym.cancel')).toBe(true);
+    expect(gymCan({ owner: false, permissions: ['gym.checkin'] }, 'gym.checkin')).toBe(true);
+    expect(gymCan({ owner: false, permissions: ['gym.checkin'] }, 'gym.members')).toBe(false);
+    expect(gymCan(null, 'gym.checkin')).toBe(false);
+  });
+
+  it('checks in by hand only a running membership not in yet today', () => {
+    expect(canCheckInByHand({ state: 'active', checkedInToday: false })).toBe(true);
+    expect(canCheckInByHand({ state: 'active', checkedInToday: true })).toBe(false);
+    expect(canCheckInByHand({ state: 'frozen', checkedInToday: false })).toBe(false);
+    expect(canCheckInByHand({ state: 'upcoming', checkedInToday: false })).toBe(false);
   });
 });

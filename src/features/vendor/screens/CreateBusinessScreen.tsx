@@ -187,7 +187,9 @@ export function CreateBusinessScreen() {
                             ? 'You add a photo next and publish the business, then set up your clinic with its doctors and consultations and take appointments.'
                             : module === 'halls'
                               ? 'You add a photo next and publish the business, then set up your venue with its halls, sessions, packages and add-ons and take bookings.'
-                              : `You add photos${module === 'pod' ? ', products and prices' : ''} next, then publish it.`}
+                              : module === 'gym'
+                                ? 'You add a photo next and publish the business, then set up your gym with its hours, facilities, trainers and plans and take members.'
+                                : `You add photos${module === 'pod' ? ', products and prices' : ''} next, then publish it.`}
             </Text>
             {needsTerms ? (
               <View style={styles.terms}>

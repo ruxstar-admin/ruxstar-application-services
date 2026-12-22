@@ -188,4 +188,6 @@ export interface AppNotification {
   gymId?: string;
   /** Your gym membership changed or is ending: tapping opens it. */
   gymOrderId?: string;
+  /** A gym you own or work at: tapping opens its desk. */
+  deskGymId?: string;
 }

@@ -220,7 +220,8 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
   const shop = data?.module === 'shop';
   const appt = data?.module === 'salon' || data?.module === 'clinic' ? data.module : null;
   const halls = data?.module === 'halls';
-  const runs = !!data?.pod || events || coaching || turf || stays || shop || !!appt || halls;
+  const gym = data?.module === 'gym';
+  const runs = !!data?.pod || events || coaching || turf || stays || shop || !!appt || halls || gym;
   return (
     <ScreenContainer title={team ? 'Shop' : 'Business'}>
       <AsyncBoundary loading={loading || place.loading} error={error ?? place.error} hasData={!!data} onRetry={reload} skeletonRows={5}>
@@ -414,6 +415,18 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                     <Tile title="Calendar" subtitle="Bookings by month, blocked dates and site visits" icon="calendar-outline" onPress={() => router.push('/(customer)/hall-desk')} />
                   </>
                 ) : null}
+                {!team && gym ? (
+                  <>
+                    <Tile
+                      title="Gyms"
+                      subtitle={data.status === 'live' ? 'Photos, hours, facilities, trainers and plans' : 'Set up your gym now; publish the business to take members'}
+                      icon="barbell-outline"
+                      disabled={!!data.suspension}
+                      onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/gyms', params: { id } })}
+                    />
+                    <Tile title="Gym desk" subtitle="Scan passes, members, check-ins and today’s numbers" icon="qr-code-outline" onPress={() => router.push('/(customer)/gym-desk')} />
+                  </>
+                ) : null}
                 {!team && runs && !data.suspension ? (
                   <Tile
                     title={
@@ -431,7 +444,9 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                                   ? 'Team & front desk'
                                   : halls
                                     ? 'Team & venue staff'
-                                    : 'Team'
+                                    : gym
+                                      ? 'Team & gym staff'
+                                      : 'Team'
                     }
                     subtitle={
                       events
@@ -448,7 +463,9 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                                   ? 'Invite staff to run the board, mark arrivals and block time'
                                   : halls
                                     ? 'Invite staff to see the calendar, block dates and answer site visits'
-                                    : 'Invite people to help with orders, the shop and posts'
+                                    : gym
+                                      ? 'Invite staff to scan passes, check members in and see members'
+                                      : 'Invite people to help with orders, the shop and posts'
                     }
                     icon="people-outline"
                     onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/team', params: { id } })}

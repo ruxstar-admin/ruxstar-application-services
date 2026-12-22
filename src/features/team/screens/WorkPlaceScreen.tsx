@@ -118,6 +118,13 @@ const WORK_AREAS: {
     href: () => '/(customer)/hall-desk',
   },
   {
+    title: 'Gym desk',
+    subtitle: 'Scan passes, check members in, see who’s active and today’s numbers',
+    icon: 'barbell-outline',
+    allowed: has('gym.members', 'gym.checkin', 'gym.cancel'),
+    href: () => '/(customer)/gym-desk',
+  },
+  {
     title: 'Post as the business',
     subtitle: 'It goes out under the owner’s name',
     icon: 'create-outline',

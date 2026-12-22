@@ -3,6 +3,7 @@
 import type { ApptRuleSettings } from './appointments';
 import type { Business, BusinessModule, PayoutMethod } from './business';
 import type { CourseCategory, CourseStatus } from './coaching';
+import type { GymRuleSettings } from './gym';
 import type { HallsRuleSettings } from './halls';
 import type { StaysRuleSettings } from './stays';
 import type { GigsRuleSettings } from './gigs';
@@ -58,7 +59,7 @@ export interface Overview {
 // Console stats: `GET /v1/ruxstar/stats`. Paise; days and weeks are India time, weeks from Monday.
 
 /** A business module, or `delivery` for Ruxstar partners' trips. */
-export type StatsModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'delivery';
+export type StatsModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery';
 
 export interface StatsMoney {
   /** What customers paid through the gateway; coupons Ruxstar pays for are not in it. */
@@ -82,7 +83,7 @@ export interface StatsModuleBlock {
   module: StatsModule;
   /** `takenDown` is businesses on hold. */
   businesses: { total: number; live: number; drafts: number; takenDown: number } | null;
-  listings: { kind: 'event' | 'course' | 'ground' | 'property' | 'product' | 'gig' | 'place' | 'venue'; live: number; takenDown: number } | null;
+  listings: { kind: 'event' | 'course' | 'ground' | 'property' | 'product' | 'gig' | 'place' | 'venue' | 'gym'; live: number; takenDown: number } | null;
   /** Paid or free; delivery counts trips. */
   orders: { today: number; thisWeek: number; open: number } | null;
   money: StatsMoney | null;
@@ -267,7 +268,7 @@ export interface BusinessFilter {
 
 // Modules.
 
-export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'delivery' | 'ledger';
+export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery' | 'ledger';
 
 export interface ModuleSettings {
   module: ModuleName;
@@ -302,6 +303,8 @@ export interface ModuleSettings {
   clinicRules?: ApptRuleSettings | null;
   /** The function halls module only; missing from an older API. */
   hallsRules?: HallsRuleSettings | null;
+  /** The gym module only; missing from an older API. */
+  gymRules?: GymRuleSettings | null;
   updatedAt: string;
 }
 
@@ -365,6 +368,8 @@ export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 
     clinicRules?: Partial<ApptRuleSettings>;
     /** Function halls only. Send only what changes. */
     hallsRules?: Partial<HallsRuleSettings>;
+    /** Gyms only. Send only what changes. */
+    gymRules?: Partial<GymRuleSettings>;
   };
 
 /** Someone who can use a module while it's switched off. Ruxstar staff and admins always can, so aren't listed. */

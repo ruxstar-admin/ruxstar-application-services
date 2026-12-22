@@ -3,9 +3,12 @@ import { money } from '@/features/vendor/lib/pod';
 import { addDays } from '@/lib/dates';
 import type {
   CheckinResultKind,
+  DeskGym,
+  DeskMembership,
   Freeze,
   GymCard,
   GymFacility,
+  GymPermission,
   GymStatus,
   Membership,
   MembershipState,
@@ -93,6 +96,16 @@ export const CHECKIN_RESULT: Record<CheckinResultKind, { title: string; tone: 's
   frozen: { title: 'Frozen', tone: 'warning', icon: 'snow' },
 };
 export const letsIn = (result: CheckinResultKind) => result === 'checked_in' || result === 'already';
+
+/** The desk's sound and colour for a scan result. */
+export const SCAN_TONE = { success: 'green', warning: 'amber', error: 'red' } as const;
+
+/** The owner can do everything at the desk; a team member what they were given. */
+export const gymCan = (gym: Pick<DeskGym, 'owner' | 'permissions'> | null | undefined, permission: GymPermission) =>
+  !!gym && (gym.owner || gym.permissions.includes(permission));
+
+/** Whether the desk can check a member in by hand today. */
+export const canCheckInByHand = (m: Pick<DeskMembership, 'state' | 'checkedInToday'>) => m.state === 'active' && !m.checkedInToday;
 
 // Days, in India.
 

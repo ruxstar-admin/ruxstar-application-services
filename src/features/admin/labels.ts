@@ -12,6 +12,7 @@ export const MODULE_LABEL: Record<ModuleName, string> = {
   salon: 'Salon and spa',
   clinic: 'Hospitals and clinics',
   halls: 'Function halls and banquets',
+  gym: 'Gyms and fitness',
   delivery: 'Delivery',
   ledger: 'Payments and ledger',
 };
@@ -27,7 +28,7 @@ export const GST_MODULE_LABEL: Record<GstModule, string> = {
   salon: MODULE_LABEL.salon,
   clinic: MODULE_LABEL.clinic,
   halls: MODULE_LABEL.halls,
-  gym: 'Gyms and fitness',
+  gym: MODULE_LABEL.gym,
 };
 
 export const REASON_LABEL: Record<ReportReason, string> = {
@@ -233,6 +234,14 @@ export const ACTION_LABEL: Record<string, string> = {
   'hall_booking.cancel_unpaid': 'Cancelled a hall booking with an unpaid balance',
   'hall_visit.accept': 'Accepted a site visit',
   'hall_visit.decline': 'Declined a site visit',
+  'gym.create': 'Added a gym',
+  'gym.update': "Changed a gym's details",
+  'gym.publish': 'Published a gym',
+  'gym.delete': 'Deleted a draft gym',
+  'gym.suspend': 'Suspended a gym',
+  'gym.reinstate': 'Reinstated a gym',
+  'gym_membership.cancel': 'Cancelled a gym membership',
+  'gym_membership.checkin': 'Checked a member in',
   'gst.module_update': "Changed a module's GST rules",
   'gst.seller_update': "Changed Ruxstar's GST details",
 };

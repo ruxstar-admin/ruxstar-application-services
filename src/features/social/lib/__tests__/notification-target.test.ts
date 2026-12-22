@@ -124,6 +124,7 @@ describe('notificationHref', () => {
       'vendor_halls',
       'gym',
       'gym_order',
+      'vendor_gym',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -146,9 +147,10 @@ describe('notificationHref', () => {
     expect(notificationHref(notificationLink('vendor_halls', 'v2'))).toEqual({ pathname: '/(customer)/hall-desk/[id]', params: { id: 'v2' } });
   });
 
-  it('opens the gym or your membership', () => {
+  it('opens the gym, your membership, or the desk of a gym you run', () => {
     expect(notificationHref(notificationLink('gym', 'g1'))).toEqual({ pathname: '/(customer)/gym/[id]', params: { id: 'g1' } });
     expect(notificationHref(notificationLink('gym_order', 'm1'))).toEqual({ pathname: '/(customer)/gym/membership/[id]', params: { id: 'm1' } });
+    expect(notificationHref(notificationLink('vendor_gym', 'g2'))).toEqual({ pathname: '/(customer)/gym-desk/[id]', params: { id: 'g2' } });
   });
 
   it('opens Payments in Freelancing for a freelancer’s withdrawal, and the vendor portal’s Payments for a vendor’s', () => {

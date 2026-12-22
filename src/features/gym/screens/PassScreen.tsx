@@ -106,6 +106,9 @@ export function PassScreen() {
             <View style={styles.qr}>
               <QrCode value={pass.code} size={size} label="Your gym pass. Show it at the desk to check in." />
             </View>
+            <Text style={styles.code} selectable accessibilityLabel="The code under your QR, for the desk to type if their camera can’t scan">
+              {pass.code}
+            </Text>
             {pass.checkedInToday ? (
               <View style={styles.inRow}>
                 <Ionicons name="checkmark-circle" size={20} color={Brand.success} />
@@ -138,6 +141,7 @@ const styles = StyleSheet.create({
   muted: { ...Typography.caption, fontSize: 14, color: Brand.textMuted, textAlign: 'center' },
   card: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.border },
   qr: { padding: Spacing.two, borderRadius: Radius.md, backgroundColor: '#FFFFFF' },
+  code: { ...Typography.caption, fontSize: 11, color: Brand.textFaint, textAlign: 'center', fontVariant: ['tabular-nums'] },
   inRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   in: { ...Typography.bodyStrong, color: Brand.success },
   refused: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
