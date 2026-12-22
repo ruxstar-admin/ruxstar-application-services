@@ -2,8 +2,11 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice, Section } from '@/features/coaching/components/Parts';
+import { useAsyncResource } from '@/hooks/use-async-resource';
+import { useAuthToken } from '@/hooks/use-auth-token';
+import { InstitutionService } from '@/services/institution-service';
 import type { Institution } from '@/types/institution';
-import { repAccess } from '../lib/institution';
+import { repAccess, repNotice } from '../lib/institution';
 
 type DeskPath =
   | '/(customer)/institution-desk/[id]/edit'
@@ -16,17 +19,22 @@ type DeskPath =
 /** What the institution's representatives run from its page. */
 export function ManageSection({ institution }: { institution: Institution }) {
   const router = useRouter();
+  const token = useAuthToken();
   const access = repAccess(institution);
-  if (!access.any) return null;
-  const go = (pathname: DeskPath) => router.push({ pathname, params: { id: institution.id } });
   const rep = institution.me.representative;
+  const turnedAway = rep === 'rejected' || rep === 'revoked';
+  const mine = useAsyncResource(
+    () => (turnedAway ? InstitutionService.myRepresentative(token, institution.id) : Promise.resolve(null)),
+    `${institution.id}:${rep}`,
+  );
+  if (!access.any || !rep) return null;
+  const go = (pathname: DeskPath) => router.push({ pathname, params: { id: institution.id } });
+  const notice = repNotice(rep, mine.data?.status === rep ? mine.data.reason : null);
 
   return (
     <View>
       <Section title="Manage" />
-      {rep === 'revoked' ? <Notice text="Ruxstar removed you as its representative." /> : null}
-      {rep === 'pending' ? <Notice tone="warning" text="Ruxstar is checking that you speak for it. You can run the page once you’re verified." /> : null}
-      {rep === 'rejected' ? <Notice tone="error" text="Ruxstar couldn’t check that you speak for it. Send your proof again." /> : null}
+      {notice ? <Notice tone={notice.tone} text={notice.text} /> : null}
       {access.proof ? <ListRow icon="id-card-outline" title="Your proof" subtitle="Your role there and how Ruxstar can check it" onPress={() => go('/(customer)/institution-desk/[id]/proof')} /> : null}
       {access.edit ? <ListRow icon="create-outline" title="Edit page" subtitle="Name, address, about, logo and cover" onPress={() => go('/(customer)/institution-desk/[id]/edit')} /> : null}
       {access.read ? (

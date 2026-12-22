@@ -26,7 +26,7 @@ import type { Community } from '@/types/community';
 import type { Institution } from '@/types/institution';
 import { InstitutionLogo } from '../components/InstitutionRow';
 import { ManageSection } from '../components/ManageSection';
-import { cardLine, countLabel, INSTITUTION_STATUS, repAccess, statusNotice } from '../lib/institution';
+import { cardLine, countLabel, INSTITUTION_STATUS, repAccess, statusNotice, turnedDownText } from '../lib/institution';
 
 const COVER_WIDTH = 720;
 
@@ -51,9 +51,11 @@ function StudentPlace({ institution, busy, onLeave, onTakeBack }: { institution:
     );
   }
   if (institution.status !== 'verified' || representative === 'verified') return null;
+  const rejection = institution.me.studentRejection;
   return (
     <View style={styles.place}>
-      <PrimaryButton label="Ask to join as a student" onPress={() => router.push({ pathname: '/(customer)/institution/join/[id]', params: { id: institution.id } })} />
+      {rejection ? <Notice tone="warning" text={turnedDownText(rejection.reason, rejection.at)} /> : null}
+      <PrimaryButton label={rejection ? 'Ask again' : 'Ask to join as a student'} onPress={() => router.push({ pathname: '/(customer)/institution/join/[id]', params: { id: institution.id } })} />
       <Text style={styles.small}>Its representatives check who you are. Then you can join its clubs.</Text>
     </View>
   );

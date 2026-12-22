@@ -11,9 +11,10 @@ import { Card, Notice, Section } from '@/features/coaching/components/Parts';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { InstitutionService } from '@/services/institution-service';
-import { amountText, monthLabel, repAccess } from '../lib/institution';
+import { amountText, dayText, monthLabel, repAccess } from '../lib/institution';
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
@@ -38,7 +39,12 @@ export function EarningsScreen() {
     ]);
     return { institution, earnings, months: months.items };
   }, id);
-  useRefetchOnFocus(reload);
+  const payouts = usePaginated((cursor) => InstitutionService.payouts(token, id, cursor));
+  const refresh = () => {
+    reload();
+    payouts.refresh();
+  };
+  useRefetchOnFocus(refresh);
 
   const canSetBank = data ? repAccess(data.institution).act : false;
   const openBank = () => router.push({ pathname: '/(customer)/institution-desk/[id]/bank', params: { id } });
@@ -52,7 +58,7 @@ export function EarningsScreen() {
         {data ? (
           <ScrollView
             contentContainerStyle={styles.content}
-            refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={Brand.primarySoft} />}
+            refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} tintColor={Brand.primarySoft} />}
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.hero}>
@@ -79,6 +85,20 @@ export function EarningsScreen() {
               <ListRow icon="card-outline" title="Add a bank account" subtitle="Ruxstar pays the institution’s share here" onPress={openBank} />
             ) : (
               <Text style={styles.small}>No bank account yet. A verified representative can add one once Ruxstar verifies the institution.</Text>
+            )}
+
+            <Section title="Payouts" />
+            {payouts.items.length ? (
+              <>
+                {payouts.items.map((p) => (
+                  <ListRow key={p.id} icon="cash-outline" title={money(p.amount)} subtitle={`Paid ${dayText(p.paidAt)} · UTR ${p.utr}`} />
+                ))}
+                {payouts.hasMore ? <TextLink label={payouts.loadingMore ? 'Loading…' : 'Show older payouts'} onPress={payouts.loadMore} /> : null}
+              </>
+            ) : payouts.loading ? null : payouts.error ? (
+              <TextLink label="Couldn’t load payouts. Try again" onPress={payouts.retry} />
+            ) : (
+              <Text style={styles.small}>No payouts yet. Ruxstar pays what’s ready to the bank account above.</Text>
             )}
 
             <Section title="Monthly statements" />

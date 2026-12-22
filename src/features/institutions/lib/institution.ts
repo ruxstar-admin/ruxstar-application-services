@@ -9,6 +9,8 @@ import type {
   InstitutionStatus,
   InstitutionType,
   JoinBody,
+  MyRep,
+  RepProof,
   RepStatus,
   StudentLink,
 } from '@/types/institution';
@@ -51,13 +53,31 @@ export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-IN'
 export const studentLine = (s: Pick<StudentLink, 'rollNo' | 'course' | 'year'>) =>
   [s.course, s.year ? `Year ${s.year}` : null, s.rollNo ? `Roll ${s.rollNo}` : null].filter(Boolean).join(' · ') || null;
 
+/** "Ruxstar turned this down: No proof." — the reason ends the sentence, with a full stop unless it has one. */
+export const sentence = (text: string, reason?: string | null) => {
+  const why = reason?.trim();
+  return why ? `${text}: ${why}${/[.!?]$/.test(why) ? '' : '.'}` : `${text}.`;
+};
+
+/** "Its representatives turned down your request on 22 Dec 2026: Roll number not found. You can ask again." */
+export const turnedDownText = (reason: string | null, at: string) =>
+  `${sentence(`Its representatives turned down your request on ${dayText(at)}`, reason)} You can ask again.`;
+
+/** What you're told about being its representative; null once Ruxstar verified you. Without your record, no reason. */
+export function repNotice(status: RepStatus, reason?: string | null): { tone: 'warning' | 'error' | 'info'; text: string } | null {
+  if (status === 'pending') return { tone: 'warning', text: 'Ruxstar is checking that you speak for it. You can run the page once you’re verified.' };
+  if (status === 'rejected') return { tone: 'error', text: `${sentence('Ruxstar couldn’t check that you speak for it', reason)} Send your proof again.` };
+  if (status === 'revoked') return { tone: 'info', text: sentence('Ruxstar removed you as its representative', reason) };
+  return null;
+}
+
 /** What the page says about the institution's state to its representatives; null once it is verified. */
 export function statusNotice(i: Pick<Institution, 'status' | 'reason'>): { tone: 'warning' | 'error'; text: string } | null {
   if (i.status === 'pending') return { tone: 'warning', text: 'Ruxstar is checking this institution. Only its representatives can see this page until then.' };
   if (i.status === 'rejected') {
-    return { tone: 'error', text: `Ruxstar turned this down${i.reason ? `: ${i.reason}` : '.'} Change the page to ask Ruxstar to check again.` };
+    return { tone: 'error', text: `${sentence('Ruxstar turned this down', i.reason)} Change the page to ask Ruxstar to check again.` };
   }
-  if (i.status === 'suspended') return { tone: 'error', text: `Ruxstar put this institution on hold${i.reason ? `: ${i.reason}` : '.'}` };
+  if (i.status === 'suspended') return { tone: 'error', text: sentence('Ruxstar put this institution on hold', i.reason) };
   return null;
 }
 
@@ -166,6 +186,23 @@ export const proofBody = (d: ProofDraft, photoIds: string[]) => {
     ...(photoIds.length ? { proofPhotoIds: photoIds } : {}),
   };
 };
+
+export const proofDraftOf = (r: Pick<MyRep, 'designation' | 'officialEmail' | 'proof'>): ProofDraft => ({
+  designation: r.designation,
+  officialEmail: r.officialEmail ?? '',
+  proof: r.proof,
+});
+
+/**
+ * Your own proof sent again. A cleared email goes as null. The photos Ruxstar already has come back without upload ids, so
+ * they stay by leaving `proofPhotoIds` out; `photoIds` replaces them.
+ */
+export const repProofBody = (d: ProofDraft, photoIds?: string[]): RepProof => ({
+  designation: d.designation.trim(),
+  officialEmail: d.officialEmail.trim() || null,
+  proof: d.proof.trim(),
+  ...(photoIds ? { proofPhotoIds: photoIds } : {}),
+});
 
 /** Asking for an institution's page: its details, an optional logo, and your proof. */
 export function createBody(page: PageDraft, proof: ProofDraft, photos: { logoId?: string; proofPhotoIds: string[] }): InstitutionCreate {

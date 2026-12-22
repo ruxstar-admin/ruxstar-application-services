@@ -34,6 +34,8 @@ export interface Institution extends InstitutionCard {
     representative: RepStatus | null;
     /** `active`: you are its linked student. */
     student: 'requested' | 'active' | null;
+    /** Your latest request to join was turned down. Null once you ask again or were linked since. */
+    studentRejection: { reason: string | null; at: string } | null;
   };
   createdAt: string;
 }
@@ -43,6 +45,8 @@ export interface MyInstitutions {
   student: { institution: InstitutionCard; since: string; rollNo: string | null; course: string | null; year: number | null } | null;
   requests: { id: string; institution: InstitutionCard; requestedAt: string }[];
   representing: { institution: InstitutionCard; status: RepStatus }[];
+  /** Up to 5 institutions that turned down your latest request to join, most recent first. */
+  turnedDown: { id: string; institution: InstitutionCard; reason: string | null; decidedAt: string }[];
 }
 
 export interface InstitutionFilters {
@@ -97,6 +101,13 @@ export interface Rep {
   status: RepStatus;
   reason: string | null;
   createdAt: string;
+}
+
+/** Your own record as a representative, whatever Ruxstar decided. Only you and the Ruxstar team see the proof. */
+export interface MyRep extends Rep {
+  proof: string;
+  /** No upload ids: to keep them, leave `proofPhotoIds` out when sending your proof again. */
+  proofPhotos: PostPhoto[];
 }
 
 export interface RepAdd {
@@ -178,7 +189,7 @@ export interface StatementEntry {
   id: string;
   /** `clawback` takes back a share after a refund. */
   kind: 'share' | 'clawback';
-  /** Where the student bought, like `pod`, `events` or `gym`. */
+  /** Where the student bought: pod, events, coaching, stays, turf, shop, gigs, salon, clinic, halls, gym or grocery. */
   module: string;
   /** Minus for a clawback. */
   amount: number;
@@ -187,6 +198,15 @@ export interface StatementEntry {
   percent: number;
   purchasedAt: string;
   at: string;
+}
+
+/** Ruxstar paying the institution its available share by bank transfer. */
+export interface InstitutionPayout {
+  id: string;
+  amount: number;
+  /** The bank transfer's reference, to find it in the institution's bank statement. */
+  utr: string;
+  paidAt: string;
 }
 
 export interface Statement extends StatementMonth {

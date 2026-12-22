@@ -8,8 +8,10 @@ import type {
   InstitutionEarnings,
   InstitutionFilters,
   InstitutionPatch,
+  InstitutionPayout,
   JoinBody,
   MyInstitutions,
+  MyRep,
   Rep,
   RepAdd,
   RepProof,
@@ -51,6 +53,8 @@ export const InstitutionService = {
   representatives: (token: string, id: string) => apiGetPage<Rep>(`${one(id)}/representatives`, token),
   addRepresentative: (token: string, id: string, body: RepAdd, options: WriteOptions) =>
     apiPost<Rep>(`${one(id)}/representatives`, { ...body }, token, options),
+  /** Your own record and proof, with Ruxstar's reason after a turn-down or removal. NOT_FOUND when you aren't one. */
+  myRepresentative: (token: string, id: string) => apiGet<MyRep>(`${one(id)}/representatives/me`, token),
   /** Your own proof while Ruxstar hasn't verified you; after a turn-down it asks Ruxstar to check again. */
   sendMyProof: (token: string, id: string, body: RepProof, options: WriteOptions) =>
     apiPut<Rep>(`${one(id)}/representatives/me`, token, { ...body }, options),
@@ -72,4 +76,6 @@ export const InstitutionService = {
   /** Up to 36 months with shares, newest first, on one page. */
   statements: (token: string, id: string) => apiGetPage<StatementMonth>(`${one(id)}/statements`, token),
   statement: (token: string, id: string, month: string) => apiGet<Statement>(`${one(id)}/statements/${encodeURIComponent(month)}`, token),
+  /** What Ruxstar has paid the institution, newest first. */
+  payouts: (token: string, id: string, cursor?: string) => apiGetPage<InstitutionPayout>(`${one(id)}/payouts`, token, { cursor }),
 };

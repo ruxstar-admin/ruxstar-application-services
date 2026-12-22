@@ -23,9 +23,9 @@ import { cardLine, dayText, REP_STATUS, TYPE_OPTIONS } from '../lib/institution'
 const DEBOUNCE_MS = 300;
 const TYPES = [{ key: 'all' as const, label: 'All' }, ...TYPE_OPTIONS];
 
-/** Your institution, your open join requests and the ones you represent. */
+/** Your institution, your open join requests, the ones you represent, and recent requests turned down. */
 function Yours({ mine, open }: { mine: MyInstitutions; open: (i: InstitutionCard) => void }) {
-  const any = mine.student || mine.requests.length || mine.representing.length;
+  const any = mine.student || mine.requests.length || mine.representing.length || mine.turnedDown.length;
   if (!any) return null;
   return (
     <View>
@@ -47,6 +47,15 @@ function Yours({ mine, open }: { mine: MyInstitutions; open: (i: InstitutionCard
           institution={r.institution}
           note={`You represent it · ${cardLine(r.institution)}`}
           badge={r.institution.status === 'verified' && r.status === 'verified' ? { label: 'Representative', tone: 'accent' } : REP_STATUS[r.status]}
+          onPress={open}
+        />
+      ))}
+      {mine.turnedDown.map((r) => (
+        <InstitutionRow
+          key={r.id}
+          institution={r.institution}
+          note={r.reason ? `${r.reason} · ${dayText(r.decidedAt)}` : `Your request was turned down on ${dayText(r.decidedAt)}`}
+          badge={{ label: 'Turned down', tone: 'error' }}
           onPress={open}
         />
       ))}

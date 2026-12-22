@@ -31,7 +31,10 @@ export function AddRepresentativeScreen() {
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reps = useAsyncResource(() => InstitutionService.representatives(token, id), id);
-  const taken = useMemo(() => new Set((reps.data?.items ?? []).map((r) => r.user.id)), [reps.data]);
+  const taken = useMemo(
+    () => new Set((reps.data?.items ?? []).filter((r) => r.status === 'pending' || r.status === 'verified').map((r) => r.user.id)),
+    [reps.data],
+  );
   const [person, setPerson] = useState<Contact | null>(null);
   const [draft, setDraft] = useState<ProofDraft>({ designation: '', officialEmail: '', proof: '' });
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);

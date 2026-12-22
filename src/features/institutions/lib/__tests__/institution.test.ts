@@ -10,11 +10,16 @@ import {
   moduleLabel,
   pageDraftOf,
   patchBody,
+  proofDraftOf,
   repAccess,
+  repNotice,
+  repProofBody,
+  sentence,
   signedMoney,
   statusNotice,
   studentLine,
   tidyWebsite,
+  turnedDownText,
   type PageDraft,
   type ProofDraft,
 } from '../institution';
@@ -48,7 +53,7 @@ describe('institution text', () => {
 describe('what a representative can do', () => {
   const at = (status: 'pending' | 'verified' | 'rejected' | 'suspended', representative: 'pending' | 'verified' | 'rejected' | 'revoked' | null) => ({
     status,
-    me: { representative, student: null },
+    me: { representative, student: null, studentRejection: null },
   });
 
   it('lets verified representatives of a verified institution do everything', () => {
@@ -76,6 +81,26 @@ describe('what a representative can do', () => {
     expect(statusNotice({ status: 'pending', reason: null })?.tone).toBe('warning');
     expect(statusNotice({ status: 'rejected', reason: 'No proof' })?.text).toContain('turned this down: No proof');
     expect(statusNotice({ status: 'suspended', reason: null })?.text).toBe('Ruxstar put this institution on hold.');
+  });
+
+  it('gives a representative Ruxstar’s reason, if it has one', () => {
+    expect(repNotice('verified')).toBeNull();
+    expect(repNotice('pending')?.tone).toBe('warning');
+    expect(repNotice('rejected', 'ID card is blurry')?.text).toBe('Ruxstar couldn’t check that you speak for it: ID card is blurry. Send your proof again.');
+    expect(repNotice('revoked', null)?.text).toBe('Ruxstar removed you as its representative.');
+    expect(repNotice('revoked', 'Left the college.')?.text).toBe('Ruxstar removed you as its representative: Left the college.');
+  });
+});
+
+describe('a turned-down student', () => {
+  it('ends the reason with one full stop and says they can ask again', () => {
+    expect(sentence('Turned down', '  Wrong roll number ')).toBe('Turned down: Wrong roll number.');
+    expect(sentence('Turned down', 'Wrong roll number!')).toBe('Turned down: Wrong roll number!');
+    expect(sentence('Turned down', '')).toBe('Turned down.');
+    expect(turnedDownText(null, '2026-12-22T06:30:00.000Z')).toBe('Its representatives turned down your request on 22 Dec 2026. You can ask again.');
+    expect(turnedDownText('Not on our rolls', '2026-12-22T06:30:00.000Z')).toBe(
+      'Its representatives turned down your request on 22 Dec 2026: Not on our rolls. You can ask again.',
+    );
   });
 });
 
@@ -117,6 +142,14 @@ describe('forms', () => {
       proofPhotoIds: ['p1'],
     });
     expect(createBody(page, proof, { proofPhotoIds: [] })).not.toHaveProperty('proofPhotoIds');
+  });
+
+  it('keeps the photos Ruxstar has unless you replace them, and clears an emptied email', () => {
+    const draft = proofDraftOf({ designation: 'Principal', officialEmail: 'p@gdc.ac.in', proof: 'Staff ID 4411' });
+    expect(draft).toEqual({ designation: 'Principal', officialEmail: 'p@gdc.ac.in', proof: 'Staff ID 4411' });
+    expect(repProofBody(draft)).toEqual({ designation: 'Principal', officialEmail: 'p@gdc.ac.in', proof: 'Staff ID 4411' });
+    expect(repProofBody({ ...draft, officialEmail: ' ' }, ['p2'])).toEqual({ designation: 'Principal', officialEmail: null, proof: 'Staff ID 4411', proofPhotoIds: ['p2'] });
+    expect(repProofBody(draft, [])).toHaveProperty('proofPhotoIds', []);
   });
 
   it('sends only what changed on the page, clearing the website and registration number with null', () => {

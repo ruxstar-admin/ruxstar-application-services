@@ -1,7 +1,10 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
-import { Brand, Typography } from '@/constants/theme';
+import { TextLink } from '@/components/ui/TextLink';
+import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import type { PostPhoto } from '@/types/social';
 import { type ProofDraft } from '../lib/institution';
 import { PhotoTiles, usePhotoUpload, type UploadedPhoto } from './PhotoPicker';
 
@@ -14,16 +17,21 @@ export function ProofFields({
   errors,
   photos,
   whose = 'your',
+  kept,
   onChange,
   onPhotos,
+  onReplace,
 }: {
   draft: ProofDraft;
   errors: Partial<Record<keyof ProofDraft, string>>;
   photos: UploadedPhoto[];
   /** "your" or "their", for the labels. */
   whose?: 'your' | 'their';
+  /** Photos Ruxstar already has, shown instead of the picker until `onReplace`. */
+  kept?: PostPhoto[] | null;
   onChange: (field: keyof ProofDraft, value: string) => void;
   onPhotos: (next: UploadedPhoto[]) => void;
+  onReplace?: () => void;
 }) {
   const upload = usePhotoUpload();
   const add = async () => {
@@ -62,7 +70,22 @@ export function ProofFields({
         error={errors.proof}
       />
       <Text style={styles.label}>{`Photos of an ID card or letter (up to ${PROOF_PHOTOS_MAX})`}</Text>
-      <PhotoTiles photos={photos} max={PROOF_PHOTOS_MAX} busy={upload.busy} onAdd={add} onRemove={(p) => onPhotos(photos.filter((x) => x.id !== p.id))} />
+      {kept ? (
+        <>
+          {kept.length ? (
+            <View style={styles.kept}>
+              {kept.map((p, i) => (
+                <Image key={p.url} source={{ uri: p.smaller?.[0]?.url ?? p.url }} style={styles.thumb} contentFit="cover" accessibilityLabel={`Photo ${i + 1} you sent`} />
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.small}>You sent no photos.</Text>
+          )}
+          <TextLink label={kept.length ? 'Replace these photos' : 'Add photos'} onPress={onReplace ?? (() => undefined)} />
+        </>
+      ) : (
+        <PhotoTiles photos={photos} max={PROOF_PHOTOS_MAX} busy={upload.busy} onAdd={add} onRemove={(p) => onPhotos(photos.filter((x) => x.id !== p.id))} />
+      )}
       {upload.failure ? <ErrorBanner message={upload.failure} /> : null}
       <Text style={styles.small}>Only the Ruxstar team sees the proof and its photos.</Text>
     </>
@@ -72,4 +95,6 @@ export function ProofFields({
 const styles = StyleSheet.create({
   label: { ...Typography.caption, fontSize: 14, color: Brand.textMuted },
   small: { ...Typography.caption, color: Brand.textMuted },
+  kept: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  thumb: { width: '31%', aspectRatio: 1, borderRadius: Radius.md, backgroundColor: Brand.surface },
 });
