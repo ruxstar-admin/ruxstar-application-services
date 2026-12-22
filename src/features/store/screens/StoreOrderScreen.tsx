@@ -31,7 +31,7 @@ import type { StoreModule, StoreOrder } from '@/types/store';
 import { CartLines } from '../components/CartLines';
 import { ReturnSheet, type ReturnAsk } from '../components/ReturnSheet';
 import { openStoreCheckout, storeReturn } from '../lib/checkout';
-import { lineRefunds, slotText } from '../lib/grocery';
+import { lineRefunds, sentence, slotText } from '../lib/grocery';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { orderTimeline, returnReasonLabel, returnWindowText, statusOf } from '../lib/store';
 
@@ -190,7 +190,7 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
         <Notice
           key={`${r.at}:${r.lineIds?.join(',')}`}
           tone="warning"
-          text={`${r.titles.join(', ') || 'Some items'} ${r.titles.length === 1 ? 'wasn’t' : 'weren’t'} available. ${r.status === 'done' ? `${money(r.amount)} refunded to how you paid.` : `Refunding ${money(r.amount)}…`}`}
+          text={`${sentence(r.reason ?? `Not available: ${r.titles.join(', ') || 'some items'}`)} ${r.status === 'done' ? `${money(r.amount)} refunded to how you paid.` : `Refunding ${money(r.amount)}…`}`}
         />
       ))}
 

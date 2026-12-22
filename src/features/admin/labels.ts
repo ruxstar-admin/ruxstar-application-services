@@ -8,6 +8,7 @@ export const MODULE_LABEL: Record<ModuleName, string> = {
   stays: 'PG and hostel stays',
   turf: 'Sports and turf',
   shop: 'Local shops',
+  grocery: 'Groceries',
   gigs: 'Freelancers',
   salon: 'Salon and spa',
   clinic: 'Hospitals and clinics',
@@ -29,7 +30,7 @@ export const GST_MODULE_LABEL: Record<GstModule, string> = {
   clinic: MODULE_LABEL.clinic,
   halls: MODULE_LABEL.halls,
   gym: MODULE_LABEL.gym,
-  grocery: 'Groceries',
+  grocery: MODULE_LABEL.grocery,
 };
 
 export const REASON_LABEL: Record<ReportReason, string> = {
@@ -182,6 +183,8 @@ export const ACTION_LABEL: Record<string, string> = {
   'shop_order.return_request': 'Asked for a return',
   'shop_order.return_decide': 'Decided a return',
   'shop_order.return_refund': 'Refunded a return',
+  'shop_order.unavailable': 'Refunded items a store didn’t have',
+  'grocery.setup': 'Changed grocery delivery and slots',
   'shop_banned.create': 'Banned a shop category',
   'shop_banned.update': 'Changed a banned category',
   'freelancer.start': 'Started freelancing',

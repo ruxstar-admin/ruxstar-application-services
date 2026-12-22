@@ -46,6 +46,8 @@ const TYPE_ICONS: Partial<Record<string, keyof typeof Ionicons.glyphMap>> = {
   'stays.updated': 'bed-outline',
   'shop.ordered': 'bag-handle-outline',
   'shop.updated': 'bag-handle-outline',
+  'grocery.ordered': 'basket-outline',
+  'grocery.updated': 'basket-outline',
   'appointment.booked': 'calendar-number-outline',
   'appointment.updated': 'calendar-number-outline',
   'hall.booked': 'business-outline',

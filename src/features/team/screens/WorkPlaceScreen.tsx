@@ -97,6 +97,13 @@ const WORK_AREAS: {
     href: () => '/(customer)/store-desk',
   },
   {
+    title: 'Grocery desk',
+    subtitle: 'Orders by delivery slot, items you don’t have, returns, products and stock',
+    icon: 'basket-outline',
+    allowed: has('grocery.orders', 'grocery.move', 'grocery.cancel', 'grocery.returns', 'grocery.products', 'grocery.stock'),
+    href: () => '/(customer)/grocery-desk',
+  },
+  {
     title: 'Salon desk',
     subtitle: 'The day’s board by stylist, appointments, arrivals and blocks',
     icon: 'cut-outline',

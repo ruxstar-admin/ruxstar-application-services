@@ -111,7 +111,10 @@ export const minOrderText = (store: string, items: number, minOrder: number) =>
 export const returnableLines = <L extends Pick<StoreOrderLine, 'perishable' | 'unavailable'>>(lines: readonly L[]) =>
   lines.filter((l) => !l.perishable && !l.unavailable);
 
-/** Refunds for lines the store didn't have, with the lines' names. */
+/** Ends the text with a full stop unless it already ends a sentence. */
+export const sentence = (text: string) => (/[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+
+/** Refunds for lines the store didn't have, with the lines' names. The API's reason reads "Not available: …". */
 export function lineRefunds(o: { lines: readonly Pick<StoreOrderLine, 'id' | 'title'>[]; refunds: readonly StoreRefund[] }) {
   return o.refunds
     .filter((r) => r.kind === 'line')

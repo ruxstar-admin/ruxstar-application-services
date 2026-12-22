@@ -8,10 +8,11 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
 import { StoreOrderRow } from '@/features/store/components/StoreOrderRow';
+import { STORE_PATHS, STORE_WORDS } from '@/features/store/lib/module';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
-import { ConsoleStoreService } from '@/services/store-service';
-import type { ConsoleStoreOrdersQuery } from '@/types/store';
+import { consoleStoreApi } from '@/services/store-service';
+import type { ConsoleStoreOrdersQuery, StoreModule } from '@/types/store';
 import { ListFooter, consoleStyles, errorText } from '../components/parts';
 
 const VIEWS = [
@@ -21,10 +22,11 @@ const VIEWS = [
 ] as const;
 type View_ = (typeof VIEWS)[number]['key'];
 
-function Results({ query }: { query: ConsoleStoreOrdersQuery }) {
+function Results({ query, module }: { query: ConsoleStoreOrdersQuery; module: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => ConsoleStoreService.orders(token, query, cursor));
+  const { place } = STORE_WORDS[module];
+  const list = usePaginated((cursor) => consoleStoreApi(module).orders(token, query, cursor));
 
   if (list.loading) {
     return (
@@ -36,7 +38,7 @@ function Results({ query }: { query: ConsoleStoreOrdersQuery }) {
     );
   }
   if (list.error && list.items.length === 0) {
-    return <EmptyState icon="cloud-offline-outline" title="Could not load shop orders" message={errorText(list.error)} actionLabel="Try again" onAction={list.retry} />;
+    return <EmptyState icon="cloud-offline-outline" title={`Could not load ${place} orders`} message={errorText(list.error)} actionLabel="Try again" onAction={list.retry} />;
   }
   return (
     <FlatList
@@ -48,26 +50,27 @@ function Results({ query }: { query: ConsoleStoreOrdersQuery }) {
       onEndReachedThreshold={0.5}
       ListEmptyComponent={
         <EmptyState
-          icon="bag-handle-outline"
-          title={query.returns ? 'No returns here' : 'No shop orders yet'}
-          message={query.returns === 'rejected' ? 'Returns a shop turned down show up here, so Ruxstar can look again.' : undefined}
+          icon={STORE_WORDS[module].icon}
+          title={query.returns ? 'No returns here' : `No ${place} orders yet`}
+          message={query.returns === 'rejected' ? `Returns a ${place} turned down show up here, so Ruxstar can look again.` : undefined}
         />
       }
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item }) => (
         <StoreOrderRow
           order={item}
+          module={module}
           subtitle={`${item.business.name} · ${item.customer.name}`}
           amount={item.price.total}
-          onPress={() => router.push({ pathname: '/(admin)/store-order/[id]', params: { id: item.id } })}
+          onPress={() => router.push({ pathname: STORE_PATHS[module].consoleOrder, params: { id: item.id } })}
         />
       )}
     />
   );
 }
 
-/** Every local shop order, or one shop's, with returns that are open or a shop turned down. */
-export function StoreOrdersScreen() {
+/** Every local shop or grocery order, or one store's, with returns that are open or a store turned down. */
+export function StoreOrdersScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
   const { shop, label, returns } = useLocalSearchParams<{ shop?: string; label?: string; returns?: string }>();
   const [view, setView] = useState<View_>(returns === 'open' || returns === 'rejected' ? returns : 'all');
@@ -76,12 +79,12 @@ export function StoreOrdersScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={consoleStyles.pad}>
-        <ScreenHeader title={label ? `${label}: orders` : 'Shop orders'} onBack={() => router.back()} />
+        <ScreenHeader title={label ? `${label}: orders` : `${STORE_WORDS[module].Place} orders`} onBack={() => router.back()} />
       </View>
       <View style={styles.controls}>
         <SegmentedTabs options={VIEWS} value={view} onChange={setView} />
       </View>
-      <Results key={JSON.stringify(query)} query={query} />
+      <Results key={JSON.stringify(query)} query={query} module={module} />
     </SafeAreaView>
   );
 }

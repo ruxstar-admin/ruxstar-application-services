@@ -72,15 +72,17 @@ export function TeamScreen() {
                           ? 'Invite wardens to run the bed map, move tenants in and out and mark beds full.'
                           : data.permissions.some((p) => p.key === 'store.orders')
                             ? 'Invite shop staff to accept and pack orders, deliver them, handle returns and keep stock up to date.'
-                            : data.permissions.some((p) => p.key === 'salon.bookings')
-                              ? 'Invite front desk staff to run the board, mark customers arrived and block time.'
-                              : data.permissions.some((p) => p.key === 'clinic.bookings')
-                                ? 'Invite front desk staff to run the board, mark patients arrived and block time.'
-                                : data.permissions.some((p) => p.key === 'halls.bookings')
-                                  ? 'Invite venue staff to see the calendar, block dates and answer site visits.'
-                                  : data.permissions.some((p) => p.key === 'gym.checkin')
-                                    ? 'Invite gym staff to scan passes, check members in and see members.'
-                                    : 'Invite someone to help with orders, the shop or posts.'
+                            : data.permissions.some((p) => p.key === 'grocery.orders')
+                              ? 'Invite store staff to accept and pack orders, mark what’s out, deliver them, handle returns and keep stock up to date.'
+                              : data.permissions.some((p) => p.key === 'salon.bookings')
+                                ? 'Invite front desk staff to run the board, mark customers arrived and block time.'
+                                : data.permissions.some((p) => p.key === 'clinic.bookings')
+                                  ? 'Invite front desk staff to run the board, mark patients arrived and block time.'
+                                  : data.permissions.some((p) => p.key === 'halls.bookings')
+                                    ? 'Invite venue staff to see the calendar, block dates and answer site visits.'
+                                    : data.permissions.some((p) => p.key === 'gym.checkin')
+                                      ? 'Invite gym staff to scan passes, check members in and see members.'
+                                      : 'Invite someone to help with orders, the shop or posts.'
                 }
               />
             )}

@@ -97,6 +97,8 @@ export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orde
       return { label: 'Open reservation', href: { pathname: '/(customer)/stays-desk/order/[id]', params: { id: review.orderId } } };
     case 'shop':
       return { label: 'Open order', href: { pathname: '/(customer)/store-desk/order/[id]', params: { id: review.orderId } } };
+    case 'grocery':
+      return { label: 'Open order', href: { pathname: '/(customer)/grocery-desk/order/[id]', params: { id: review.orderId } } };
     case 'salon':
     case 'clinic':
       return { label: 'Open appointment', href: { pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module: review.module, id: review.orderId } } };

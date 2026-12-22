@@ -60,9 +60,11 @@ describe('testers', () => {
 describe('module keys', () => {
   it('accepts known modules only', () => {
     expect(isModuleName('turf')).toBe(true);
+    expect(isModuleName('grocery')).toBe(true);
     expect(isModuleName('toString')).toBe(false);
     expect(isModuleName(undefined)).toBe(false);
     expect(isGstModule('ledger')).toBe(false);
     expect(isGstModule('coaching')).toBe(true);
+    expect(isGstModule('grocery')).toBe(true);
   });
 });

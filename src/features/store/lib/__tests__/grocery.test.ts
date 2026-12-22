@@ -12,6 +12,7 @@ import {
   minOrderText,
   packLabel,
   returnableLines,
+  sentence,
   slotOpen,
   slotText,
   slotsByDate,
@@ -42,6 +43,14 @@ describe('packLabel', () => {
     expect(packLabel(6, 'pc')).toBe('Pack of 6');
     expect(packLabel(1, 'pc')).toBe('1 piece');
     expect(packLabel(0.3333333, 'kg')).toBe('0.333 kg');
+  });
+});
+
+describe('sentence', () => {
+  it('ends a reason with one full stop', () => {
+    expect(sentence('Not available: Milk 1 L. ')).toBe('Not available: Milk 1 L.');
+    expect(sentence(' Out of stock')).toBe('Out of stock.');
+    expect(sentence('Sorry!')).toBe('Sorry!');
   });
 });
 

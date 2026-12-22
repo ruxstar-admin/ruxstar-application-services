@@ -70,13 +70,14 @@ function Settings({ module }: { module: ModuleName }) {
                 </Card>
               </>
             ) : null}
-            {m.eventRules || m.coachingRules || m.turfRules || m.staysRules || m.shopRules || m.gigsRules || m.salonRules || m.clinicRules || m.hallsRules || m.gymRules ? (
+            {m.eventRules || m.coachingRules || m.turfRules || m.staysRules || m.shopRules || m.groceryRules || m.gigsRules || m.salonRules || m.clinicRules || m.hallsRules || m.gymRules ? (
               <Card>
                 {m.eventRules ? <RulesForm m={m} kind="eventRules" onSaved={setData} /> : null}
                 {m.coachingRules ? <RulesForm m={m} kind="coachingRules" onSaved={setData} /> : null}
                 {m.turfRules ? <RulesForm m={m} kind="turfRules" onSaved={setData} /> : null}
                 {m.staysRules ? <RulesForm m={m} kind="staysRules" onSaved={setData} /> : null}
                 {m.shopRules ? <RulesForm m={m} kind="shopRules" onSaved={setData} /> : null}
+                {m.groceryRules ? <RulesForm m={m} kind="groceryRules" onSaved={setData} /> : null}
                 {m.gigsRules ? <RulesForm m={m} kind="gigsRules" onSaved={setData} /> : null}
                 {m.salonRules ? <RulesForm m={m} kind="salonRules" onSaved={setData} /> : null}
                 {m.clinicRules ? <RulesForm m={m} kind="clinicRules" onSaved={setData} /> : null}

@@ -15,6 +15,7 @@ import { AdminService } from '@/services/admin-service';
 import type { CoachingRuleSettings, EventRuleSettings, ModuleSettings } from '@/types/admin';
 import type { ApptModule, ApptRuleSettings } from '@/types/appointments';
 import type { GigsRuleSettings } from '@/types/gigs';
+import type { GroceryRuleSettings } from '@/types/grocery';
 import type { GymRuleSettings } from '@/types/gym';
 import type { HallsRuleSettings } from '@/types/halls';
 import type { StaysRuleSettings } from '@/types/stays';
@@ -23,7 +24,7 @@ import type { SlotMinutes, TurfRuleSettings } from '@/types/turf';
 import { useCan } from '../access';
 import { Fact, Facts, consoleStyles, errorText } from './parts';
 
-type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules' | 'salonRules' | 'clinicRules' | 'hallsRules' | 'gymRules';
+type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'groceryRules' | 'gigsRules' | 'salonRules' | 'clinicRules' | 'hallsRules' | 'gymRules';
 type Rules = Record<string, number>;
 
 const SLOT_LENGTHS: SlotMinutes[] = [30, 60, 90];
@@ -271,6 +272,44 @@ const SETS: Record<RulesKey, { title: string; intro: string; save: string; field
       { key: 'maxQuantity', min: 1, max: 100, label: 'Of one item in one order', show: plain, hint: 'The most of one size or colour.' },
     ],
   },
+  groceryRules: {
+    title: 'Grocery rules',
+    intro: 'Every grocery store’s products, slots and orders follow these. Orders already placed keep their return days and slot.',
+    save: 'Save grocery rules',
+    fields: [
+      {
+        key: 'returnDays',
+        min: 1,
+        max: 30,
+        label: 'Days after delivery to ask for a return',
+        show: count('day', 'days'),
+        hint: 'Non-perishables only, for stores that take returns. Fresh items never go back.',
+      },
+      {
+        key: 'releaseHours',
+        min: 1,
+        max: 720,
+        label: 'Hours after delivery the store is paid',
+        show: count('hour', 'hours'),
+        hint: 'Or when the return window ends, whichever is later.',
+      },
+      {
+        key: 'acceptHours',
+        min: 1,
+        max: 72,
+        label: 'Hours a store has to accept a paid order',
+        show: count('hour', 'hours'),
+        hint: 'Not accepted by then: cancelled and refunded in full.',
+      },
+      { key: 'holdMinutes', min: 5, max: 60, label: 'Minutes the checkout stays open', show: count('minute', 'minutes'), hint: 'The slot place is held for as long.' },
+      { key: 'maxPacks', min: 1, max: 20, label: 'Pack sizes on one product', show: plain, hint: 'Like 500 g and 1 kg.' },
+      { key: 'maxProducts', min: 1, max: 10000, label: 'Products per store', show: plain, hint: 'Checked when a store adds a product.' },
+      { key: 'maxLines', min: 1, max: 50, label: 'Different items in one order', show: plain, hint: 'Lines in the cart.' },
+      { key: 'maxQuantity', min: 1, max: 100, label: 'Of one pack in one order', show: plain, hint: 'The most of one pack size.' },
+      { key: 'slotDays', min: 1, max: 7, label: 'Days of slots customers can pick from', show: count('day', 'days'), hint: 'Today included: 1 is today only.' },
+      { key: 'maxSlots', min: 1, max: 200, label: 'Delivery slots in a store’s week', show: plain, hint: 'Checked when a store saves its slots.' },
+    ],
+  },
   gigsRules: {
     title: 'Freelancer rules',
     intro: 'Every freelancer’s gigs, offers and orders follow these. Orders already placed keep their package, price and days.',
@@ -430,15 +469,17 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
               ? { staysRules: changes as Partial<StaysRuleSettings> }
               : kind === 'shopRules'
                 ? { shopRules: changes as Partial<ShopRuleSettings> }
-                : kind === 'gigsRules'
-                  ? { gigsRules: { ...changes, ...(typesChanged ? { fileTypes: typeOptions.filter((t) => types.includes(t)) } : {}) } as Partial<GigsRuleSettings> }
-                  : kind === 'salonRules' || kind === 'clinicRules'
-                    ? { [kind]: changes as Partial<ApptRuleSettings> }
-                    : kind === 'hallsRules'
-                      ? { hallsRules: changes as Partial<HallsRuleSettings> }
-                      : kind === 'gymRules'
-                        ? { gymRules: { ...changes, ...(remindersChanged ? { reminderDays: [...reminders].sort((a, b) => a - b) } : {}) } as Partial<GymRuleSettings> }
-                        : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
+                : kind === 'groceryRules'
+                  ? { groceryRules: changes as Partial<GroceryRuleSettings> }
+                  : kind === 'gigsRules'
+                    ? { gigsRules: { ...changes, ...(typesChanged ? { fileTypes: typeOptions.filter((t) => types.includes(t)) } : {}) } as Partial<GigsRuleSettings> }
+                    : kind === 'salonRules' || kind === 'clinicRules'
+                      ? { [kind]: changes as Partial<ApptRuleSettings> }
+                      : kind === 'hallsRules'
+                        ? { hallsRules: changes as Partial<HallsRuleSettings> }
+                        : kind === 'gymRules'
+                          ? { gymRules: { ...changes, ...(remindersChanged ? { reminderDays: [...reminders].sort((a, b) => a - b) } : {}) } as Partial<GymRuleSettings> }
+                          : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
       const done = await AdminService.updateModule(token, m.module, patch, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();

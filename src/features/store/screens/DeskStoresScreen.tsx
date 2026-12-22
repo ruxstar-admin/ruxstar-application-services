@@ -12,10 +12,11 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { Feedback } from '@/lib/haptics';
-import { StoreDeskService } from '@/services/store-service';
-import type { DeskStore } from '@/types/store';
+import { storeDeskApi } from '@/services/store-service';
+import type { DeskStore, StoreModule } from '@/types/store';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 
-function StoreRow({ store, onPress }: { store: DeskStore; onPress: () => void }) {
+function StoreRow({ store, icon, onPress }: { store: DeskStore; icon: (typeof STORE_WORDS)[StoreModule]['icon']; onPress: () => void }) {
   const line = [store.open ? `${store.open} order${store.open === 1 ? '' : 's'} to handle` : 'No open orders', store.owner ? 'Yours' : 'Team'].join(' · ');
   return (
     <Pressable
@@ -28,7 +29,7 @@ function StoreRow({ store, onPress }: { store: DeskStore; onPress: () => void })
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.icon}>
-        <Ionicons name="bag-handle-outline" size={22} color={Brand.primarySoft} />
+        <Ionicons name={icon} size={22} color={Brand.primarySoft} />
       </View>
       <View style={styles.text}>
         <Text style={styles.title} numberOfLines={1}>
@@ -44,17 +45,18 @@ function StoreRow({ store, onPress }: { store: DeskStore; onPress: () => void })
   );
 }
 
-/** The local shops you run, yours or your team's, each opening its orders queue. */
-export function DeskStoresScreen() {
+/** The local shops or grocery stores you run, yours or your team's, each opening its orders queue. */
+export function DeskStoresScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
-  const { data, loading, error, reload } = useAsyncResource(() => StoreDeskService.stores(token), 'store-desk');
+  const words = STORE_WORDS[module];
+  const { data, loading, error, reload } = useAsyncResource(() => storeDeskApi(module).stores(token), `${module}-desk`);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <ScreenHeader title="Shop desk" onBack={() => router.back()} />
+        <ScreenHeader title={words.desk} onBack={() => router.back()} />
       </View>
       {loading && !data ? (
         <View style={styles.skeletons}>
@@ -63,7 +65,7 @@ export function DeskStoresScreen() {
           ))}
         </View>
       ) : error && !data ? (
-        <EmptyState icon="cloud-offline-outline" title="Could not load your shops" actionLabel="Try again" onAction={reload} />
+        <EmptyState icon="cloud-offline-outline" title={`Could not load your ${words.place}s`} actionLabel="Try again" onAction={reload} />
       ) : (
         <FlatList
           data={data ?? []}
@@ -72,12 +74,16 @@ export function DeskStoresScreen() {
           refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={Brand.primarySoft} />}
           ListEmptyComponent={
             <EmptyState
-              icon="bag-handle-outline"
-              title="No shops to run"
-              message="When a shop owner adds you to their team with shop permissions, their orders show up here."
+              icon={words.icon}
+              title={`No ${words.place}s to run`}
+              message={
+                module === 'grocery'
+                  ? 'When a grocery store owner adds you to their team with grocery permissions, their orders show up here.'
+                  : 'When a shop owner adds you to their team with shop permissions, their orders show up here.'
+              }
             />
           }
-          renderItem={({ item }) => <StoreRow store={item} onPress={() => router.push({ pathname: '/(customer)/store-desk/[id]', params: { id: item.id } })} />}
+          renderItem={({ item }) => <StoreRow store={item} icon={words.icon} onPress={() => router.push({ pathname: STORE_PATHS[module].deskStore, params: { id: item.id } })} />}
         />
       )}
     </SafeAreaView>

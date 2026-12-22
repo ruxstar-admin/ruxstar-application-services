@@ -21,13 +21,18 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
-import { StoreDeskService, VendorStoreService } from '@/services/store-service';
-import type { ProductOption, ProductPatch, VendorProduct } from '@/types/store';
+import { GroceryDeskService, VendorGroceryService } from '@/services/grocery-service';
+import { StoreDeskService, VendorStoreService, vendorProductsApi } from '@/services/store-service';
+import type { GroceryProductPatch } from '@/types/grocery';
+import type { ProductOption, ProductPatch, StoreModule, VendorProduct } from '@/types/store';
 import { OptionsEditor } from '../components/OptionsEditor';
+import { PacksEditor } from '../components/PacksEditor';
 import { VariantTable } from '../components/VariantTable';
 import { useDeskStore } from '../hooks/use-desk-store';
-import { useStoreRules } from '../hooks/use-store-rules';
+import { useGroceryCategories, useGroceryRules, useStoreRules } from '../hooks/use-store-rules';
 import { rememberedProduct } from '../lib/desk-products';
+import { packRowsOf, packsChanged, packsOf, packsProblem, type PackRow } from '../lib/grocery-forms';
+import { STORE_WORDS } from '../lib/module';
 import { rowsOf, syncRows, tableChanged, tableProblem, variantsOf, type VariantRow } from '../lib/variants';
 
 const PHOTO_SIDE = 1600;
@@ -44,11 +49,25 @@ type Gst = (typeof GST)[number]['key'];
 const gstOf = (bps: number | null | undefined): Gst => (bps === null || bps === undefined ? '' : (GST.find((g) => g.key !== '' && Number(g.key) * 100 === bps)?.key ?? ''));
 const cleanOptions = (options: readonly ProductOption[]) => options.map((o) => ({ name: o.name.trim(), values: o.values }));
 
-function Form({ storeId, product, owner }: { storeId: string; product: VendorProduct | null; owner: boolean }) {
+interface FormProps {
+  storeId: string;
+  product: VendorProduct | null;
+  owner: boolean;
+  module: StoreModule;
+}
+
+function Form({ storeId, product, owner, module }: FormProps) {
   const router = useRouter();
   const token = useAuthToken();
+  const grocery = module === 'grocery';
+  const vendor = vendorProductsApi(module);
   const rules = useStoreRules();
+  const groceryRules = useGroceryRules(grocery);
+  const categories = useGroceryCategories(grocery);
   const { width } = useWindowDimensions();
+  const [category, setCategory] = useState(product?.grocery?.category ?? '');
+  const [perishable, setPerishable] = useState(product?.grocery?.perishable ?? false);
+  const [packs, setPacks] = useState<PackRow[]>(() => packRowsOf(product));
   const [saved, setSaved] = useState(product);
   const [title, setTitle] = useState(product?.title ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
@@ -76,7 +95,11 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
       ? 'Give the product a name, at least 2 letters.'
       : hsn.trim() && !/^\d{4,8}$/.test(hsn.trim())
         ? 'The HSN code is 4 to 8 digits.'
-        : tableProblem(clean, rows, rules);
+        : !grocery
+          ? tableProblem(clean, rows, rules)
+          : !category
+            ? 'Pick the aisle it goes in.'
+            : packsProblem(packs, groceryRules.maxPacks);
 
   const pickPhoto = async () => {
     const asset = await pickSquarePhoto();
@@ -88,7 +111,7 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
     setBusy('photo');
     setFailure(null);
     try {
-      setSaved(await VendorStoreService.setPhoto(token, saved.id, await toUploadJpeg(asset, PHOTO_SIDE, 1)));
+      setSaved(await vendor.setPhoto(token, saved.id, await toUploadJpeg(asset, PHOTO_SIDE, 1)));
       Feedback.success();
     } catch (err) {
       Feedback.error();
@@ -105,7 +128,7 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
     setBusy('photo');
     setFailure(null);
     try {
-      setSaved(await VendorStoreService.removePhoto(token, saved.id));
+      setSaved(await vendor.removePhoto(token, saved.id));
       Feedback.success();
     } catch (err) {
       setFailure(errorText(err));
@@ -130,7 +153,8 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
       ...(removed ? {} : { status: live ? ('live' as const) : ('hidden' as const) }),
     };
     try {
-      if (!saved) {
+      if (grocery) await saveGrocery(words);
+      else if (!saved) {
         const made = await VendorStoreService.create(
           token,
           storeId,
@@ -160,11 +184,31 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
     }
   };
 
+  /** A grocery product goes to the grocery routes with its aisle, whether it's fresh, and its packs. */
+  async function saveGrocery(words: Pick<GroceryProductPatch, 'title' | 'description' | 'hsn' | 'gstRateBps' | 'status'> & { title: string }) {
+    if (!saved) {
+      const made = await VendorGroceryService.create(token, storeId, { ...words, category, perishable, packs: packsOf(packs) }, { idempotencyKey: createKey.current });
+      if (photo) await VendorGroceryService.setPhoto(token, made.id, await toUploadJpeg(photo, PHOTO_SIDE, 1)).catch(() => undefined);
+      return;
+    }
+    const patch: GroceryProductPatch = {
+      ...(words.title !== saved.title ? { title: words.title } : {}),
+      ...(words.description !== saved.description ? { description: words.description } : {}),
+      ...(words.hsn !== saved.hsn ? { hsn: words.hsn } : {}),
+      ...(words.gstRateBps !== saved.gstRateBps ? { gstRateBps: words.gstRateBps } : {}),
+      ...(words.status && words.status !== saved.status ? { status: words.status } : {}),
+      ...(category !== saved.grocery?.category ? { category } : {}),
+      ...(perishable !== (saved.grocery?.perishable ?? false) ? { perishable } : {}),
+      ...(packsChanged(saved, packs) ? { packs: packsOf(packs) } : {}),
+    };
+    if (Object.keys(patch).length) await (owner ? VendorGroceryService.update(token, saved.id, patch) : GroceryDeskService.update(token, saved.id, patch));
+  }
+
   const remove = async () => {
     if (!saved) return;
     setBusy('delete');
     try {
-      await VendorStoreService.remove(token, saved.id);
+      await vendor.remove(token, saved.id);
       Feedback.success();
       setDeleting(false);
       router.back();
@@ -195,18 +239,54 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
         </>
       ) : null}
 
-      <InputField label="Name" value={title} onChangeText={setTitle} maxLength={120} placeholder="Like Cotton kurta" error={checked && title.trim().length < 2 ? 'Enter a name' : undefined} />
-      <InputField label="Description (optional)" value={description} onChangeText={setDescription} maxLength={2000} multiline placeholder="Material, size guide, care" />
+      <InputField
+        label="Name"
+        value={title}
+        onChangeText={setTitle}
+        maxLength={120}
+        placeholder={grocery ? 'Like Basmati rice' : 'Like Cotton kurta'}
+        error={checked && title.trim().length < 2 ? 'Enter a name' : undefined}
+      />
+      <InputField
+        label="Description (optional)"
+        value={description}
+        onChangeText={setDescription}
+        maxLength={2000}
+        multiline
+        placeholder={grocery ? 'Brand, variety, how to store it' : 'Material, size guide, care'}
+      />
 
-      <Section title="Options" />
-      <Text style={styles.small}>{`Sell it in sizes or colours? Add up to ${rules.maxOptions} options. Each mix gets its own price and stock.`}</Text>
-      <OptionsEditor options={options} onChange={changeOptions} maxOptions={rules.maxOptions} maxValues={rules.maxValues} />
+      {grocery ? (
+        <>
+          <Section title="Aisle" />
+          <View style={styles.bleed}>
+            <ChoiceChips options={(categories ?? []).map((c) => ({ key: c.key, label: c.label }))} value={category} onChange={setCategory} />
+          </View>
+          <ToggleRow
+            title="Fresh or perishable"
+            subtitle={perishable ? 'Tagged Fresh. Customers can’t return it.' : 'Turn on for fruit, vegetables, dairy and anything that spoils.'}
+            value={perishable}
+            onValueChange={setPerishable}
+          />
 
-      <Section title={clean.length ? 'Prices and stock for each' : 'Price and stock'} />
-      <Text style={styles.small}>Price is what customers pay. MRP is optional; when it’s higher, it shows struck through.</Text>
-      <VariantTable rows={rows} onChange={setRows} hasOptions={clean.length > 0} />
+          <Section title="Packs" />
+          <Text style={styles.small}>{`Each pack size has its own price and stock, up to ${groceryRules.maxPacks}. MRP is optional; when it’s higher, it shows struck through.`}</Text>
+          <PacksEditor rows={packs} onChange={setPacks} maxPacks={groceryRules.maxPacks} />
+        </>
+      ) : (
+        <>
+          <Section title="Options" />
+          <Text style={styles.small}>{`Sell it in sizes or colours? Add up to ${rules.maxOptions} options. Each mix gets its own price and stock.`}</Text>
+          <OptionsEditor options={options} onChange={changeOptions} maxOptions={rules.maxOptions} maxValues={rules.maxValues} />
+
+          <Section title={clean.length ? 'Prices and stock for each' : 'Price and stock'} />
+          <Text style={styles.small}>Price is what customers pay. MRP is optional; when it’s higher, it shows struck through.</Text>
+          <VariantTable rows={rows} onChange={setRows} hasOptions={clean.length > 0} />
+        </>
+      )}
 
       <Section title="Tax" />
+      {grocery ? <Text style={styles.small}>Left at default, invoices use the aisle’s HSN code and GST rate.</Text> : null}
       <InputField label="HSN code (optional)" value={hsn} onChangeText={(t) => setHsn(t.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" placeholder="For GST invoices" />
       <Text style={styles.label}>GST rate</Text>
       <View style={styles.bleed}>
@@ -222,7 +302,7 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
       <ConfirmSheet
         visible={deleting}
         title="Delete this product?"
-        message="It goes from your shop. Orders already placed carry on."
+        message={`It goes from your ${STORE_WORDS[module].place}. Orders already placed carry on.`}
         confirmLabel="Delete product"
         loading={busy === 'delete'}
         onConfirm={() => void remove()}
@@ -232,15 +312,18 @@ function Form({ storeId, product, owner }: { storeId: string; product: VendorPro
   );
 }
 
-/** Adding or changing a product: photo, name, options and the variant table, tax, and whether it's on sale. */
-export function ProductFormScreen() {
+/**
+ * Adding or changing a product: photo, name, options and the variant table (or a grocery product's aisle, whether it's
+ * fresh, and its packs), tax, and whether it's on sale.
+ */
+export function ProductFormScreen({ module = 'shop' }: { module?: StoreModule }) {
   const token = useAuthToken();
   const { id, product: productId } = useLocalSearchParams<{ id: string; product?: string }>();
-  const desk = useDeskStore(id);
+  const desk = useDeskStore(id, module);
   const owner = !!desk.store?.owner;
   const fromList = productId ? rememberedProduct(productId) : undefined;
   const loaded = useAsyncResource(
-    () => (productId && owner ? VendorStoreService.get(token, productId) : Promise.resolve(null)),
+    () => (productId && owner ? vendorProductsApi(module).get(token, productId) : Promise.resolve(null)),
     `${productId ?? 'new'}|${owner}`,
   );
 
@@ -248,14 +331,14 @@ export function ProductFormScreen() {
     return (
       <ScreenContainer title="Product">
         <AsyncBoundary loading={desk.loading} error={desk.error} hasData={false} onRetry={desk.reload} skeletonRows={4}>
-          <EmptyState icon="lock-closed-outline" title="Not your shop" message="Only the owner and their team can change its products." />
+          <EmptyState icon="lock-closed-outline" title={`Not your ${STORE_WORDS[module].place}`} message="Only the owner and their team can change its products." />
         </AsyncBoundary>
       </ScreenContainer>
     );
   }
-  if (!productId) return <Form storeId={id} product={null} owner={owner} />;
+  if (!productId) return <Form storeId={id} product={null} owner={owner} module={module} />;
   const product = owner ? loaded.data : fromList;
-  if (product) return <Form key={product.id} storeId={id} product={product} owner={owner} />;
+  if (product) return <Form key={product.id} storeId={id} product={product} owner={owner} module={module} />;
   return (
     <ScreenContainer title="Product">
       {owner ? (

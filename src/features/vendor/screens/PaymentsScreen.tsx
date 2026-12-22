@@ -17,6 +17,7 @@ import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { KIND_LABEL } from '@/features/invoices/lib/invoices';
 import { useSalesInvoicePaths } from '@/features/invoices/lib/routes';
 import { digitsOnly, isValidAccountNumber, isValidIfsc } from '@/features/kyc/lib/validators';
+import { STORE_PATHS } from '@/features/store/lib/module';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { money } from '@/features/vendor/lib/pod';
 import { LINE_LOOK, PAYOUT_STATUS, REFUNDED_BY, signedAmount } from '@/features/vendor/lib/statement';
@@ -446,7 +447,7 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
   const openOrder = (id: string) => {
     const module = line?.module;
     setLine(null);
-    if (module === 'shop') router.push({ pathname: '/(customer)/store-desk/order/[id]', params: { id } });
+    if (module === 'shop' || module === 'grocery') router.push({ pathname: STORE_PATHS[module].deskOrder, params: { id } });
     else if (module === 'gigs') router.push({ pathname: '/(customer)/freelance/orders/[id]', params: { id } });
     else if (module === 'salon' || module === 'clinic') router.push({ pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module, id } });
     else if (module === 'halls') router.push({ pathname: '/(customer)/hall-desk/booking/[id]', params: { id } });

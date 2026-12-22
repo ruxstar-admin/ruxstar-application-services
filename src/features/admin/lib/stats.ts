@@ -3,7 +3,7 @@ import type { ModuleName, Stats, StatsModule, StatsModuleBlock } from '@/types/a
 
 type ListingKind = NonNullable<StatsModuleBlock['listings']>['kind'];
 
-const STATS_MODULES: readonly StatsModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic', 'halls', 'gym', 'delivery'];
+const STATS_MODULES: readonly StatsModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'grocery', 'gigs', 'salon', 'clinic', 'halls', 'gym', 'delivery'];
 
 export const isStatsModule = (m: ModuleName): m is StatsModule => (STATS_MODULES as readonly string[]).includes(m);
 
@@ -15,6 +15,7 @@ export const MODULE_LIST: Record<StatsModule, Href> = {
   turf: '/(admin)/grounds',
   stays: '/(admin)/properties',
   shop: '/(admin)/stores',
+  grocery: '/(admin)/grocery-stores',
   gigs: '/(admin)/freelancers',
   salon: { pathname: '/(admin)/places/[module]', params: { module: 'salon' } },
   clinic: { pathname: '/(admin)/places/[module]', params: { module: 'clinic' } },
@@ -26,6 +27,7 @@ export const MODULE_LIST: Record<StatsModule, Href> = {
 /** Modules whose orders the console lists on their own. */
 export const MODULE_ORDERS: Partial<Record<StatsModule, Href>> = {
   shop: '/(admin)/store-orders',
+  grocery: '/(admin)/grocery-orders',
   gigs: '/(admin)/gig-orders',
 };
 

@@ -11,6 +11,7 @@ export const MODULE_ICON: Record<ModuleName, Icon> = {
   stays: 'bed-outline',
   turf: 'football-outline',
   shop: 'storefront-outline',
+  grocery: 'basket-outline',
   gigs: 'briefcase-outline',
   salon: 'cut-outline',
   clinic: 'medkit-outline',

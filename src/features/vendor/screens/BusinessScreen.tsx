@@ -26,6 +26,7 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
+import { STORE_PATHS, STORE_WORDS } from '@/features/store/lib/module';
 import { shopDesk } from '@/features/vendor/lib/shop-desk';
 import { BusinessService } from '@/services/business-service';
 import { WorkService } from '@/services/team-service';
@@ -217,11 +218,13 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
   const coaching = data?.module === 'coaching';
   const turf = data?.module === 'turf';
   const stays = data?.module === 'stays';
-  const shop = data?.module === 'shop';
+  const store = data?.module === 'shop' || data?.module === 'grocery' ? data.module : null;
+  const shop = store === 'shop';
+  const grocery = store === 'grocery';
   const appt = data?.module === 'salon' || data?.module === 'clinic' ? data.module : null;
   const halls = data?.module === 'halls';
   const gym = data?.module === 'gym';
-  const runs = !!data?.pod || events || coaching || turf || stays || shop || !!appt || halls || gym;
+  const runs = !!data?.pod || events || coaching || turf || stays || !!store || !!appt || halls || gym;
   return (
     <ScreenContainer title={team ? 'Shop' : 'Business'}>
       <AsyncBoundary loading={loading || place.loading} error={error ?? place.error} hasData={!!data} onRetry={reload} skeletonRows={5}>
@@ -361,23 +364,38 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                     <Tile title="Bed map" subtitle="Every bed for the week: who’s in, who’s coming, what’s free" icon="grid-outline" onPress={() => router.push('/(customer)/stays-desk')} />
                   </>
                 ) : null}
-                {!team && shop ? (
+                {!team && store ? (
                   <>
                     <Tile
-                      title="Products & stock"
-                      subtitle={data.status === 'live' ? 'Add products with sizes and colours, prices and stock' : 'Add products now; publish the business to sell'}
+                      title={grocery ? 'Products & packs' : 'Products & stock'}
+                      subtitle={
+                        data.status === 'live'
+                          ? grocery
+                            ? 'Add products by aisle with pack sizes, prices and stock'
+                            : 'Add products with sizes and colours, prices and stock'
+                          : 'Add products now; publish the business to sell'
+                      }
                       icon="pricetags-outline"
                       disabled={!!data.suspension}
-                      onPress={() => router.push({ pathname: '/(customer)/store-desk/[id]/products', params: { id } })}
+                      onPress={() => router.push({ pathname: STORE_PATHS[store].deskProducts, params: { id } })}
                     />
                     <Tile
-                      title="Delivery & returns"
-                      subtitle="Delivery or pickup, how far, the charge, minimum order and returns"
+                      title={grocery ? 'Delivery, slots & returns' : 'Delivery & returns'}
+                      subtitle={
+                        grocery
+                          ? 'Delivery slots, as soon as possible, pickup, the charge, minimum order and returns'
+                          : 'Delivery or pickup, how far, the charge, minimum order and returns'
+                      }
                       icon="bicycle-outline"
                       disabled={!!data.suspension}
-                      onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/store', params: { id } })}
+                      onPress={() => router.push({ pathname: STORE_PATHS[store].setup, params: { id } })}
                     />
-                    <Tile title="Orders" subtitle="Accept, pack, send with a rider or hand over, and returns" icon="bag-handle-outline" onPress={() => router.push({ pathname: '/(customer)/store-desk/[id]', params: { id } })} />
+                    <Tile
+                      title="Orders"
+                      subtitle={grocery ? 'Accept, pack, mark what’s not available, send or hand over, and returns' : 'Accept, pack, send with a rider or hand over, and returns'}
+                      icon={STORE_WORDS[store].icon}
+                      onPress={() => router.push({ pathname: STORE_PATHS[store].deskStore, params: { id } })}
+                    />
                   </>
                 ) : null}
                 {!team && appt ? (
@@ -440,13 +458,15 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                               ? 'Team & wardens'
                               : shop
                                 ? 'Team & shop staff'
-                                : appt
-                                  ? 'Team & front desk'
-                                  : halls
-                                    ? 'Team & venue staff'
-                                    : gym
-                                      ? 'Team & gym staff'
-                                      : 'Team'
+                                : grocery
+                                  ? 'Team & store staff'
+                                  : appt
+                                    ? 'Team & front desk'
+                                    : halls
+                                      ? 'Team & venue staff'
+                                      : gym
+                                        ? 'Team & gym staff'
+                                        : 'Team'
                     }
                     subtitle={
                       events
@@ -459,13 +479,15 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
                               ? 'Invite wardens to run the bed map and move tenants in and out'
                               : shop
                                 ? 'Invite staff to pack orders, update stock and deliver'
-                                : appt
-                                  ? 'Invite staff to run the board, mark arrivals and block time'
-                                  : halls
-                                    ? 'Invite staff to see the calendar, block dates and answer site visits'
-                                    : gym
-                                      ? 'Invite staff to scan passes, check members in and see members'
-                                      : 'Invite people to help with orders, the shop and posts'
+                                : grocery
+                                  ? 'Invite staff to pack orders, mark what’s out, update stock and deliver'
+                                  : appt
+                                    ? 'Invite staff to run the board, mark arrivals and block time'
+                                    : halls
+                                      ? 'Invite staff to see the calendar, block dates and answer site visits'
+                                      : gym
+                                        ? 'Invite staff to scan passes, check members in and see members'
+                                        : 'Invite people to help with orders, the shop and posts'
                     }
                     icon="people-outline"
                     onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/team', params: { id } })}

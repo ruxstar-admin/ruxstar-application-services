@@ -9,19 +9,31 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Spacing } from '@/constants/theme';
+import { STORE_PATHS, STORE_WORDS } from '@/features/store/lib/module';
 import { storeTypeLabel } from '@/features/store/lib/store';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
-import { ConsoleStoreService } from '@/services/store-service';
-import type { ConsoleStore, ConsoleStoresQuery } from '@/types/store';
+import { consoleStoreApi } from '@/services/store-service';
+import type { ConsoleStore, ConsoleStoresQuery, StoreModule } from '@/types/store';
 import { useCan } from '../access';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
 
 /** Waits this long after the last keystroke before filtering. */
 const SEARCH_DELAY_MS = 350;
 
-const summary = (s: ConsoleStore) =>
-  [storeTypeLabel(s.type), [s.area, s.city].filter(Boolean).join(', '), `${s.products} product${s.products === 1 ? '' : 's'}`, `${s.orders} order${s.orders === 1 ? '' : 's'}`].join(' · ');
+const summary = (s: ConsoleStore, module: StoreModule) =>
+  [
+    storeTypeLabel(s.type, module),
+    [s.area, s.city].filter(Boolean).join(', '),
+    `${s.products} product${s.products === 1 ? '' : 's'}`,
+    `${s.orders} order${s.orders === 1 ? '' : 's'}`,
+  ].join(' · ');
+
+/** What the console calls each module's stores. */
+export const CONSOLE_STORES: Record<StoreModule, { title: string; one: string }> = {
+  shop: { title: 'Local shops', one: 'Local shop' },
+  grocery: { title: 'Grocery stores', one: 'Grocery store' },
+};
 
 export const storeBadge = (s: Pick<ConsoleStore, 'status' | 'suspended' | 'open'>) =>
   s.suspended
@@ -32,10 +44,11 @@ export const storeBadge = (s: Pick<ConsoleStore, 'status' | 'suspended' | 'open'
         : ({ label: 'Closed', tone: 'neutral' } as const)
       : ({ label: 'Draft', tone: 'neutral' } as const);
 
-function Results({ query }: { query: ConsoleStoresQuery }) {
+function Results({ query, module }: { query: ConsoleStoresQuery; module: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => ConsoleStoreService.stores(token, query, cursor));
+  const words = STORE_WORDS[module];
+  const list = usePaginated((cursor) => consoleStoreApi(module).stores(token, query, cursor));
 
   if (list.loading) {
     return (
@@ -47,7 +60,7 @@ function Results({ query }: { query: ConsoleStoresQuery }) {
     );
   }
   if (list.error && list.items.length === 0) {
-    return <EmptyState icon="cloud-offline-outline" title="Could not load shops" message={errorText(list.error)} actionLabel="Try again" onAction={list.retry} />;
+    return <EmptyState icon="cloud-offline-outline" title={`Could not load ${words.place}s`} message={errorText(list.error)} actionLabel="Try again" onAction={list.retry} />;
   }
   return (
     <FlatList
@@ -59,7 +72,13 @@ function Results({ query }: { query: ConsoleStoresQuery }) {
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.5}
-      ListEmptyComponent={<EmptyState icon="bag-handle-outline" title="No shops here" message={query.city || query.q ? 'Try another city or name.' : 'Local shops owners add show up here.'} />}
+      ListEmptyComponent={
+        <EmptyState
+          icon={words.icon}
+          title={`No ${words.place}s here`}
+          message={query.city || query.q ? 'Try another city or name.' : `${CONSOLE_STORES[module].title} owners add show up here.`}
+        />
+      }
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item: s }) => (
         <Card>
@@ -67,9 +86,9 @@ function Results({ query }: { query: ConsoleStoresQuery }) {
             name={s.name}
             avatarUrl={s.photoUrl}
             title={s.name}
-            subtitle={summary(s)}
+            subtitle={summary(s, module)}
             right={<Badge {...storeBadge(s)} />}
-            onPress={() => router.push({ pathname: '/(admin)/store/[id]', params: { id: s.id } })}
+            onPress={() => router.push({ pathname: STORE_PATHS[module].consoleStore, params: { id: s.id } })}
           />
         </Card>
       )}
@@ -77,10 +96,11 @@ function Results({ query }: { query: ConsoleStoresQuery }) {
   );
 }
 
-/** Every local shop, newest first, by city or name. */
-export function StoresScreen() {
+/** Every local shop or grocery store, newest first, by city or name. */
+export function StoresScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
   const canOrders = useCan('orders.view');
+  const words = STORE_WORDS[module];
   const [cityText, setCityText] = useState('');
   const [nameText, setNameText] = useState('');
   const [query, setQuery] = useState<ConsoleStoresQuery>({});
@@ -93,24 +113,32 @@ export function StoresScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={consoleStyles.pad}>
-        <ScreenHeader title="Local shops" onBack={() => router.back()} />
+        <ScreenHeader title={CONSOLE_STORES[module].title} onBack={() => router.back()} />
       </View>
       <View style={styles.controls}>
         <View style={styles.pair}>
           <View style={styles.flex}>
-            <InputField value={nameText} onChangeText={setNameText} placeholder="Shop name" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Search by shop name" />
+            <InputField
+              value={nameText}
+              onChangeText={setNameText}
+              placeholder={`${words.Place} name`}
+              autoCorrect={false}
+              returnKeyType="search"
+              maxLength={60}
+              accessibilityLabel={`Search by ${words.place} name`}
+            />
           </View>
           <View style={styles.flex}>
             <InputField value={cityText} onChangeText={setCityText} placeholder="City" autoCapitalize="words" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Filter by city" />
           </View>
         </View>
         <View style={styles.links}>
-          <TextLink label="Products" onPress={() => router.push('/(admin)/store-products')} />
-          {canOrders ? <TextLink label="Shop orders" onPress={() => router.push('/(admin)/store-orders')} /> : null}
+          <TextLink label="Products" onPress={() => router.push(STORE_PATHS[module].consoleProducts)} />
+          {canOrders ? <TextLink label={`${words.Place} orders`} onPress={() => router.push(STORE_PATHS[module].consoleOrders)} /> : null}
           <TextLink label="Banned categories" onPress={() => router.push('/(admin)/banned')} />
         </View>
       </View>
-      <Results key={JSON.stringify(query)} query={query} />
+      <Results key={JSON.stringify(query)} query={query} module={module} />
     </SafeAreaView>
   );
 }

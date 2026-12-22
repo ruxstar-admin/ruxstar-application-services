@@ -16,15 +16,35 @@ import { paiseOf, rupeeInput, rupeesText } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { Feedback } from '@/lib/haptics';
+import { VendorGroceryService } from '@/services/grocery-service';
 import { VendorStoreService } from '@/services/store-service';
-import type { StoreSetupOne } from '@/types/store';
+import type { GrocerySetupOne } from '@/types/grocery';
+import type { StoreModule, StoreSetup, StoreSetupOne } from '@/types/store';
+import { DeliveryTimesFields } from '../components/DeliveryTimesFields';
+import { useGroceryRules } from '../hooks/use-store-rules';
+import { deliveryTimesBody, deliveryTimesOf, deliveryTimesProblem } from '../lib/grocery-forms';
+import { STORE_WORDS } from '../lib/module';
 import { deliveryFeeText } from '../lib/store';
 
 const MAX_RADIUS_KM = 50;
 const NOTES_MAX = 1000;
 
-function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setup: StoreSetupOne; feeMax: { base: number; perKm: number }; onSaved: () => void }) {
+type Setup = StoreSetupOne | GrocerySetupOne;
+const isGrocery = (setup: Setup): setup is GrocerySetupOne => 'slots' in setup;
+
+interface FormProps {
+  businessId: string;
+  setup: Setup;
+  feeMax: { base: number; perKm: number };
+  maxSlots: number;
+  module: StoreModule;
+  onSaved: () => void;
+}
+
+function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProps) {
   const token = useAuthToken();
+  const { place } = STORE_WORDS[module];
+  const [times, setTimes] = useState(() => (isGrocery(setup) ? deliveryTimesOf(setup) : null));
   const [delivery, setDelivery] = useState(setup.delivery);
   const [pickup, setPickup] = useState(setup.pickup);
   const [anywhere, setAnywhere] = useState(setup.radiusKm === null);
@@ -49,18 +69,22 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
     if (base > feeMax.base || perKm > feeMax.perKm) {
       return (setProblem(`Ruxstar allows a delivery charge of up to ₹${rupeesText(feeMax.base)}, plus ₹${rupeesText(feeMax.perKm)} a km.`), Feedback.error());
     }
+    const timesProblem = times ? deliveryTimesProblem(times, delivery, maxSlots) : null;
+    if (timesProblem) return (setProblem(timesProblem), Feedback.error());
     setProblem(null);
     setSaving(true);
+    const body: StoreSetup = {
+      delivery,
+      pickup,
+      radiusKm: anywhere ? null : radius,
+      deliveryFee: fee,
+      minOrder: paiseOf(minOrder) ?? 0,
+      returns,
+      notes: notes.trim() || null,
+    };
     try {
-      await VendorStoreService.saveSetup(token, businessId, {
-        delivery,
-        pickup,
-        radiusKm: anywhere ? null : radius,
-        deliveryFee: fee,
-        minOrder: paiseOf(minOrder) ?? 0,
-        returns,
-        notes: notes.trim() || null,
-      });
+      if (times) await VendorGroceryService.saveSetup(token, businessId, { ...body, ...deliveryTimesBody(times) });
+      else await VendorStoreService.saveSetup(token, businessId, body);
       Feedback.success();
       onSaved();
     } catch (err) {
@@ -76,7 +100,7 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
       <Text style={styles.section}>How customers get it</Text>
       <View style={styles.card}>
         <ToggleRow title="Delivery" subtitle="In your city, by your team, a Ruxstar partner or yourself" value={delivery} onValueChange={setDelivery} />
-        <ToggleRow title="Pickup from the shop" subtitle="Customers collect it; no delivery fee" value={pickup} onValueChange={setPickup} />
+        <ToggleRow title={`Pickup from the ${place}`} subtitle="Customers collect it; no delivery fee" value={pickup} onValueChange={setPickup} />
       </View>
 
       {delivery ? (
@@ -110,7 +134,7 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
             onChangeText={(t) => setFeePerKm(rupeeInput(t))}
             keyboardType="decimal-pad"
             placeholder="0"
-            hint={`Up to ₹${rupeesText(feeMax.perKm)} a km, by road from your shop.`}
+            hint={`Up to ₹${rupeesText(feeMax.perKm)} a km, by road from your ${place}.`}
           />
           {perKm ? (
             <View style={styles.row}>
@@ -122,6 +146,7 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
             </View>
           ) : null}
           <Text style={styles.hint}>{`Customers see: ${deliveryFeeText(fee)}.`}</Text>
+          {times ? <DeliveryTimesFields draft={times} onChange={setTimes} maxSlots={maxSlots} /> : null}
         </>
       ) : null}
 
@@ -147,7 +172,7 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
       <Notice
         text={
           returns
-            ? `Customers can ask within ${setup.returnDays} day${setup.returnDays === 1 ? '' : 's'} of delivery. If you sent the wrong item or it arrived damaged, you pay the trip back; otherwise the customer does.`
+            ? `Customers can ask within ${setup.returnDays} day${setup.returnDays === 1 ? '' : 's'} of delivery${times ? ', except for fresh items, which never come back' : ''}. If you sent the wrong item or it arrived damaged, you pay the trip back; otherwise the customer does.`
             : 'Customers are told “No returns” on every product and at checkout.'
         }
       />
@@ -156,7 +181,7 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
         label="Notes for customers (optional)"
         value={notes}
         onChangeText={setNotes}
-        placeholder="Shop hours, pickup timings, alterations…"
+        placeholder={times ? 'Store hours, substitutions, packing…' : 'Shop hours, pickup timings, alterations…'}
         multiline
         maxLength={NOTES_MAX}
         showCount
@@ -169,22 +194,28 @@ function Form({ businessId, setup, feeMax, onSaved }: { businessId: string; setu
   );
 }
 
-/** A local shop's setup: delivery or pickup, how far it delivers and the charge, the minimum order, returns and notes. */
-export function StoreSetupScreen() {
+/**
+ * A local shop's or grocery store's setup: delivery or pickup, how far it delivers and the charge, the minimum order,
+ * returns and notes; a grocery store also sets ASAP, how early slots close, and its week of delivery slots.
+ */
+export function StoreSetupScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const setup = useAsyncResource(() => VendorStoreService.setup(token, id), id);
+  const setup = useAsyncResource<Setup>(() => (module === 'grocery' ? VendorGroceryService.setup(token, id) : VendorStoreService.setup(token, id)), `${module}|${id}`);
   const catalog = useBusinessCatalog();
+  const { maxSlots } = useGroceryRules(module === 'grocery');
   const retry = () => {
     if (setup.error) setup.reload();
     if (catalog.error) catalog.reload();
   };
 
   return (
-    <ScreenContainer title="Delivery & returns">
+    <ScreenContainer title={module === 'grocery' ? 'Delivery, slots & returns' : 'Delivery & returns'}>
       <AsyncBoundary loading={setup.loading || catalog.loading} error={setup.error ?? catalog.error} hasData={!!setup.data && !!catalog.data} onRetry={retry} skeletonRows={8}>
-        {setup.data && catalog.data ? <Form businessId={id} setup={setup.data} feeMax={catalog.data.limits.deliveryFee} onSaved={() => router.back()} /> : null}
+        {setup.data && catalog.data ? (
+          <Form businessId={id} setup={setup.data} feeMax={catalog.data.limits.deliveryFee} maxSlots={maxSlots} module={module} onSaved={() => router.back()} />
+        ) : null}
       </AsyncBoundary>
     </ScreenContainer>
   );

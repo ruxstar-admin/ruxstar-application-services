@@ -12,11 +12,12 @@ import { Brand, Spacing } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { StoreDeskService } from '@/services/store-service';
-import type { VendorProductsQuery } from '@/types/store';
+import { storeDeskApi } from '@/services/store-service';
+import type { StoreModule, VendorProductsQuery } from '@/types/store';
 import { StockRow } from '../components/StockRow';
 import { useDeskStore } from '../hooks/use-desk-store';
 import { rememberProducts } from '../lib/desk-products';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 
 type Filter = 'all' | 'live' | 'hidden' | 'low' | 'removed';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -34,10 +35,10 @@ const queryOf = (filter: Filter, q: string): VendorProductsQuery => ({
   ...(q ? { q } : {}),
 });
 
-function Products({ storeId, query, canEdit }: { storeId: string; query: VendorProductsQuery; canEdit: boolean }) {
+function Products({ storeId, query, canEdit, module }: { storeId: string; query: VendorProductsQuery; canEdit: boolean; module: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => StoreDeskService.products(token, storeId, query, cursor));
+  const list = usePaginated((cursor) => storeDeskApi(module).products(token, storeId, query, cursor));
   useRefetchOnFocus(list.refresh);
 
   if (list.loading) {
@@ -64,17 +65,18 @@ function Products({ storeId, query, canEdit }: { storeId: string; query: VendorP
         <EmptyState
           icon="pricetags-outline"
           title={query.q || query.status || query.lowStock ? 'Nothing here' : 'No products yet'}
-          message={query.q || query.status || query.lowStock ? 'Try another filter or word.' : 'Products the shop adds show up here with their stock.'}
+          message={query.q || query.status || query.lowStock ? 'Try another filter or word.' : `Products the ${STORE_WORDS[module].place} adds show up here with their stock.`}
         />
       }
       renderItem={({ item }) => (
         <StockRow
           product={item}
+          module={module}
           onOpen={
             canEdit
               ? () => {
                   rememberProducts([item]);
-                  router.push({ pathname: '/(customer)/store-desk/[id]/product', params: { id: storeId, product: item.id } });
+                  router.push({ pathname: STORE_PATHS[module].deskProduct, params: { id: storeId, product: item.id } });
                 }
               : undefined
           }
@@ -85,11 +87,11 @@ function Products({ storeId, query, canEdit }: { storeId: string; query: VendorP
   );
 }
 
-/** A shop's products with their stock: filter, search, update stock in place, and for the owner, add products. */
-export function DeskProductsScreen() {
+/** A shop's or grocery store's products with their stock: filter, search, update stock in place, and for the owner, add products. */
+export function DeskProductsScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { store, can } = useDeskStore(id);
+  const { store, can } = useDeskStore(id, module);
   const [filter, setFilter] = useState<Filter>('all');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -103,13 +105,13 @@ export function DeskProductsScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <ScreenHeader title="Products and stock" onBack={() => router.back()} />
-        {store?.owner ? <PrimaryButton label="Add a product" onPress={() => router.push({ pathname: '/(customer)/store-desk/[id]/product', params: { id } })} /> : null}
+        {store?.owner ? <PrimaryButton label="Add a product" onPress={() => router.push({ pathname: STORE_PATHS[module].deskProduct, params: { id } })} /> : null}
         <InputField value={text} onChangeText={setText} placeholder="Search products" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search products" />
       </View>
       <View style={styles.chips}>
         <ChoiceChips options={FILTERS} value={filter} onChange={setFilter} />
       </View>
-      <Products key={JSON.stringify(query)} storeId={id} query={query} canEdit={can('store.products')} />
+      <Products key={JSON.stringify(query)} storeId={id} query={query} canEdit={can('products')} module={module} />
     </SafeAreaView>
   );
 }

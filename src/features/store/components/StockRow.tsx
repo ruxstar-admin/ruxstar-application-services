@@ -11,8 +11,8 @@ import { errorText } from '@/features/events/lib/messages';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { Feedback } from '@/lib/haptics';
-import { StoreDeskService } from '@/services/store-service';
-import type { VendorProduct } from '@/types/store';
+import { storeDeskApi } from '@/services/store-service';
+import type { StoreModule, VendorProduct } from '@/types/store';
 import { PRODUCT_STATUS } from '../lib/store';
 import { stockChanges } from '../lib/variants';
 
@@ -23,11 +23,13 @@ interface StockRowProps {
   /** Opens the product form; left out for someone who can only count stock. */
   onOpen?: () => void;
   onSaved: (product: VendorProduct) => void;
+  module?: StoreModule;
 }
 
-/** A product at the desk: photo, price, status, how many are left, and a quick stock edit for each variant. */
-export function StockRow({ product, onOpen, onSaved }: StockRowProps) {
+/** A product at the desk: photo, price, status, how many are left, and a quick stock edit for each variant or pack. */
+export function StockRow({ product, onOpen, onSaved, module = 'shop' }: StockRowProps) {
   const token = useAuthToken();
+  const kind = module === 'grocery' ? 'pack' : 'option';
   const [editing, setEditing] = useState(false);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -51,7 +53,7 @@ export function StockRow({ product, onOpen, onSaved }: StockRowProps) {
     setSaving(true);
     setFailure(null);
     try {
-      const next = await StoreDeskService.stock(token, product.id, changes);
+      const next = await storeDeskApi(module).stock(token, product.id, changes);
       Feedback.success();
       onSaved(next);
       setEditing(false);
@@ -86,8 +88,8 @@ export function StockRow({ product, onOpen, onSaved }: StockRowProps) {
           <Text style={styles.title} numberOfLines={2}>
             {product.title}
           </Text>
-          <Text style={styles.small}>{`${product.variants.length > 1 ? 'From ' : ''}${money(product.priceFrom)} · ${total} left${product.variants.length > 1 ? ` in ${product.variants.length} options` : ''}`}</Text>
-          {low ? <Text style={styles.warn}>{product.variants.length > 1 ? `${low} option${low === 1 ? '' : 's'} at ${LOW} or fewer` : total ? 'Running low' : 'Sold out'}</Text> : null}
+          <Text style={styles.small}>{`${product.variants.length > 1 ? 'From ' : ''}${money(product.priceFrom)} · ${total} left${product.variants.length > 1 ? ` in ${product.variants.length} ${kind}s` : ''}`}</Text>
+          {low ? <Text style={styles.warn}>{product.variants.length > 1 ? `${low} ${kind}${low === 1 ? '' : 's'} at ${LOW} or fewer` : total ? 'Running low' : 'Sold out'}</Text> : null}
         </View>
         <Badge label={status.label} tone={status.tone} />
       </Pressable>

@@ -8,7 +8,8 @@ import { bulkSet, type VariantRow } from '../lib/variants';
 const rupees = (text: string) => text.replace(/[^\d.]/g, '').slice(0, 9);
 const whole = (text: string) => text.replace(/\D/g, '').slice(0, 6);
 
-function Cell({ label, value, onChange, kind, wide }: { label: string; value: string; onChange: (text: string) => void; kind: 'rupees' | 'whole' | 'text'; wide?: boolean }) {
+/** One labelled box in a variant or pack row: rupees, a whole number, or text such as the SKU. */
+export function Cell({ label, value, onChange, kind, wide }: { label: string; value: string; onChange: (text: string) => void; kind: 'rupees' | 'whole' | 'text'; wide?: boolean }) {
   return (
     <View style={[styles.cell, wide && styles.wide]}>
       <Text style={styles.cellLabel}>{label}</Text>

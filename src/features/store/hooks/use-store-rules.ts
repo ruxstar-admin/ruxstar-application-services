@@ -44,10 +44,10 @@ export function useStoreRules(): StoreRules {
   return data ?? DEFAULT_STORE_RULES;
 }
 
-/** Ruxstar's grocery limits: lines, packs and slots. */
-export function useGroceryRules(): GroceryRules {
+/** Ruxstar's grocery limits: lines, packs and slots. Off, it loads nothing and gives the defaults. */
+export function useGroceryRules(on = true): GroceryRules {
   const token = useAuthToken();
-  const { data } = useAsyncResource(() => GroceryService.rules(token), 'grocery-rules');
+  const { data } = useAsyncResource(() => (on ? GroceryService.rules(token) : Promise.resolve(DEFAULT_GROCERY_RULES)), `grocery-rules|${on}`);
   return data ?? DEFAULT_GROCERY_RULES;
 }
 

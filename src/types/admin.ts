@@ -3,6 +3,7 @@
 import type { ApptRuleSettings } from './appointments';
 import type { Business, BusinessModule, PayoutMethod } from './business';
 import type { CourseCategory, CourseStatus } from './coaching';
+import type { GroceryRuleSettings } from './grocery';
 import type { GymRuleSettings } from './gym';
 import type { HallsRuleSettings } from './halls';
 import type { StaysRuleSettings } from './stays';
@@ -59,7 +60,7 @@ export interface Overview {
 // Console stats: `GET /v1/ruxstar/stats`. Paise; days and weeks are India time, weeks from Monday.
 
 /** A business module, or `delivery` for Ruxstar partners' trips. */
-export type StatsModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery';
+export type StatsModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'grocery' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery';
 
 export interface StatsMoney {
   /** What customers paid through the gateway; coupons Ruxstar pays for are not in it. */
@@ -268,7 +269,7 @@ export interface BusinessFilter {
 
 // Modules.
 
-export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery' | 'ledger';
+export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'grocery' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery' | 'ledger';
 
 export interface ModuleSettings {
   module: ModuleName;
@@ -305,6 +306,8 @@ export interface ModuleSettings {
   hallsRules?: HallsRuleSettings | null;
   /** The gym module only; missing from an older API. */
   gymRules?: GymRuleSettings | null;
+  /** The grocery module only; missing from an older API. */
+  groceryRules?: GroceryRuleSettings | null;
   updatedAt: string;
 }
 
@@ -370,6 +373,8 @@ export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 
     hallsRules?: Partial<HallsRuleSettings>;
     /** Gyms only. Send only what changes. */
     gymRules?: Partial<GymRuleSettings>;
+    /** Groceries only. Send only what changes. */
+    groceryRules?: Partial<GroceryRuleSettings>;
   };
 
 /** Someone who can use a module while it's switched off. Ruxstar staff and admins always can, so aren't listed. */

@@ -44,6 +44,7 @@ describe('module blocks', () => {
 
   it('names orders, bookings, appointments and trips', () => {
     expect(ordersWord('shop')).toBe('Orders');
+    expect(ordersWord('grocery')).toBe('Orders');
     expect(ordersWord('turf')).toBe('Bookings');
     expect(ordersWord('halls')).toBe('Bookings');
     expect(ordersWord('clinic')).toBe('Appointments');
@@ -61,6 +62,7 @@ describe('module blocks', () => {
 
   it('has stats for business modules and delivery, not the ledger', () => {
     expect(isStatsModule('shop')).toBe(true);
+    expect(isStatsModule('grocery')).toBe(true);
     expect(isStatsModule('delivery')).toBe(true);
     expect(isStatsModule('ledger')).toBe(false);
   });

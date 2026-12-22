@@ -23,10 +23,14 @@ import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
-import { StoreDeskService } from '@/services/store-service';
-import type { DeskStoreOrder, StorePayout } from '@/types/store';
+import { GroceryDeskService } from '@/services/grocery-service';
+import { storeDeskApi } from '@/services/store-service';
+import type { DeskStoreOrder, StoreModule, StorePayout } from '@/types/store';
 import { CartLines } from '../components/CartLines';
+import { MarkUnavailableSheet } from '../components/MarkUnavailableSheet';
 import { useDeskStore } from '../hooks/use-desk-store';
+import { lineRefunds, sentence, slotText } from '../lib/grocery';
+import { STORE_WORDS } from '../lib/module';
 import { isMove, moveLabel, orderTimeline, returnReasonLabel, statusOf } from '../lib/store';
 
 const PAYOUT_LINE: Record<StorePayout, string> = {
@@ -36,19 +40,31 @@ const PAYOUT_LINE: Record<StorePayout, string> = {
   released: 'Released to your balance',
 };
 
-type Sheet = 'cancel' | 'reject' | 'approve' | 'received' | null;
+type Sheet = 'cancel' | 'reject' | 'approve' | 'received' | 'unavailable' | null;
 
-function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrder: (o: DeskStoreOrder) => void; reload: () => void }) {
+interface DeskOrderProps {
+  order: DeskStoreOrder;
+  module: StoreModule;
+  setOrder: (o: DeskStoreOrder) => void;
+  reload: () => void;
+}
+
+function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
   const token = useAuthToken();
-  const { can } = useDeskStore(order.business.id);
+  const desk = storeDeskApi(module);
+  const { place } = STORE_WORDS[module];
+  const { can } = useDeskStore(order.business.id, module);
+  const [now] = useState(Date.now);
   const [busy, setBusy] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [sheetFailure, setSheetFailure] = useState<string | null>(null);
-  const status = statusOf(order);
+  const status = statusOf(order, place);
   const pickup = order.method === 'pickup';
   const r = order.return;
-  const moves = can('store.move') ? order.next.filter(isMove) : [];
+  const moves = can('move') ? order.next.filter(isMove) : [];
+  const slot = slotText(order.slot, now);
+  const missing = lineRefunds(order);
 
   const run = async (what: string, action: () => Promise<DeskStoreOrder>, inSheet = false) => {
     setBusy(what);
@@ -88,7 +104,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
           variant={i === 0 ? 'primary' : 'outline'}
           loading={busy === m}
           disabled={!!busy}
-          onPress={() => void run(m, () => withActionKey('store-move', { id: order.id, to: m }, (idempotencyKey) => StoreDeskService.move(token, order.id, m, { idempotencyKey })))}
+          onPress={() => void run(m, () => withActionKey('store-move', { id: order.id, to: m }, (idempotencyKey) => desk.move(token, order.id, m, { idempotencyKey })))}
         />
       ))}
     </>
@@ -106,7 +122,16 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
       {order.customer.phone ? <TextLink label={`Call ${order.customer.phone}`} onPress={() => call(order.customer.phone!)} /> : null}
 
       {order.status === 'paid' && order.acceptBy ? <Notice tone="warning" text={`Accept it by ${formatDateTime(order.acceptBy)}, or the customer gets everything back.`} /> : null}
-      {order.cancellation ? <Notice text={`Cancelled by ${order.cancellation.by === 'customer' ? 'the customer' : order.cancellation.by === 'staff' || order.cancellation.by === 'system' ? 'Ruxstar' : 'the shop'}: ${order.cancellation.reason}`} /> : null}
+      {order.cancellation ? (
+        <Notice text={`Cancelled by ${order.cancellation.by === 'customer' ? 'the customer' : order.cancellation.by === 'staff' || order.cancellation.by === 'system' ? 'Ruxstar' : `the ${place}`}: ${order.cancellation.reason}`} />
+      ) : null}
+      {slot && !order.cancellation ? <Notice tone="info" text={`Deliver: ${slot}`} /> : null}
+      {missing.map((x) => (
+        <Notice
+          key={`${x.at}:${x.lineIds?.join(',')}`}
+          text={`${sentence(x.reason ?? `Not available: ${x.titles.join(', ') || 'some items'}`)} ${money(x.amount)} ${x.status === 'done' ? 'refunded' : 'being refunded'} to the customer.`}
+        />
+      ))}
 
       {r ? (
         <Card>
@@ -123,16 +148,16 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
               .join(', ')}
           </Text>
           <Text style={styles.muted}>
-            {`${money(r.amount)} back to the customer · ${r.tripPaidBy === 'shop' ? 'the shop pays the trip back' : r.tripFee ? `${money(r.tripFee)} trip fee kept from the refund` : 'no trip fee'}`}
+            {`${money(r.amount)} back to the customer · ${r.tripPaidBy === 'shop' ? `the ${place} pays the trip back` : r.tripFee ? `${money(r.tripFee)} trip fee kept from the refund` : 'no trip fee'}`}
           </Text>
           {r.decision?.note ? <Text style={styles.muted}>{`${r.decision.by === 'staff' ? 'Ruxstar' : 'Note'}: ${r.decision.note}`}</Text> : null}
-          {r.status === 'requested' && can('store.returns') ? (
+          {r.status === 'requested' && can('returns') ? (
             <View style={styles.actions}>
               <PrimaryButton label="Accept return" onPress={() => open('approve')} disabled={!!busy} />
               <PrimaryButton label="Turn it down" variant="outline" onPress={() => open('reject')} disabled={!!busy} />
             </View>
           ) : null}
-          {r.status === 'approved' && !r.receivedAt && can('store.returns') ? (
+          {r.status === 'approved' && !r.receivedAt && can('returns') ? (
             <PrimaryButton label="Items are back, refund now" onPress={() => open('received')} disabled={!!busy} />
           ) : null}
         </Card>
@@ -141,22 +166,15 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
       {!order.cancellation ? (
         <>
           <Section title="Progress" />
-          <StatusTimeline steps={orderTimeline(order)} />
+          <StatusTimeline steps={orderTimeline(order, place)} />
         </>
       ) : null}
 
-      {!pickup ? (
-        <DeliverySection
-          order={order}
-          desk={StoreDeskService}
-          canManage={can('store.move')}
-          onChanged={setOrder}
-          ready={order.status === 'packed'}
-        />
-      ) : null}
+      {!pickup ? <DeliverySection order={order} desk={desk} canManage={can('move')} onChanged={setOrder} ready={order.status === 'packed'} /> : null}
 
       <Section title="Items" />
       <CartLines lines={lines} />
+      {order.canMarkUnavailable && can('move') ? <TextLink label="Some items aren’t available" onPress={() => open('unavailable')} /> : null}
       {order.note ? <Notice text={`Customer’s note: ${order.note}`} /> : null}
 
       {order.address ? (
@@ -171,7 +189,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
       <Card>
         <PriceLine label="Items" amount={order.price.items} />
         {!pickup ? <PriceLine label={order.price.deliveryKm !== null ? `Delivery (${order.price.deliveryKm} km)` : 'Delivery'} amount={order.price.delivery} /> : null}
-        {order.price.discount ? <PriceLine label={discountLine(order.price.discount, order.coupon, 'Shop')} amount={order.price.discount} minus /> : null}
+        {order.price.discount ? <PriceLine label={discountLine(order.price.discount, order.coupon, STORE_WORDS[module].Place)} amount={order.price.discount} minus /> : null}
         {order.price.platformFee ? <PriceLine label="Platform fee (Ruxstar’s)" amount={order.price.platformFee} /> : null}
         <PriceLine label="Customer paid" amount={order.price.total} />
         <Divider />
@@ -184,28 +202,45 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
       </Text>
       <OrderInvoices refs={order.invoices} audience="vendor" />
 
-      {order.canCancel && can('store.cancel') ? <TextLink muted label="Cancel and refund the customer" onPress={() => open('cancel')} /> : null}
+      {order.canCancel && can('cancel') ? <TextLink muted label="Cancel and refund the customer" onPress={() => open('cancel')} /> : null}
       {failure ? <ErrorBanner message={failure} onRetry={reload} /> : null}
 
       <ReasonSheet
         visible={sheet === 'cancel'}
         title="Cancel this order?"
-        message={`The customer gets ${money(order.price.total)} back and reads your reason.`}
+        message={`The customer gets ${money(order.price.total - order.refunded)} back and reads your reason.`}
         prompt="Why are you cancelling?"
         placeholder="Like “Out of stock” or “We can’t deliver there today”"
         confirmLabel="Cancel order"
         loading={busy === 'cancel'}
         failure={sheetFailure}
-        onConfirm={(reason) => void run('cancel', () => withActionKey('store-desk-cancel', { id: order.id, reason }, (idempotencyKey) => StoreDeskService.cancel(token, order.id, reason, { idempotencyKey })), true)}
+        onConfirm={(reason) => void run('cancel', () => withActionKey('store-desk-cancel', { id: order.id, reason }, (idempotencyKey) => desk.cancel(token, order.id, reason, { idempotencyKey })), true)}
         onCancel={() => setSheet(null)}
       />
+      {order.canMarkUnavailable ? (
+        <MarkUnavailableSheet
+          key={missing.length}
+          order={order}
+          visible={sheet === 'unavailable'}
+          busy={busy === 'unavailable'}
+          failure={sheetFailure}
+          onCancel={() => setSheet(null)}
+          onConfirm={(lineIds, note) =>
+            void run(
+              'unavailable',
+              () => withActionKey('grocery-unavailable', { id: order.id, lineIds, note }, (idempotencyKey) => GroceryDeskService.unavailable(token, order.id, lineIds, note, { idempotencyKey })),
+              true,
+            )
+          }
+        />
+      ) : null}
       <ConfirmSheet
         visible={sheet === 'approve'}
         title="Accept this return?"
         message={pickup ? 'The customer brings the items back. Refund them once you have the items.' : 'Get the items back, then refund the customer here.'}
         confirmLabel="Accept return"
         loading={busy === 'approve'}
-        onConfirm={() => void run('approve', () => withActionKey('store-return-approve', order.id, (idempotencyKey) => StoreDeskService.decideReturn(token, order.id, 'approve', undefined, { idempotencyKey })))}
+        onConfirm={() => void run('approve', () => withActionKey('store-return-approve', order.id, (idempotencyKey) => desk.decideReturn(token, order.id, 'approve', undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
       <ReasonSheet
@@ -217,7 +252,7 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
         confirmLabel="Turn it down"
         loading={busy === 'reject'}
         failure={sheetFailure}
-        onConfirm={(note) => void run('reject', () => withActionKey('store-return-reject', { id: order.id, note }, (idempotencyKey) => StoreDeskService.decideReturn(token, order.id, 'reject', note, { idempotencyKey })), true)}
+        onConfirm={(note) => void run('reject', () => withActionKey('store-return-reject', { id: order.id, note }, (idempotencyKey) => desk.decideReturn(token, order.id, 'reject', note, { idempotencyKey })), true)}
         onCancel={() => setSheet(null)}
       />
       <ConfirmSheet
@@ -226,22 +261,25 @@ function DeskOrder({ order, setOrder, reload }: { order: DeskStoreOrder; setOrde
         message={r ? `${money(r.amount)} goes back to the customer now. This can’t be undone.` : ''}
         confirmLabel="Refund the customer"
         loading={busy === 'received'}
-        onConfirm={() => void run('received', () => withActionKey('store-received', order.id, (idempotencyKey) => StoreDeskService.received(token, order.id, undefined, { idempotencyKey })))}
+        onConfirm={() => void run('received', () => withActionKey('store-received', order.id, (idempotencyKey) => desk.received(token, order.id, undefined, { idempotencyKey })))}
         onCancel={() => setSheet(null)}
       />
     </ScreenContainer>
   );
 }
 
-/** One order at the shop desk: accept, pack, send or hand over, returns, cancelling, and the money. */
-export function DeskStoreOrderScreen() {
+/**
+ * One order at the shop or grocery desk: accept, pack, send or hand over, returns, cancelling, and the money. A grocery
+ * order shows its slot, and while it's paid or accepted the lines the store doesn't have can be refunded.
+ */
+export function DeskStoreOrderScreen({ module = 'shop' }: { module?: StoreModule }) {
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading, error, reload, setData } = useAsyncResource(() => StoreDeskService.order(token, id), id);
+  const { data, loading, error, reload, setData } = useAsyncResource(() => storeDeskApi(module).order(token, id), id);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
 
   return data ? (
-    <DeskOrder order={data} setOrder={setData} reload={reload} />
+    <DeskOrder order={data} module={module} setOrder={setData} reload={reload} />
   ) : (
     <ScreenContainer title="Order">
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={4}>

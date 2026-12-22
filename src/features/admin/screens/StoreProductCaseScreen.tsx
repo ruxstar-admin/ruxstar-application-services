@@ -10,25 +10,31 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { ratingLine } from '@/features/reviews/lib/review';
+import { useGroceryCategories } from '@/features/store/hooks/use-store-rules';
+import { categoryLabel } from '@/features/store/lib/grocery';
+import { STORE_PATHS, STORE_WORDS } from '@/features/store/lib/module';
 import { PRODUCT_STATUS } from '@/features/store/lib/store';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
-import { ConsoleStoreService } from '@/services/store-service';
+import { consoleStoreApi } from '@/services/store-service';
+import type { StoreModule } from '@/types/store';
 import { useCan } from '../access';
 import { Card, Fact, Facts, Note, ReasonSheet, Section, consoleStyles, errorText } from '../components/parts';
 import { shortDate } from '../labels';
 
-/** One local shop product for the Ruxstar team: its variants, stock and tax, and taking it down. */
-export function StoreProductCaseScreen({ id }: { id: string }) {
+/** One local shop or grocery product for the Ruxstar team: its variants or packs, stock and tax, and taking it down. */
+export function StoreProductCaseScreen({ id, module = 'shop' }: { id: string; module?: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
   const { width } = useWindowDimensions();
   const canManage = useCan('businesses.manage');
   const canAudit = useCan('audit.view');
-  const { data: product, loading, error, reload, setData } = useAsyncResource(() => ConsoleStoreService.product(token, id), id);
+  const { place } = STORE_WORDS[module];
+  const categories = useGroceryCategories(module === 'grocery');
+  const { data: product, loading, error, reload, setData } = useAsyncResource(() => consoleStoreApi(module).product(token, id), id);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -39,11 +45,11 @@ export function StoreProductCaseScreen({ id }: { id: string }) {
     setBusy(true);
     setFailure(null);
     try {
-      setData(await ConsoleStoreService.takeDown(token, id, reason, key.current));
+      setData(await consoleStoreApi(module).takeDown(token, id, reason, key.current));
       key.current = newIdempotencyKey();
       Feedback.success();
       setOpen(false);
-      setDone('Product taken down. The shop has been told why. Orders already placed carry on.');
+      setDone(`Product taken down. The ${place} has been told why. Orders already placed carry on.`);
     } catch (err) {
       Feedback.error();
       if (!keepIdempotencyKey(err)) key.current = newIdempotencyKey();
@@ -55,7 +61,7 @@ export function StoreProductCaseScreen({ id }: { id: string }) {
   };
 
   return (
-    <ScreenContainer title="Shop product">
+    <ScreenContainer title={module === 'grocery' ? 'Grocery product' : 'Shop product'}>
       <AsyncBoundary loading={loading} error={error} hasData={!!product} onRetry={reload} skeletonRows={5}>
         {product ? (
           <>
@@ -75,7 +81,8 @@ export function StoreProductCaseScreen({ id }: { id: string }) {
                 <Fact label="Price" value={`${product.variants.length > 1 ? 'From ' : ''}${money(product.priceFrom)}${product.mrpFrom ? ` · MRP ${money(product.mrpFrom)}` : ''}`} />
                 <Fact label="In stock" value={product.inStock ? `${product.variants.reduce((s, v) => s + v.stock, 0)} left` : 'Sold out'} warn={!product.inStock} />
                 <Fact label="Rating" value={ratingLine(product.rating)} />
-                <Fact label="Returns" value={product.returnRule} />
+                {product.grocery ? <Fact label="Aisle" value={categoryLabel(categories, product.grocery.category)} /> : null}
+                {product.grocery?.perishable ? <Fact label="Fresh" value="Perishable, no returns" /> : <Fact label="Returns" value={product.returnRule} />}
                 <Fact label="HSN" value={product.hsn ?? 'Not set'} />
                 <Fact label="GST" value={product.gstRateBps === null ? 'Module default' : `${product.gstRateBps / 100}%`} />
                 <Fact label="Added" value={shortDate(product.createdAt)} />
@@ -105,14 +112,14 @@ export function StoreProductCaseScreen({ id }: { id: string }) {
             {failure ? <ErrorBanner message={failure} /> : null}
             {canManage && product.status !== 'removed' ? <PrimaryButton label="Take down" variant="outline" onPress={() => setOpen(true)} disabled={busy} /> : null}
             <View style={styles.links}>
-              <TextLink label="Open the shop" onPress={() => router.push({ pathname: '/(admin)/store/[id]', params: { id: product.business.id } })} />
+              <TextLink label={`Open the ${place}`} onPress={() => router.push({ pathname: STORE_PATHS[module].consoleStore, params: { id: product.business.id } })} />
               {canAudit ? <TextLink label="History for this product" onPress={() => router.push({ pathname: '/(admin)/audit', params: { target: product.id } })} /> : null}
             </View>
 
             <ReasonSheet
               visible={open}
               title={`Take down ${product.title}?`}
-              message="It leaves the shop for good. Orders already placed carry on. The shop sees your reason. This can’t be undone."
+              message={`It leaves the ${place} for good. Orders already placed carry on. The ${place} sees your reason. This can’t be undone.`}
               prompt="Reason"
               placeholder="For example: this is a banned item."
               confirmLabel="Take down"

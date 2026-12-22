@@ -11,10 +11,11 @@ import { Brand, Spacing } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
-import { StoreDeskService } from '@/services/store-service';
-import type { DeskStoreOrdersView } from '@/types/store';
+import { storeDeskApi } from '@/services/store-service';
+import type { DeskStoreOrdersView, StoreModule } from '@/types/store';
 import { StoreOrderRow } from '../components/StoreOrderRow';
 import { useDeskStore } from '../hooks/use-desk-store';
+import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 
 const VIEWS = [
   { key: 'open', label: 'To do' },
@@ -30,10 +31,10 @@ const EMPTY: Record<DeskStoreOrdersView, { title: string; message?: string }> = 
   all: { title: 'No orders yet', message: 'Orders customers place in the app show up here.' },
 };
 
-function Orders({ storeId, view }: { storeId: string; view: DeskStoreOrdersView }) {
+function Orders({ storeId, view, module }: { storeId: string; view: DeskStoreOrdersView; module: StoreModule }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => StoreDeskService.orders(token, storeId, view, cursor));
+  const list = usePaginated((cursor) => storeDeskApi(module).orders(token, storeId, view, cursor));
   useRefetchOnFocus(list.refresh);
 
   if (list.loading) {
@@ -55,33 +56,34 @@ function Orders({ storeId, view }: { storeId: string; view: DeskStoreOrdersView 
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.5}
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
-      ListEmptyComponent={<EmptyState icon="bag-handle-outline" title={EMPTY[view].title} message={EMPTY[view].message} />}
+      ListEmptyComponent={<EmptyState icon={STORE_WORDS[module].icon} title={EMPTY[view].title} message={EMPTY[view].message} />}
       renderItem={({ item }) => (
         <StoreOrderRow
           order={item}
+          module={module}
           subtitle={item.customer.name}
           amount={item.price.total}
-          onPress={() => router.push({ pathname: '/(customer)/store-desk/order/[id]', params: { id: item.id } })}
+          onPress={() => router.push({ pathname: STORE_PATHS[module].deskOrder, params: { id: item.id } })}
         />
       )}
     />
   );
 }
 
-/** A shop's orders: to do (accept, pack, deliver), returns, done and all, with a link to products and stock. */
-export function StoreDeskScreen() {
+/** A shop's or grocery store's orders: to do (accept, pack, deliver), returns, done and all, with a link to products and stock. */
+export function StoreDeskScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { store, can } = useDeskStore(id);
+  const { store, can } = useDeskStore(id, module);
   const [view, setView] = useState<DeskStoreOrdersView>('open');
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <ScreenHeader title={store?.name ?? 'Shop orders'} onBack={() => router.back()} />
-        {can('store.stock') ? <TextLink label="Products and stock" onPress={() => router.push({ pathname: '/(customer)/store-desk/[id]/products', params: { id } })} /> : null}
+        <ScreenHeader title={store?.name ?? `${STORE_WORDS[module].Place} orders`} onBack={() => router.back()} />
+        {can('stock') ? <TextLink label="Products and stock" onPress={() => router.push({ pathname: STORE_PATHS[module].deskProducts, params: { id } })} /> : null}
         <SegmentedTabs options={VIEWS} value={view} onChange={setView} />
       </View>
-      <Orders key={view} storeId={id} view={view} />
+      <Orders key={view} storeId={id} view={view} module={module} />
     </SafeAreaView>
   );
 }
