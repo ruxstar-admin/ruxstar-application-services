@@ -68,7 +68,7 @@ function Settings({ module }: { module: ModuleName }) {
                 </Card>
               </>
             ) : null}
-            {m.eventRules || m.coachingRules || m.turfRules || m.staysRules || m.shopRules || m.gigsRules || m.salonRules || m.clinicRules ? (
+            {m.eventRules || m.coachingRules || m.turfRules || m.staysRules || m.shopRules || m.gigsRules || m.salonRules || m.clinicRules || m.hallsRules ? (
               <Card>
                 {m.eventRules ? <RulesForm m={m} kind="eventRules" onSaved={setData} /> : null}
                 {m.coachingRules ? <RulesForm m={m} kind="coachingRules" onSaved={setData} /> : null}
@@ -78,6 +78,7 @@ function Settings({ module }: { module: ModuleName }) {
                 {m.gigsRules ? <RulesForm m={m} kind="gigsRules" onSaved={setData} /> : null}
                 {m.salonRules ? <RulesForm m={m} kind="salonRules" onSaved={setData} /> : null}
                 {m.clinicRules ? <RulesForm m={m} kind="clinicRules" onSaved={setData} /> : null}
+                {m.hallsRules ? <RulesForm m={m} kind="hallsRules" onSaved={setData} /> : null}
               </Card>
             ) : null}
             {m.gigsRules ? (

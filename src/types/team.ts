@@ -44,7 +44,11 @@ export type TeamPermission =
   | 'clinic.bookings'
   | 'clinic.block'
   | 'clinic.cancel'
-  | 'clinic.arrivals';
+  | 'clinic.arrivals'
+  | 'halls.bookings'
+  | 'halls.block'
+  | 'halls.cancel'
+  | 'halls.visits';
 
 /** One permission as the API describes it. `needs` is given along with it. */
 export interface PermissionInfo {

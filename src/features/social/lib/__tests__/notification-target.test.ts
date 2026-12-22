@@ -119,6 +119,9 @@ describe('notificationHref', () => {
       'clinic',
       'clinic_order',
       'vendor_clinic',
+      'halls',
+      'hall_order',
+      'vendor_halls',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -133,6 +136,12 @@ describe('notificationHref', () => {
       pathname: '/(customer)/appointment-desk/[module]/[id]',
       params: { module: 'salon', id: 'p2' },
     });
+  });
+
+  it('opens the venue, your hall booking, or the venue’s calendar desk', () => {
+    expect(notificationHref(notificationLink('halls', 'v1'))).toEqual({ pathname: '/(customer)/halls/[id]', params: { id: 'v1' } });
+    expect(notificationHref(notificationLink('hall_order', 'o1'))).toEqual({ pathname: '/(customer)/halls/booking/[id]', params: { id: 'o1' } });
+    expect(notificationHref(notificationLink('vendor_halls', 'v2'))).toEqual({ pathname: '/(customer)/hall-desk/[id]', params: { id: 'v2' } });
   });
 
   it('opens Payments in Freelancing for a freelancer’s withdrawal, and the vendor portal’s Payments for a vendor’s', () => {

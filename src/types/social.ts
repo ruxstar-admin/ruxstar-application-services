@@ -178,4 +178,10 @@ export interface AppNotification {
   apptOrder?: { module: ApptModule; id: string };
   /** A salon or clinic you own or work at: tapping opens its board. */
   deskApptPlace?: { module: ApptModule; id: string };
+  /** A function hall venue's page. */
+  hallVenueId?: string;
+  /** Your hall booking changed: tapping opens it. */
+  hallOrderId?: string;
+  /** A venue you own or work at: tapping opens its month calendar. */
+  deskHallVenueId?: string;
 }

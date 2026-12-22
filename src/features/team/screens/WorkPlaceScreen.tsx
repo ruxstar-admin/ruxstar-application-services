@@ -111,6 +111,13 @@ const WORK_AREAS: {
     href: () => ({ pathname: '/(customer)/appointment-desk/[module]', params: { module: 'clinic' } }),
   },
   {
+    title: 'Hall desk',
+    subtitle: 'The month’s calendar, bookings, blocked dates and site visits',
+    icon: 'business-outline',
+    allowed: has('halls.bookings', 'halls.block', 'halls.cancel', 'halls.visits'),
+    href: () => '/(customer)/hall-desk',
+  },
+  {
     title: 'Post as the business',
     subtitle: 'It goes out under the owner’s name',
     icon: 'create-outline',

@@ -11,6 +11,7 @@ export const MODULE_LABEL: Record<ModuleName, string> = {
   gigs: 'Freelancers',
   salon: 'Salon and spa',
   clinic: 'Hospitals and clinics',
+  halls: 'Function halls and banquets',
   delivery: 'Delivery',
   ledger: 'Payments and ledger',
 };
@@ -25,6 +26,7 @@ export const GST_MODULE_LABEL: Record<GstModule, string> = {
   gigs: MODULE_LABEL.gigs,
   salon: MODULE_LABEL.salon,
   clinic: MODULE_LABEL.clinic,
+  halls: MODULE_LABEL.halls,
 };
 
 export const REASON_LABEL: Record<ReportReason, string> = {
@@ -208,6 +210,26 @@ export const ACTION_LABEL: Record<string, string> = {
   'appt_time.unblock': 'Unblocked time',
   'appt_booking.cancel': 'Cancelled an appointment',
   'appt_booking.arrival': 'Marked a customer arrived or no-show',
+  'hall_venue.create': 'Added a function hall venue',
+  'hall_venue.update': "Changed a venue's details",
+  'hall_venue.publish': 'Published a venue',
+  'hall_venue.delete': 'Deleted a draft venue',
+  'hall_venue.take_down': 'Took a venue down',
+  'hall.create': 'Added a hall',
+  'hall.update': 'Changed a hall',
+  'hall.delete': 'Removed a hall',
+  'hall_package.create': 'Added a hall package',
+  'hall_package.update': 'Changed a hall package',
+  'hall_package.delete': 'Removed a hall package',
+  'hall_add_on.create': 'Added a hall add-on',
+  'hall_add_on.update': 'Changed a hall add-on',
+  'hall_add_on.delete': 'Removed a hall add-on',
+  'hall_date.block': 'Blocked a hall date',
+  'hall_date.unblock': 'Unblocked a hall date',
+  'hall_booking.cancel': 'Cancelled a hall booking',
+  'hall_booking.cancel_unpaid': 'Cancelled a hall booking with an unpaid balance',
+  'hall_visit.accept': 'Accepted a site visit',
+  'hall_visit.decline': 'Declined a site visit',
   'gst.module_update': "Changed a module's GST rules",
   'gst.seller_update': "Changed Ruxstar's GST details",
 };

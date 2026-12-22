@@ -45,6 +45,7 @@ describe('module blocks', () => {
   it('names orders, bookings, appointments and trips', () => {
     expect(ordersWord('shop')).toBe('Orders');
     expect(ordersWord('turf')).toBe('Bookings');
+    expect(ordersWord('halls')).toBe('Bookings');
     expect(ordersWord('clinic')).toBe('Appointments');
     expect(ordersWord('delivery')).toBe('Trips');
   });
@@ -53,6 +54,7 @@ describe('module blocks', () => {
     expect(listingsLabel('product')).toBe('Products on sale');
     expect(listingsLabel('property')).toBe('Live PGs & hostels');
     expect(listingsLabel('place')).toBe('Live places');
+    expect(listingsLabel('venue')).toBe('Live venues');
   });
 
   it('has stats for business modules and delivery, not the ledger', () => {

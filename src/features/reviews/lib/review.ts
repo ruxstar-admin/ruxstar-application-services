@@ -37,6 +37,7 @@ const OWNER: Record<ReviewModule, string> = {
   gigs: 'freelancer',
   salon: 'salon',
   clinic: 'clinic',
+  halls: 'venue',
 };
 export const replyFrom = (module: ReviewModule = 'pod') => `From the ${OWNER[module]}`;
 
@@ -50,6 +51,7 @@ const ORDER_WORD: Record<ReviewModule, string> = {
   gigs: 'Order',
   salon: 'Appointment',
   clinic: 'Appointment',
+  halls: 'Booking',
 };
 export const orderWord = (module: ReviewModule = 'pod') => ORDER_WORD[module];
 /** "Booking #12", "Enrolment #12", "Order #12". */
@@ -63,14 +65,15 @@ const LISTING: Record<ReviewListing['type'], { one: string; many: string }> = {
   product: { one: 'Product', many: 'products' },
   gig: { one: 'Gig', many: 'gigs' },
   place: { one: 'Place', many: 'places' },
+  venue: { one: 'Venue', many: 'venues' },
 };
 export const listingWord = (type: ReviewListing['type']) => LISTING[type].one;
 /** Under a listing's rating, which covers the whole business: "Across Asha Events’s events". */
 export const acrossLine = (business: string, type: ReviewListing['type']) => `Across ${business}’s ${LISTING[type].many}`;
 
 /**
- * Where a business's review leads: the print order, the event's bookings, the course's students, the ground booking, the stay or the appointment.
- * People on the team (`team`) open print orders from Work and ground bookings, stays and appointments from the desk; event and course lists are the owner's.
+ * Where a business's review leads: the print order, the event's bookings, the course's students, the ground or hall booking, the stay or the appointment.
+ * People on the team (`team`) open print orders from Work and ground and hall bookings, stays and appointments from the desk; event and course lists are the owner's.
  */
 export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orderId'>, team: boolean): { label: string; href: Href } | null {
   switch (review.module ?? 'pod') {
@@ -92,6 +95,8 @@ export function reviewLink(review: Pick<ShopReview, 'module' | 'listing' | 'orde
     case 'salon':
     case 'clinic':
       return { label: 'Open appointment', href: { pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module: review.module, id: review.orderId } } };
+    case 'halls':
+      return { label: 'Open booking', href: { pathname: '/(customer)/hall-desk/booking/[id]', params: { id: review.orderId } } };
     default:
       return null;
   }

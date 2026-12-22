@@ -6,7 +6,7 @@ import type { Icon, Tint } from '../components/tiles';
 export type DashboardArea = 'waiting' | 'help' | 'people' | 'money' | 'businesses';
 
 /** Modules under Businesses, in the order the owner reads them. Delivery has its own tile. */
-export const BUSINESS_MODULES: readonly StatsModule[] = ['events', 'pod', 'coaching', 'turf', 'stays', 'shop', 'salon', 'clinic'];
+export const BUSINESS_MODULES: readonly StatsModule[] = ['events', 'pod', 'coaching', 'turf', 'stays', 'shop', 'salon', 'clinic', 'halls'];
 
 export const AREA: Record<DashboardArea, { label: string; icon: Icon; tint: Tint }> = {
   waiting: { label: 'Waiting for Ruxstar', icon: 'alert-circle-outline', tint: 'amber' },

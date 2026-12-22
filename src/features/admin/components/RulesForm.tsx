@@ -15,13 +15,14 @@ import { AdminService } from '@/services/admin-service';
 import type { CoachingRuleSettings, EventRuleSettings, ModuleSettings } from '@/types/admin';
 import type { ApptModule, ApptRuleSettings } from '@/types/appointments';
 import type { GigsRuleSettings } from '@/types/gigs';
+import type { HallsRuleSettings } from '@/types/halls';
 import type { StaysRuleSettings } from '@/types/stays';
 import type { ShopRuleSettings } from '@/types/store';
 import type { SlotMinutes, TurfRuleSettings } from '@/types/turf';
 import { useCan } from '../access';
 import { Fact, Facts, consoleStyles, errorText } from './parts';
 
-type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules' | 'salonRules' | 'clinicRules';
+type RulesKey = 'eventRules' | 'coachingRules' | 'turfRules' | 'staysRules' | 'shopRules' | 'gigsRules' | 'salonRules' | 'clinicRules' | 'hallsRules';
 type Rules = Record<string, number>;
 
 const SLOT_LENGTHS: SlotMinutes[] = [30, 60, 90];
@@ -317,6 +318,51 @@ const SETS: Record<RulesKey, { title: string; intro: string; save: string; field
   },
   salonRules: apptRules('salon'),
   clinicRules: apptRules('clinic'),
+  hallsRules: {
+    title: 'Function hall rules',
+    intro: 'Every venue’s halls, packages and bookings follow these. Bookings already made keep their payment terms and refund rule.',
+    save: 'Save function hall rules',
+    fields: [
+      { key: 'advancePercent', min: 1, max: 100, label: 'New venues: advance paid when booking (%)', show: (n) => `${n}%`, hint: '100 takes the whole amount up front.' },
+      { key: 'minAdvancePercent', min: 1, max: 100, label: 'Owners’ advance: at least (%)', show: (n) => `${n}%`, hint: 'The smallest advance an owner can ask for.' },
+      { key: 'maxAdvancePercent', min: 1, max: 100, label: 'Owners’ advance: at most (%)', show: (n) => `${n}%`, hint: 'The largest advance an owner can ask for.' },
+      {
+        key: 'balanceDueDays',
+        min: 0,
+        max: 180,
+        label: 'New venues: balance due this many days before',
+        show: count('day', 'days'),
+        hint: 'Events sooner than this are paid in full when booked.',
+      },
+      { key: 'minBalanceDueDays', min: 0, max: 180, label: 'Owners’ balance due days: at least', show: count('day', 'days'), hint: 'The fewest days an owner can pick.' },
+      { key: 'maxBalanceDueDays', min: 0, max: 180, label: 'Owners’ balance due days: at most', show: count('day', 'days'), hint: 'The most days an owner can pick.' },
+      {
+        key: 'refundFullDays',
+        min: 0,
+        max: 365,
+        label: 'New venues: full refund up to this many days before',
+        show: count('day', 'days'),
+        hint: 'What a new venue starts with. Owners can change it between the limits below.',
+      },
+      {
+        key: 'refundHalfDays',
+        min: 0,
+        max: 365,
+        label: 'New venues: part refund up to this many days before',
+        show: count('day', 'days'),
+        hint: 'Between this and the full-refund days, customers get the share below back. No more than the full-refund days.',
+      },
+      { key: 'halfPercent', min: 0, max: 100, label: 'Part refund (%)', show: (n) => `${n}%`, hint: '0 turns the middle step off.' },
+      { key: 'minFullDays', min: 0, max: 365, label: 'Owners’ full-refund days: at least', show: count('day', 'days'), hint: 'The fewest days an owner can pick.' },
+      { key: 'maxFullDays', min: 0, max: 365, label: 'Owners’ full-refund days: at most', show: count('day', 'days'), hint: 'The most days an owner can pick.' },
+      { key: 'holdMinutes', min: 5, max: 60, label: 'Minutes a date is held while paying', show: count('minute', 'minutes'), hint: 'Unpaid bookings free the date after this.' },
+      { key: 'bookAheadDays', min: 1, max: 730, label: 'Days ahead an event can be booked', show: count('day', 'days'), hint: 'From today.' },
+      { key: 'maxVenues', min: 1, max: 100, label: 'Venues per business', show: plain, hint: 'Checked when an owner adds a venue.' },
+      { key: 'maxHalls', min: 1, max: 100, label: 'Halls per venue', show: plain, hint: 'Checked when an owner adds a hall.' },
+      { key: 'maxPackages', min: 1, max: 100, label: 'Packages per venue', show: plain, hint: 'Checked when an owner adds a package.' },
+      { key: 'maxAddOns', min: 1, max: 100, label: 'Add-ons per venue', show: plain, hint: 'Checked when an owner adds an add-on.' },
+    ],
+  },
 };
 
 const wholeOf = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : NaN);
@@ -364,7 +410,9 @@ export function RulesForm({ m, kind, onSaved }: { m: ModuleSettings; kind: Rules
                   ? { gigsRules: { ...changes, ...(typesChanged ? { fileTypes: typeOptions.filter((t) => types.includes(t)) } : {}) } as Partial<GigsRuleSettings> }
                   : kind === 'salonRules' || kind === 'clinicRules'
                     ? { [kind]: changes as Partial<ApptRuleSettings> }
-                    : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
+                    : kind === 'hallsRules'
+                      ? { hallsRules: changes as Partial<HallsRuleSettings> }
+                      : { turfRules: { ...changes, ...(lengthsChanged ? { slotLengths: [...lengths].sort((a, b) => a - b) as SlotMinutes[] } : {}) } as Partial<TurfRuleSettings> };
       const done = await AdminService.updateModule(token, m.module, patch, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();

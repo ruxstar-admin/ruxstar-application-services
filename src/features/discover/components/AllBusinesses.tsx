@@ -10,6 +10,7 @@ import { PlaceCardView } from '@/features/appointments/components/PlaceCardView'
 import { CourseCardView } from '@/features/coaching/components/CourseCardView';
 import { EventCardView } from '@/features/events/components/EventCardView';
 import { GigCardView } from '@/features/gigs/components/GigCardView';
+import { VenueCardView } from '@/features/halls/components/VenueCardView';
 import { ShopCardView } from '@/features/pod/components/ShopCardView';
 import { PropertyCardView } from '@/features/stays/components/PropertyCardView';
 import { StoreCardView } from '@/features/store/components/StoreCardView';
@@ -21,6 +22,7 @@ import { appointmentsOf } from '@/services/appointment-service';
 import { CoachingService } from '@/services/coaching-service';
 import { EventsService } from '@/services/events-service';
 import { GigsService } from '@/services/gigs-service';
+import { HallsService } from '@/services/hall-service';
 import { ShopService } from '@/services/shop-service';
 import { StaysService } from '@/services/stays-service';
 import { StoreService } from '@/services/store-service';
@@ -71,6 +73,10 @@ function load(module: BusinessModule, token: string, q: string, router: Router):
         items.map((p) => (
           <PlaceCardView key={p.id} place={p} onPress={() => router.push({ pathname: '/(customer)/appointments/[module]/[id]', params: { module, id: p.id } })} />
         )),
+      );
+    case 'halls':
+      return first(HallsService.list(token, query)).then((items) =>
+        items.map((v) => <VenueCardView key={v.id} venue={v} onPress={() => router.push({ pathname: '/(customer)/halls/[id]', params: { id: v.id } })} />),
       );
     default:
       return null;

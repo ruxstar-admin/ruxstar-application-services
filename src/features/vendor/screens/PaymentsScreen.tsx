@@ -449,6 +449,7 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
     if (module === 'shop') router.push({ pathname: '/(customer)/store-desk/order/[id]', params: { id } });
     else if (module === 'gigs') router.push({ pathname: '/(customer)/freelance/orders/[id]', params: { id } });
     else if (module === 'salon' || module === 'clinic') router.push({ pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module, id } });
+    else if (module === 'halls') router.push({ pathname: '/(customer)/hall-desk/booking/[id]', params: { id } });
     else router.push({ pathname: '/(vendor)/sale/[id]', params: { id } });
   };
   const openInvoice = (id: string) => {

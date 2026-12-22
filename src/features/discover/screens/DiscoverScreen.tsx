@@ -9,6 +9,7 @@ import { CourseResults } from '@/features/coaching/components/CourseResults';
 import { EventResults } from '@/features/events/components/EventResults';
 import { GigResults } from '@/features/gigs/components/GigResults';
 import { useGigsRules } from '@/features/gigs/hooks/use-gigs';
+import { VenueResults } from '@/features/halls/components/VenueResults';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -31,7 +32,7 @@ import type { ShopFilters } from '@/types/shop';
 /** Waits this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 350;
 /** Categories customers can already browse here; the rest show "coming soon". */
-const OPEN_MODULES: BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic'];
+const OPEN_MODULES: BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic', 'halls'];
 const SEARCH_HINT: Partial<Record<Category, { placeholder: string; label: string }>> = {
   shop: { placeholder: 'Shop name', label: 'Search local shops' },
   gigs: { placeholder: 'Gig or freelancer', label: 'Search freelancers' },
@@ -41,6 +42,7 @@ const SEARCH_HINT: Partial<Record<Category, { placeholder: string; label: string
   stays: { placeholder: 'PG, hostel or owner name', label: 'Search PGs and hostels' },
   salon: { placeholder: 'Salon, spa or area', label: 'Search salons and spas' },
   clinic: { placeholder: 'Clinic, hospital or area', label: 'Search clinics' },
+  halls: { placeholder: 'Venue or area', label: 'Search function halls' },
 };
 
 type Filter = 'all' | PodProduct;
@@ -151,6 +153,7 @@ export function DiscoverScreen() {
   const staysOpen = categories.some((c) => c.module === 'stays' && c.live);
   const salonOpen = categories.some((c) => c.module === 'salon' && c.live);
   const clinicOpen = categories.some((c) => c.module === 'clinic' && c.live);
+  const hallsOpen = categories.some((c) => c.module === 'halls' && c.live);
   const hint = SEARCH_HINT[category] ?? { placeholder: 'Search all businesses', label: 'Search businesses' };
   const productOptions: { key: Filter; label: string }[] = [
     { key: 'all', label: 'All print' },
@@ -186,6 +189,7 @@ export function DiscoverScreen() {
             onPress={() => router.push({ pathname: '/(customer)/appointments/[module]', params: { module: 'clinic' } })}
           />
         ) : null}
+        {hallsOpen ? <HeaderButton icon="business-outline" label="Halls" spoken="Your hall bookings" onPress={() => router.push('/(customer)/halls')} /> : null}
         <HeaderButton icon="receipt-outline" label="Orders" spoken="Your orders" onPress={() => router.push('/(customer)/orders')} />
         <HeaderButton icon="wallet-outline" label="Payments" spoken="Your payments" onPress={() => router.push('/(customer)/payments')} />
       </View>
@@ -230,6 +234,8 @@ export function DiscoverScreen() {
         <StoreResults q={q} />
       ) : category === 'salon' || category === 'clinic' ? (
         <PlaceResults key={category} module={category} q={q} />
+      ) : category === 'halls' ? (
+        <VenueResults q={q} />
       ) : category === 'gigs' ? (
         gigs.data ? (
           <GigResults q={q} categories={gigs.data.categories} />

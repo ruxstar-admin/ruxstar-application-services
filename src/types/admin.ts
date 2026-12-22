@@ -3,6 +3,7 @@
 import type { ApptRuleSettings } from './appointments';
 import type { Business, BusinessModule, PayoutMethod } from './business';
 import type { CourseCategory, CourseStatus } from './coaching';
+import type { HallsRuleSettings } from './halls';
 import type { StaysRuleSettings } from './stays';
 import type { GigsRuleSettings } from './gigs';
 import type { ShopRuleSettings } from './store';
@@ -57,7 +58,7 @@ export interface Overview {
 // Console stats: `GET /v1/ruxstar/stats`. Paise; days and weeks are India time, weeks from Monday.
 
 /** A business module, or `delivery` for Ruxstar partners' trips. */
-export type StatsModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'delivery';
+export type StatsModule = 'pod' | 'events' | 'coaching' | 'turf' | 'stays' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'delivery';
 
 export interface StatsMoney {
   /** What customers paid through the gateway; coupons Ruxstar pays for are not in it. */
@@ -81,7 +82,7 @@ export interface StatsModuleBlock {
   module: StatsModule;
   /** `takenDown` is businesses on hold. */
   businesses: { total: number; live: number; drafts: number; takenDown: number } | null;
-  listings: { kind: 'event' | 'course' | 'ground' | 'property' | 'product' | 'gig' | 'place'; live: number; takenDown: number } | null;
+  listings: { kind: 'event' | 'course' | 'ground' | 'property' | 'product' | 'gig' | 'place' | 'venue'; live: number; takenDown: number } | null;
   /** Paid or free; delivery counts trips. */
   orders: { today: number; thisWeek: number; open: number } | null;
   money: StatsMoney | null;
@@ -266,7 +267,7 @@ export interface BusinessFilter {
 
 // Modules.
 
-export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'delivery' | 'ledger';
+export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'delivery' | 'ledger';
 
 export interface ModuleSettings {
   module: ModuleName;
@@ -299,6 +300,8 @@ export interface ModuleSettings {
   salonRules?: ApptRuleSettings | null;
   /** The clinic module only; missing from an older API. */
   clinicRules?: ApptRuleSettings | null;
+  /** The function halls module only; missing from an older API. */
+  hallsRules?: HallsRuleSettings | null;
   updatedAt: string;
 }
 
@@ -360,6 +363,8 @@ export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 
     salonRules?: Partial<ApptRuleSettings>;
     /** Clinics only. Send only what changes. */
     clinicRules?: Partial<ApptRuleSettings>;
+    /** Function halls only. Send only what changes. */
+    hallsRules?: Partial<HallsRuleSettings>;
   };
 
 /** Console events list: `q` matches the title or the organiser's name. */

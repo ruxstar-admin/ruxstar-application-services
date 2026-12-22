@@ -14,6 +14,7 @@ export const MODULE_ICON: Record<ModuleName, Icon> = {
   gigs: 'briefcase-outline',
   salon: 'cut-outline',
   clinic: 'medkit-outline',
+  halls: 'business-outline',
   delivery: 'bicycle-outline',
   ledger: 'wallet-outline',
 };

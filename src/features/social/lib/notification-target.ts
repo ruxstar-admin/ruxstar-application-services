@@ -42,6 +42,9 @@ type Target = Pick<
   | 'apptPlace'
   | 'apptOrder'
   | 'deskApptPlace'
+  | 'hallVenueId'
+  | 'hallOrderId'
+  | 'deskHallVenueId'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
@@ -85,6 +88,9 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.apptPlace) return { pathname: '/(customer)/appointments/[module]/[id]', params: n.apptPlace };
   if (n.apptOrder) return { pathname: '/(customer)/appointments/[module]/booking/[id]', params: n.apptOrder };
   if (n.deskApptPlace) return { pathname: '/(customer)/appointment-desk/[module]/[id]', params: n.deskApptPlace };
+  if (n.hallVenueId) return { pathname: '/(customer)/halls/[id]', params: { id: n.hallVenueId } };
+  if (n.hallOrderId) return { pathname: '/(customer)/halls/booking/[id]', params: { id: n.hallOrderId } };
+  if (n.deskHallVenueId) return { pathname: '/(customer)/hall-desk/[id]', params: { id: n.deskHallVenueId } };
   return undefined;
 }
 
@@ -132,6 +138,9 @@ const LINKS = {
   clinic: (id) => ({ apptPlace: { module: 'clinic', id } }),
   clinic_order: (id) => ({ apptOrder: { module: 'clinic', id } }),
   vendor_clinic: (id) => ({ deskApptPlace: { module: 'clinic', id } }),
+  halls: (id) => ({ hallVenueId: id }),
+  hall_order: (id) => ({ hallOrderId: id }),
+  vendor_halls: (id) => ({ deskHallVenueId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */
