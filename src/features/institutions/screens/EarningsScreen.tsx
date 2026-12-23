@@ -47,7 +47,7 @@ export function EarningsScreen() {
   useRefetchOnFocus(refresh);
 
   const canSetBank = data ? repAccess(data.institution).act : false;
-  const openBank = () => router.push({ pathname: '/(customer)/institution-desk/[id]/bank', params: { id } });
+  const openBank = () => router.push({ pathname: '/(customer)/community/college/[id]/bank', params: { id } });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -109,7 +109,7 @@ export function EarningsScreen() {
                   title={monthLabel(m.month)}
                   subtitle={`${amountText(m.totals.net)} · ${m.totals.count} ${m.totals.count === 1 ? 'entry' : 'entries'}${m.totals.tickets ? ` · ${money(m.totals.tickets)} from tickets` : ''}${m.totals.clawbacks ? ` · ${money(m.totals.clawbacks)} taken back` : ''}`}
                   right={<Badge label={m.status === 'closed' ? 'Closed' : 'Open'} tone={m.status === 'closed' ? 'success' : 'neutral'} />}
-                  onPress={() => router.push({ pathname: '/(customer)/institution-desk/[id]/statements/[month]', params: { id, month: m.month } })}
+                  onPress={() => router.push({ pathname: '/(customer)/community/college/[id]/statements/[month]', params: { id, month: m.month } })}
                 />
               ))
             ) : (

@@ -20,13 +20,14 @@ const NAME_MAX = 60;
 const ABOUT_MAX = 500;
 
 /**
- * Start a community (you become its admin), or with `id`, change its name and about as its admin. With `institution`, a
- * verified representative starts a club of that institution.
+ * Start a community (you become its admin), or with `id`, change its name and about as its admin. With `college` (its
+ * college community) or `institution`, a verified representative starts a club there.
  */
 export function CommunityFormScreen() {
   const router = useRouter();
   const token = useAuthToken();
-  const { id, institution } = useLocalSearchParams<{ id?: string; institution?: string }>();
+  const { id, institution, college } = useLocalSearchParams<{ id?: string; institution?: string; college?: string }>();
+  const club = !!(college || institution);
   const editing = !!id;
   const existing = useAsyncResource(() => (id ? CommunityService.get(token, id) : Promise.resolve(null)), id);
 
@@ -54,9 +55,11 @@ export function CommunityFormScreen() {
         router.back();
       } else {
         const body = { name: nameShown.trim(), about: aboutShown.trim() };
-        const made = institution
-          ? await withActionKey('institution-club', { institution, body }, (idempotencyKey) => InstitutionService.startClub(token, institution, body, { idempotencyKey }))
-          : await withActionKey('community-create', body, (idempotencyKey) => CommunityService.create(token, body, { idempotencyKey }));
+        const made = college
+          ? await withActionKey('community-club', { college, body }, (idempotencyKey) => CommunityService.startClub(token, college, body, { idempotencyKey }))
+          : institution
+            ? await withActionKey('institution-club', { institution, body }, (idempotencyKey) => InstitutionService.startClub(token, institution, body, { idempotencyKey }))
+            : await withActionKey('community-create', body, (idempotencyKey) => CommunityService.create(token, body, { idempotencyKey }));
         Feedback.success();
         router.replace({ pathname: '/(customer)/community/[id]', params: { id: made.id } });
       }
@@ -71,13 +74,13 @@ export function CommunityFormScreen() {
 
   return (
     <ScreenContainer
-      title={editing ? 'Edit community' : institution ? 'Start a club' : 'Start a community'}
-      footer={<PrimaryButton label={editing ? 'Save' : institution ? 'Start club' : 'Start community'} onPress={submit} disabled={!ready} loading={saving} />}
+      title={editing ? 'Edit community' : club ? 'Start a club' : 'Start a community'}
+      footer={<PrimaryButton label={editing ? 'Save' : club ? 'Start club' : 'Start community'} onPress={submit} disabled={!ready} loading={saving} />}
     >
       <AsyncBoundary loading={editing && existing.loading && !existing.data} error={existing.error} hasData={!editing || !!existing.data} onRetry={existing.reload}>
         {!editing ? (
           <Text style={styles.lead}>
-            {institution
+            {club
               ? 'Anyone can read it; only the institution’s linked students and representatives can join. You are its admin: you choose who else can post.'
               : 'Anyone can find it, read it and join. You are its admin: you choose who else can post.'}
           </Text>

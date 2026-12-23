@@ -162,7 +162,7 @@ describe('notificationHref', () => {
   it('opens the institution’s page, or its join requests for its representatives', () => {
     expect(notificationHref(notificationLink('institution', 'i1'))).toEqual({ pathname: '/(customer)/institution/[id]', params: { id: 'i1' } });
     expect(notificationHref(notificationLink('institution_requests', 'i2'))).toEqual({
-      pathname: '/(customer)/institution-desk/[id]/requests',
+      pathname: '/(customer)/community/college/[id]/requests',
       params: { id: 'i2' },
     });
   });

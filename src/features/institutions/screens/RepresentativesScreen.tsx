@@ -53,7 +53,7 @@ export function RepresentativesScreen() {
             <PrimaryButton
               label="Add a representative"
               variant="outline"
-              onPress={() => router.push({ pathname: '/(customer)/institution-desk/[id]/add-representative', params: { id } })}
+              onPress={() => router.push({ pathname: '/(customer)/community/college/[id]/add-representative', params: { id } })}
             />
           ) : null}
         </ScrollView>

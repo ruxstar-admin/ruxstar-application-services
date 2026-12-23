@@ -108,7 +108,7 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.groceryOrderId) return { pathname: '/(customer)/grocery/order/[id]', params: { id: n.groceryOrderId } };
   if (n.deskGroceryOrderId) return { pathname: '/(customer)/grocery-desk/order/[id]', params: { id: n.deskGroceryOrderId } };
   if (n.institutionId) return { pathname: '/(customer)/institution/[id]', params: { id: n.institutionId } };
-  if (n.institutionRequestsId) return { pathname: '/(customer)/institution-desk/[id]/requests', params: { id: n.institutionRequestsId } };
+  if (n.institutionRequestsId) return { pathname: '/(customer)/community/college/[id]/requests', params: { id: n.institutionRequestsId } };
   return undefined;
 }
 

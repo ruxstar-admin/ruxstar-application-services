@@ -9,6 +9,7 @@ import type {
   InstitutionStatus,
   InstitutionType,
   JoinBody,
+  MyInstitutions,
   MyRep,
   RepProof,
   RepStatus,
@@ -63,6 +64,40 @@ export const sentence = (text: string, reason?: string | null) => {
 /** "Its representatives turned down your request on 22 Dec 2026: Roll number not found. You can ask again." */
 export const turnedDownText = (reason: string | null, at: string) =>
   `${sentence(`Its representatives turned down your request on ${dayText(at)}`, reason)} You can ask again.`;
+
+export interface WaitingRow {
+  key: string;
+  institution: InstitutionCard;
+  note: string;
+  badge: { label: string; tone: Tone };
+}
+
+/**
+ * What waits on Ruxstar or on a college, for the top of your communities: institutions you asked for until they're verified
+ * (then they're college communities you run), Ruxstar checking you as a representative, your requests to join as a student,
+ * and recent turn-downs. Your own college is a community you're in, so it isn't here.
+ */
+export function waitingRows(mine: MyInstitutions): WaitingRow[] {
+  const representing = mine.representing.flatMap(({ institution, status }): WaitingRow[] => {
+    const key = `rep:${institution.id}`;
+    if (!institution.communityId) {
+      const badge = institution.status === 'rejected' ? { label: 'Turned down', tone: 'error' as const } : INSTITUTION_STATUS[institution.status];
+      return [{ key, institution, note: `You asked Ruxstar to add it · ${cardLine(institution)}`, badge }];
+    }
+    if (status === 'pending' || status === 'rejected') return [{ key, institution, note: 'Ruxstar is checking you as its representative', badge: REP_STATUS[status] }];
+    return [];
+  });
+  return [
+    ...representing,
+    ...mine.requests.map((r) => ({ key: `ask:${r.id}`, institution: r.institution, note: `You asked to join on ${dayText(r.requestedAt)}`, badge: { label: 'Asked', tone: 'warning' as const } })),
+    ...mine.turnedDown.map((r) => ({
+      key: `no:${r.id}`,
+      institution: r.institution,
+      note: r.reason ? `${r.reason} · ${dayText(r.decidedAt)}` : `Your request was turned down on ${dayText(r.decidedAt)}`,
+      badge: { label: 'Turned down', tone: 'error' as const },
+    })),
+  ];
+}
 
 /** What you're told about being its representative; null once Ruxstar verified you. Without your record, no reason. */
 export function repNotice(status: RepStatus, reason?: string | null): { tone: 'warning' | 'error' | 'info'; text: string } | null {

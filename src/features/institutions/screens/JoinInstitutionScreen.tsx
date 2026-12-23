@@ -13,14 +13,18 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
+import { CommunityService } from '@/services/community-service';
 import { InstitutionService } from '@/services/institution-service';
 import { checkJoin, type JoinDraft } from '../lib/institution';
 
-/** Asks to be linked to an institution as its student, with what helps its representatives find you. */
+/**
+ * Asks to be linked to an institution as its student, with what helps its representatives find you. From its college
+ * community (`community`), it joins the community, which asks the same.
+ */
 export function JoinInstitutionScreen() {
   const router = useRouter();
   const token = useAuthToken();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, community } = useLocalSearchParams<{ id: string; community?: string }>();
   const page = useAsyncResource(async () => {
     const [institution, mine] = await Promise.all([InstitutionService.get(token, id), InstitutionService.mine(token)]);
     return { institution, mine };
@@ -41,7 +45,11 @@ export function JoinInstitutionScreen() {
     setSaving(true);
     setFailure(null);
     try {
-      await withActionKey('institution-join', { id, body }, (idempotencyKey) => InstitutionService.join(token, id, body, { idempotencyKey }));
+      if (community) {
+        await withActionKey('community-join', { id: community, body }, (idempotencyKey) => CommunityService.join(token, community, { idempotencyKey }, body));
+      } else {
+        await withActionKey('institution-join', { id, body }, (idempotencyKey) => InstitutionService.join(token, id, body, { idempotencyKey }));
+      }
       Feedback.success();
       router.back();
     } catch (err) {
@@ -58,7 +66,7 @@ export function JoinInstitutionScreen() {
         {page.data ? (
           <>
             <Text style={styles.lead}>
-              {`${page.data.institution.name}’s representatives check that you study there. Once they approve you, you can join its clubs.`}
+              {`${page.data.institution.name}’s representatives check that you study there. Once they approve you, you’re in its community and can join its clubs.`}
             </Text>
             {elsewhere ? <Notice tone="warning" text={`You are linked to ${elsewhere}. If they approve you here, that link ends: you can be linked to one at a time.`} /> : null}
             <InputField label="Course" value={draft.course} onChangeText={set('course')} maxLength={80} placeholder="Like B.Tech CSE or Class 12" error={shown ? errors.course : undefined} />

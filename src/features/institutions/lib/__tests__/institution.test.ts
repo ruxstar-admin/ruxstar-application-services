@@ -21,6 +21,7 @@ import {
   studentLine,
   tidyWebsite,
   turnedDownText,
+  waitingRows,
   type PageDraft,
   type ProofDraft,
 } from '../institution';
@@ -98,6 +99,40 @@ describe('what a representative can do', () => {
     expect(repNotice('rejected', 'ID card is blurry')?.text).toBe('Ruxstar couldn’t check that you speak for it: ID card is blurry. Send your proof again.');
     expect(repNotice('revoked', null)?.text).toBe('Ruxstar removed you as its representative.');
     expect(repNotice('revoked', 'Left the college.')?.text).toBe('Ruxstar removed you as its representative: Left the college.');
+  });
+});
+
+describe('what waits in your communities', () => {
+  const card = (id: string, status: 'pending' | 'verified' | 'rejected' | 'suspended', communityId: string | null = null) => ({
+    id,
+    name: `Inst ${id}`,
+    type: 'college' as const,
+    city: 'Warangal',
+    logo: null,
+    status,
+    communityId,
+  });
+
+  it('lists institutions you asked for until verified, checks on you, requests and turn-downs; not ones you run', () => {
+    const rows = waitingRows({
+      student: null,
+      representing: [
+        { institution: card('a', 'pending'), status: 'pending' },
+        { institution: card('b', 'rejected'), status: 'pending' },
+        { institution: card('c', 'verified', 'cc'), status: 'verified' },
+        { institution: card('d', 'verified', 'cd'), status: 'pending' },
+      ],
+      requests: [{ id: 'r1', institution: card('e', 'verified', 'ce'), requestedAt: '2026-12-22T06:30:00.000Z' }],
+      turnedDown: [{ id: 't1', institution: card('f', 'verified', 'cf'), reason: null, decidedAt: '2026-12-22T06:30:00.000Z' }],
+    });
+    expect(rows.map((r) => [r.institution.id, r.badge.label])).toEqual([
+      ['a', 'Waiting for Ruxstar'],
+      ['b', 'Turned down'],
+      ['d', 'Waiting for Ruxstar'],
+      ['e', 'Asked'],
+      ['f', 'Turned down'],
+    ]);
+    expect(rows[3]!.note).toBe('You asked to join on 22 Dec 2026');
   });
 });
 

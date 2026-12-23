@@ -12,7 +12,7 @@ import { ListRow } from '@/components/ui/ListRow';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
-import { ROLE_LABEL, roleChanges } from '@/features/communities/lib/roles';
+import { canRemove, ROLE_LABEL, roleChanges } from '@/features/communities/lib/roles';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
@@ -32,6 +32,7 @@ export function CommunityMembersScreen() {
   const members = usePaginated((cursor) => CommunityService.members(token, id, cursor));
   const { setItems } = members;
   const admin = community.data?.myRole === 'admin';
+  const kind = community.data?.kind ?? 'general';
 
   const [picked, setPicked] = useState<CommunityMember | null>(null);
   const [removing, setRemoving] = useState<CommunityMember | null>(null);
@@ -123,7 +124,7 @@ export function CommunityMembersScreen() {
         {picked ? (
           <>
             <ListRow icon="person-circle-outline" title="View profile" onPress={() => (setPicked(null), openProfile(picked.username))} />
-            {roleChanges(picked.role).map((change) => (
+            {roleChanges(picked.role, kind).map((change) => (
               <ListRow
                 key={change.role}
                 icon={change.role === 'admin' ? 'shield-checkmark-outline' : change.role === 'poster' ? 'create-outline' : 'remove-circle-outline'}
@@ -131,15 +132,19 @@ export function CommunityMembersScreen() {
                 onPress={() => changeRole(picked, change.role)}
               />
             ))}
-            <ListRow
-              icon="person-remove-outline"
-              title="Remove from community"
-              destructive
-              onPress={() => {
-                setPicked(null);
-                setRemoving(picked);
-              }}
-            />
+            {canRemove(picked.role, kind) ? (
+              <ListRow
+                icon="person-remove-outline"
+                title={kind === 'college' ? 'Remove as a student' : 'Remove from community'}
+                destructive
+                onPress={() => {
+                  setPicked(null);
+                  setRemoving(picked);
+                }}
+              />
+            ) : (
+              <ListRow icon="information-circle-outline" title="A representative" subtitle="Representatives are managed from the college’s Manage tab." />
+            )}
           </>
         ) : null}
       </BottomSheet>
@@ -147,7 +152,11 @@ export function CommunityMembersScreen() {
       <ConfirmSheet
         visible={removing !== null}
         title="Remove them?"
-        message={`${removing?.name || removing?.username || 'They'} will no longer be a member. They can join again.`}
+        message={
+          kind === 'college'
+            ? `This ends ${removing?.name || removing?.username ? `${removing.name || removing.username}’s` : 'their'} link as its student; they leave its clubs too.`
+            : `${removing?.name || removing?.username || 'They'} will no longer be a member. They can join again.`
+        }
         confirmLabel="Remove"
         loading={busy}
         onCancel={() => setRemoving(null)}

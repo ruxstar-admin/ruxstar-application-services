@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -61,12 +61,19 @@ function StudentPlace({ institution, busy, onLeave, onTakeBack }: { institution:
   );
 }
 
-/** An institution's page: about it, its clubs, and joining or leaving as a student. */
+/**
+ * An institution's page while Ruxstar checks it or after a turn-down: about it, your proof and its page for whoever asked.
+ * Once verified it lives as its college community, which this opens instead.
+ */
 export function InstitutionScreen() {
   const router = useRouter();
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: institution, loading, error, reload } = useAsyncResource(() => InstitutionService.get(token, id), id);
+  const communityId = institution?.communityId ?? null;
+  useEffect(() => {
+    if (communityId) router.replace({ pathname: '/(customer)/community/[id]', params: { id: communityId } });
+  }, [communityId, router]);
   const clubs = usePaginated((cursor) => InstitutionService.clubs(token, id, cursor));
   useRefetchOnFocus(() => {
     reload();
@@ -102,8 +109,8 @@ export function InstitutionScreen() {
       <View style={styles.header}>
         <ScreenHeader title={institution?.name ?? 'Institution'} onBack={() => router.back()} />
       </View>
-      <AsyncBoundary loading={loading && !institution} error={error} hasData={!!institution} onRetry={reload} skeletonRows={5}>
-        {institution ? (
+      <AsyncBoundary loading={(loading && !institution) || !!communityId} error={error} hasData={!!institution && !communityId} onRetry={reload} skeletonRows={5}>
+        {institution && !communityId ? (
           <ScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}

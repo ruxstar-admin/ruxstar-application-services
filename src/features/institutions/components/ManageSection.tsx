@@ -9,15 +9,15 @@ import type { Institution } from '@/types/institution';
 import { repAccess, repNotice } from '../lib/institution';
 
 type DeskPath =
-  | '/(customer)/institution-desk/[id]/edit'
-  | '/(customer)/institution-desk/[id]/proof'
-  | '/(customer)/institution-desk/[id]/requests'
-  | '/(customer)/institution-desk/[id]/students'
-  | '/(customer)/institution-desk/[id]/representatives'
-  | '/(customer)/institution-desk/[id]/earnings';
+  | '/(customer)/community/college/[id]/edit'
+  | '/(customer)/community/college/[id]/proof'
+  | '/(customer)/community/college/[id]/requests'
+  | '/(customer)/community/college/[id]/students'
+  | '/(customer)/community/college/[id]/representatives'
+  | '/(customer)/community/college/[id]/earnings';
 
-/** What the institution's representatives run from its page. */
-export function ManageSection({ institution }: { institution: Institution }) {
+/** What the institution's representatives run from its page, or from its college community's Manage tab. */
+export function ManageSection({ institution }: { institution: Pick<Institution, 'id' | 'status' | 'me'> }) {
   const router = useRouter();
   const token = useAuthToken();
   const access = repAccess(institution);
@@ -35,17 +35,17 @@ export function ManageSection({ institution }: { institution: Institution }) {
     <View>
       <Section title="Manage" />
       {notice ? <Notice tone={notice.tone} text={notice.text} /> : null}
-      {access.proof ? <ListRow icon="id-card-outline" title="Your proof" subtitle="Your role there and how Ruxstar can check it" onPress={() => go('/(customer)/institution-desk/[id]/proof')} /> : null}
-      {access.edit ? <ListRow icon="create-outline" title="Edit page" subtitle="Name, address, about, logo and cover" onPress={() => go('/(customer)/institution-desk/[id]/edit')} /> : null}
+      {access.proof ? <ListRow icon="id-card-outline" title="Your proof" subtitle="Your role there and how Ruxstar can check it" onPress={() => go('/(customer)/community/college/[id]/proof')} /> : null}
+      {access.edit ? <ListRow icon="create-outline" title="Edit page" subtitle="Name, address, about, logo and cover" onPress={() => go('/(customer)/community/college/[id]/edit')} /> : null}
       {access.read ? (
         <>
-          <ListRow icon="person-add-outline" title="Join requests" subtitle="Students waiting for an answer" onPress={() => go('/(customer)/institution-desk/[id]/requests')} />
-          <ListRow icon="people-outline" title="Students" subtitle="Its linked students" onPress={() => go('/(customer)/institution-desk/[id]/students')} />
+          <ListRow icon="person-add-outline" title="Join requests" subtitle="Students waiting for an answer" onPress={() => go('/(customer)/community/college/[id]/requests')} />
+          <ListRow icon="people-outline" title="Students" subtitle="Its linked students" onPress={() => go('/(customer)/community/college/[id]/students')} />
           <ListRow
             icon="shield-checkmark-outline"
             title="Representatives"
             subtitle="Who runs this page, and adding someone"
-            onPress={() => go('/(customer)/institution-desk/[id]/representatives')}
+            onPress={() => go('/(customer)/community/college/[id]/representatives')}
           />
           {access.act ? (
             <ListRow
@@ -55,7 +55,7 @@ export function ManageSection({ institution }: { institution: Institution }) {
               onPress={() => router.push({ pathname: '/(customer)/community/new', params: { institution: institution.id } })}
             />
           ) : null}
-          <ListRow icon="wallet-outline" title="Earnings" subtitle="Its share, bank account and monthly statements" onPress={() => go('/(customer)/institution-desk/[id]/earnings')} />
+          <ListRow icon="wallet-outline" title="Earnings" subtitle="Its share, bank account and monthly statements" onPress={() => go('/(customer)/community/college/[id]/earnings')} />
         </>
       ) : null}
     </View>
