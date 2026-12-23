@@ -6,6 +6,7 @@ import {
   checkPage,
   checkProof,
   createBody,
+  entryText,
   monthLabel,
   moduleLabel,
   pageDraftOf,
@@ -42,6 +43,14 @@ describe('institution text', () => {
     expect(monthLabel('2026-12')).toBe('December 2026');
     expect(moduleLabel('gym')).toBe('Gyms and fitness');
     expect(moduleLabel('something_new')).toBe('something_new');
+  });
+
+  it('describes shares, refunds and event tickets on a statement', () => {
+    const base = { id: 'x', module: 'events', amount: 1250, commission: 12500, percent: 10, purchasedAt: '2026-12-22T06:30:00.000Z', at: '2026-12-22T06:30:00.000Z', event: null };
+    expect(entryText({ ...base, kind: 'share' })).toEqual({ title: 'Events', detail: 'Bought 22 Dec 2026 · 10% of ₹125 commission' });
+    expect(entryText({ ...base, kind: 'clawback', amount: -1250, commission: -12500 }).title).toBe('Refund · Events');
+    const tickets = { ...base, kind: 'tickets' as const, percent: 0, event: { id: 'e1', title: 'Freshers Night', orderNo: 42, community: { id: 'c1', name: 'GDC Warangal' } } };
+    expect(entryText(tickets)).toEqual({ title: 'Tickets · Freshers Night', detail: 'GDC Warangal · Booking #42 · 22 Dec 2026' });
   });
 
   it('signs shares and clawbacks in rupees from paise', () => {

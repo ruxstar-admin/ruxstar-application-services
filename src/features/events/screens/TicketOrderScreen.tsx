@@ -26,7 +26,7 @@ import type { TicketOrder } from '@/types/events';
 import { TicketPass } from '../components/TicketPass';
 import { useFullBrightness } from '../hooks/use-full-brightness';
 import { openTicketCheckout, ticketReturn } from '../lib/checkout';
-import { ORDER_STATUS, dayText, linesText, timeText, whenLine } from '../lib/events';
+import { ORDER_STATUS, dayText, hostName, linesText, timeText, whenLine } from '../lib/events';
 import { errorText } from '../lib/messages';
 
 function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; reload: () => void; openPay: boolean; fresh: boolean }) {
@@ -146,7 +146,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
         <Text style={styles.value}>{order.team ? `${order.team} · ${order.tickets.length} players` : linesText(order.lines)}</Text>
         <Text style={styles.value}>{order.price.total ? `${money(order.price.total)}${order.status === 'awaiting_payment' ? ' to pay' : ''}${order.price.platformFee ? `, including a ${money(order.price.platformFee)} fee` : ''}` : 'Free'}</Text>
         {order.price.discount ? <Text style={styles.label}>{discountLine(order.price.discount, order.coupon, 'Organiser')}</Text> : null}
-        <Text style={styles.label}>{`By ${order.business.name}`}</Text>
+        <Text style={styles.label}>{`By ${hostName(order)}`}</Text>
       </View>
       <OrderInvoices refs={order.invoices} />
 

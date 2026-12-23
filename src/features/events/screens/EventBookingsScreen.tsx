@@ -13,9 +13,10 @@ import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
-import { VendorEventsService } from '@/services/events-service';
+import { organiserEvents } from '@/services/events-service';
 import type { Booking } from '@/types/events';
 import { ORDER_STATUS, dayText, timeText } from '../lib/events';
+import { BUSINESS, organiserCopy, type Organiser } from '../lib/organiser';
 
 type View_ = 'confirmed' | 'cancelled';
 const VIEWS = [
@@ -75,9 +76,9 @@ function BookingCard({ booking }: { booking: Booking }) {
   );
 }
 
-function List({ eventId, view }: { eventId: string; view: View_ }) {
+function List({ organiser, eventId, view }: { organiser: Organiser; eventId: string; view: View_ }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => VendorEventsService.bookings(token, eventId, view, cursor));
+  const list = usePaginated((cursor) => organiserEvents(organiser).bookings(token, eventId, view, cursor));
   if (list.loading) {
     return (
       <View style={styles.skeletons}>
@@ -105,18 +106,21 @@ function List({ eventId, view }: { eventId: string; view: View_ }) {
   );
 }
 
-/** Who booked an event, newest first: tap one for each person's ticket, answers and check-in. */
-export function EventBookingsScreen() {
+/**
+ * Who booked an event, newest first: tap one for each person's ticket, answers and check-in. A business's event is `id`;
+ * a community's comes as `eventId` with its `organiser`.
+ */
+export function EventBookingsScreen({ organiser = BUSINESS, eventId }: { organiser?: Organiser; eventId?: string } = {}) {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
   const [view, setView] = useState<View_>('confirmed');
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <ScreenHeader title="Bookings" onBack={() => router.back()} />
+        <ScreenHeader title={organiserCopy(organiser).bookings} onBack={() => router.back()} />
         <SegmentedTabs options={VIEWS} value={view} onChange={setView} />
       </View>
-      <List key={view} eventId={id} view={view} />
+      <List key={view} organiser={organiser} eventId={eventId ?? params.id} view={view} />
     </SafeAreaView>
   );
 }

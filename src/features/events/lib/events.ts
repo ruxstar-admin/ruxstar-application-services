@@ -3,8 +3,10 @@ import { money } from '@/features/vendor/lib/pod';
 import { cleanPhone, type PersonFields } from '@/lib/booking/people';
 import { fromIst, istParts } from '@/lib/dates';
 import type {
+  EventBusiness,
   EventCard,
   EventDetail,
+  EventHost,
   EventInput,
   EventKind,
   EventQuestion,
@@ -19,6 +21,9 @@ import type {
 
 type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'error';
 type Icon = keyof typeof Ionicons.glyphMap;
+
+/** Who runs it, for “By …”: the community on a community's event, else the business. */
+export const hostName = (e: { business: EventBusiness | null; host?: EventHost | null }) => e.host?.community?.name ?? e.business?.name ?? 'Ruxstar';
 
 export const KIND_LABEL: Record<EventKind, string> = { show: 'Concerts & shows', sports: 'Sports', meetup: 'Workshops & meetups' };
 export const KIND_ICON: Record<EventKind, Icon> = { show: 'musical-notes-outline', sports: 'football-outline', meetup: 'people-outline' };

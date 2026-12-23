@@ -1,9 +1,30 @@
-import type { Author } from './social';
+import type { InstitutionMe, InstitutionStatus, InstitutionType, JoinBody } from './institution';
+import type { Author, PostPhoto } from './social';
 
 /** Admins run a community; posters may post in it; members read it. */
 export type CommunityRole = 'admin' | 'poster' | 'member';
 
-/** A public community: anyone reads and joins, admins and granted posters post. */
+/**
+ * `general`: anyone starts and joins one. `college`: a verified institution's own community; its admins are the
+ * institution's verified representatives and its members its linked students. `club`: one inside a college's, only for
+ * its students and representatives.
+ */
+export type CommunityKind = 'general' | 'college' | 'club';
+
+/** The institution behind a college community. `suspended` is on hold: no one joins and no clubs start. */
+export interface CollegeInfo {
+  institutionId: string;
+  type: InstitutionType;
+  city: string;
+  status: InstitutionStatus;
+  logo: PostPhoto | null;
+  cover: PostPhoto | null;
+  studentCount: number;
+  clubCount: number;
+  me: InstitutionMe;
+}
+
+/** A public community: anyone reads it, admins and granted posters post. */
 export interface Community {
   id: string;
   name: string;
@@ -12,9 +33,22 @@ export interface Community {
   memberCount: number;
   /** Null when you are not in it. */
   myRole: CommunityRole | null;
-  /** A club of this institution: only its linked students and verified representatives can join. */
+  kind: CommunityKind;
+  /** The institution of a college community or a club. */
   institutionId: string | null;
+  /** A club's college community. */
+  parent: { id: string; name: string; slug: string } | null;
+  /** Only on a college community. */
+  college: CollegeInfo | null;
   createdAt: string;
+}
+
+/** Joining a college community asks to be linked as its student, with these optional details. */
+export type CommunityJoinBody = JoinBody;
+
+export interface CommunityJoinResult extends Community {
+  /** True while a college's representatives haven't answered your request to be its student. */
+  requested: boolean;
 }
 
 export interface CommunityMember extends Author {

@@ -20,10 +20,11 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
-import { VendorEventsService } from '@/services/events-service';
+import { organiserEvents } from '@/services/events-service';
 import type { VendorEvent } from '@/types/events';
 import { EventSales } from '../components/EventSales';
 import { EVENT_STATUS, KIND_LABEL, whenLine } from '../lib/events';
+import { BUSINESS, organiserCopy, organiserPaths, type Organiser } from '../lib/organiser';
 import { errorText } from '../lib/messages';
 
 /** Posters are 16:9 on the event card; the API keeps them within 1440 px. */
@@ -53,9 +54,24 @@ function Row({ icon, title, subtitle, onPress }: { icon: keyof typeof Ionicons.g
   );
 }
 
-function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; setEvent: (e: VendorEvent) => void; reload: () => void; fresh: boolean }) {
+function Dashboard({
+  event,
+  organiser,
+  setEvent,
+  reload,
+  fresh,
+}: {
+  event: VendorEvent;
+  organiser: Organiser;
+  setEvent: (e: VendorEvent) => void;
+  reload: () => void;
+  fresh: boolean;
+}) {
   const router = useRouter();
   const token = useAuthToken();
+  const api = organiserEvents(organiser);
+  const paths = organiserPaths(organiser, event.id);
+  const copy = organiserCopy(organiser);
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -86,18 +102,18 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 1 });
     const asset = picked.canceled ? null : picked.assets[0];
     if (!asset) return;
-    void run('photo', async () => VendorEventsService.setPhoto(token, event.id, await toUploadJpeg(asset, POSTER_SIDE, POSTER_ASPECT)));
+    void run('photo', async () => api.setPhoto(token, event.id, await toUploadJpeg(asset, POSTER_SIDE, POSTER_ASPECT)));
   };
 
   const cancel = async () => {
-    const done = await run('cancel', () => withActionKey('event-cancel', { id: event.id, reason: reason.trim() }, (idempotencyKey) => VendorEventsService.cancel(token, event.id, reason.trim(), { idempotencyKey })));
+    const done = await run('cancel', () => withActionKey('event-cancel', { id: event.id, reason: reason.trim() }, (idempotencyKey) => api.cancel(token, event.id, reason.trim(), { idempotencyKey })));
     if (done) setCancelling(false);
   };
 
   const remove = async () => {
     setBusy('delete');
     try {
-      await VendorEventsService.remove(token, event.id);
+      await api.remove(token, event.id);
       Feedback.success();
       setDeleting(false);
       router.back();
@@ -115,7 +131,7 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
       label="Publish and start selling"
       loading={busy === 'publish'}
       disabled={event.missing.length > 0}
-      onPress={() => run('publish', () => withActionKey('event-publish', event.id, (idempotencyKey) => VendorEventsService.publish(token, event.id, { idempotencyKey })))}
+      onPress={() => run('publish', () => withActionKey('event-publish', event.id, (idempotencyKey) => api.publish(token, event.id, { idempotencyKey })))}
     />
   ) : event.status === 'live' && !event.online ? (
     <PrimaryButton label="Scan tickets" onPress={() => router.push({ pathname: '/(customer)/gate/[id]', params: { id: event.id } })} />
@@ -152,6 +168,9 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
           <Text style={styles.title}>{event.title}</Text>
           <Text style={styles.small}>{`${KIND_LABEL[event.kind]} · ${whenLine(event.startsAt, event.endsAt)}`}</Text>
           <Text style={styles.small}>{event.online ? 'Online' : [event.venue?.name, event.venue?.city].filter(Boolean).join(', ')}</Text>
+          {organiser.kind === 'community' ? (
+            <Text style={styles.small}>{event.visibility === 'members' ? 'Only its members see it and book' : 'Everyone can see it and book'}</Text>
+          ) : null}
         </View>
         <Badge label={status.label} tone={status.tone} />
       </View>
@@ -160,7 +179,7 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
         <View style={styles.note}>
           <Ionicons name="close-circle-outline" size={20} color={Brand.error} />
           <Text style={styles.noteText}>
-            {`${event.cancellation.by === 'staff' ? 'Ruxstar took this event down' : 'You cancelled this event'}: ${event.cancellation.reason} Everyone who booked is refunded in full.`}
+            {`${event.cancellation.by === 'staff' ? 'Ruxstar took this event down' : copy.cancelled}: ${event.cancellation.reason} Everyone who booked is refunded in full.`}
           </Text>
         </View>
       ) : null}
@@ -177,29 +196,28 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
         </View>
       ) : null}
 
-      <EventSales event={event} shareLabel="Your share" />
+      <EventSales event={event} shareLabel={copy.share} />
 
       <View style={styles.rows}>
         {draft ? null : (
-          <Row
-            icon="people-outline"
-            title="Bookings"
-            subtitle="Who booked, their answers, and who came in"
-            onPress={() => router.push({ pathname: '/(vendor)/events/[id]/bookings', params: { id: event.id } })}
-          />
+          <Row icon="people-outline" title={copy.bookings} subtitle="Who booked, their answers, and who came in" onPress={() => router.push(paths.bookings)} />
         )}
-        {open ? (
-          <Row icon="create-outline" title="Edit details" subtitle="Name, time, venue, ticket types and questions" onPress={() => router.push({ pathname: '/(vendor)/events/[id]/edit', params: { id: event.id } })} />
-        ) : null}
-        {event.status === 'live' && !event.online ? (
+        {open ? <Row icon="create-outline" title="Edit details" subtitle="Name, time, venue, ticket types and questions" onPress={() => router.push(paths.edit)} /> : null}
+        {event.status === 'live' && !event.online && event.business ? (
           <Row
             icon="shield-checkmark-outline"
             title="Gate keepers"
             subtitle="Invite people who only scan tickets"
-            onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/team', params: { id: event.business.id } })}
+            onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]/team', params: { id: event.business!.id } })}
           />
         ) : null}
+        {organiser.kind === 'community' && !draft ? (
+          <Row icon="eye-outline" title="See it as people do" subtitle="The event page, where they book" onPress={() => router.push({ pathname: '/(customer)/events/[id]', params: { id: event.id } })} />
+        ) : null}
       </View>
+      {organiser.kind === 'community' && event.status === 'live' && !event.online ? (
+        <Text style={styles.small}>Its admins and the people who can post scan tickets at the gate.</Text>
+      ) : null}
 
       {failure ? <ErrorBanner message={failure} /> : null}
 
@@ -230,14 +248,18 @@ function Dashboard({ event, setEvent, reload, fresh }: { event: VendorEvent; set
   );
 }
 
-/** An organiser's event: poster, publishing, sales by ticket type, check-ins, and cancelling. */
-export function ManageEventScreen() {
+/**
+ * An organiser's event: poster, publishing, sales by ticket type, check-ins, and cancelling. A business's by default, with
+ * the event as `id`; a community's when `organiser` says so, with `eventId`.
+ */
+export function ManageEventScreen({ organiser = BUSINESS, eventId }: { organiser?: Organiser; eventId?: string } = {}) {
   const token = useAuthToken();
-  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
-  const { data, loading, error, reload, setData } = useAsyncResource(() => VendorEventsService.get(token, id), id);
+  const params = useLocalSearchParams<{ id: string; fresh?: string }>();
+  const id = eventId ?? params.id;
+  const { data, loading, error, reload, setData } = useAsyncResource(() => organiserEvents(organiser).get(token, id), id);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
   return data ? (
-    <Dashboard event={data} setEvent={setData} reload={reload} fresh={fresh === '1'} />
+    <Dashboard event={data} organiser={organiser} setEvent={setData} reload={reload} fresh={params.fresh === '1'} />
   ) : (
     <ScreenContainer title="Event">
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={5}>

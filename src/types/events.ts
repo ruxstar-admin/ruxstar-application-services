@@ -19,11 +19,36 @@ export interface EventVenue {
   point: { lat: number; lng: number } | null;
 }
 
+/** `members`: only the community's members see it and book. A business's events are always public. */
+export type EventVisibility = 'public' | 'members';
+
+export interface EventBusiness {
+  id: string;
+  name: string;
+}
+
+/** Who runs an event, for “by …”: an events business, or a community's admins and posters. */
+export interface EventHost {
+  kind: 'business' | 'community';
+  business: EventBusiness | null;
+  community: {
+    id: string;
+    name: string;
+    slug: string;
+    kind: 'general' | 'college' | 'club';
+    /** The institution of a college community or club, which gets the ticket money. */
+    institutionId: string | null;
+  } | null;
+}
+
 export interface EventCard {
   id: string;
   title: string;
   kind: EventKind;
-  business: { id: string; name: string };
+  /** Null on a community's event: see `host`. */
+  business: EventBusiness | null;
+  host: EventHost;
+  visibility: EventVisibility;
   photo: EventPhoto | null;
   startsAt: string;
   endsAt: string;
@@ -151,7 +176,9 @@ export interface TicketOrder {
     photo: EventPhoto | null;
     cancelled: boolean;
   };
-  business: { id: string; name: string };
+  /** Null on a community's event: see `host`. */
+  business: EventBusiness | null;
+  host: EventHost;
   lines: { tierId: string; name: string; quantity: number; unitPrice: number }[];
   team: string | null;
   price: { items: number; platformFee: number; total: number; discount?: number };
@@ -235,6 +262,22 @@ export interface VendorEvent extends EventCard {
   updatedAt: string;
 }
 
+/**
+ * A community's event: free in any community; paid ticket types only in a college community or its clubs while the
+ * institution is verified, not on hold and has a bank account. Public unless `visibility` says members.
+ */
+export interface CommunityEventInput extends EventInput {
+  visibility?: EventVisibility;
+}
+
+/** A community's event in its list. Drafts are listed for its admins and posters only. */
+export interface CommunityEventCard extends EventCard {
+  status: VendorEventStatus;
+}
+
+/** The QR code the camera read, or the ticket's six letters typed in. */
+export type CheckInBody = { qr: string } | { code: string };
+
 export interface Booking {
   id: string;
   orderNo: number;
@@ -266,7 +309,8 @@ export interface DeskCounts {
 export interface DeskEvent {
   id: string;
   title: string;
-  business: { id: string; name: string };
+  business: EventBusiness | null;
+  host: EventHost;
   startsAt: string;
   endsAt: string;
   venueName: string | null;

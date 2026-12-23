@@ -7,20 +7,20 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { Divider, PriceLine } from '@/features/coaching/components/Parts';
-import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { InstitutionService } from '@/services/institution-service';
 import type { Statement, StatementEntry } from '@/types/institution';
-import { amountText, dayText, monthLabel, moduleLabel, signedMoney } from '../lib/institution';
+import { amountText, dayText, entryText, monthLabel, signedMoney } from '../lib/institution';
 
 function Entry({ entry }: { entry: StatementEntry }) {
   const clawback = entry.kind === 'clawback';
+  const text = entryText(entry);
   return (
     <View style={styles.entry}>
       <View style={styles.entryText}>
-        <Text style={styles.strong}>{clawback ? `Refund · ${moduleLabel(entry.module)}` : moduleLabel(entry.module)}</Text>
-        <Text style={styles.small}>{`Bought ${dayText(entry.purchasedAt)} · ${entry.percent}% of ${money(Math.abs(entry.commission))} commission`}</Text>
+        <Text style={styles.strong}>{text.title}</Text>
+        <Text style={styles.small}>{text.detail}</Text>
       </View>
       <Text style={[styles.amount, clawback && styles.minus]}>{signedMoney(entry.amount)}</Text>
     </View>
@@ -39,9 +39,11 @@ function Summary({ statement }: { statement: Statement }) {
         {closed && statement.closedAt
           ? `Closed on ${dayText(statement.closedAt)}. Its total moved to the amount ready to be paid.`
           : 'Still open: shares keep coming in until the month ends.'}
+        {statement.totals.tickets ? ' Ticket money is ready to be paid as each event ends.' : ''}
       </Text>
-      <PriceLine label={`Shares (${statement.totals.count})`} amount={statement.totals.shares} />
+      <PriceLine label={statement.totals.tickets ? 'Shares' : `Shares (${statement.totals.count})`} amount={statement.totals.shares} />
       {statement.totals.clawbacks ? <PriceLine label="Taken back after refunds" amount={statement.totals.clawbacks} minus /> : null}
+      {statement.totals.tickets ? <PriceLine label="Event tickets" amount={statement.totals.tickets} /> : null}
       <Divider />
       <View style={styles.total}>
         <Text style={styles.strong}>Total</Text>

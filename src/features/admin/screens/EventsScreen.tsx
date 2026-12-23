@@ -9,7 +9,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
-import { EVENT_STATUS, dayText, soldLine } from '@/features/events/lib/events';
+import { EVENT_STATUS, dayText, hostName, soldLine } from '@/features/events/lib/events';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { AdminService } from '@/services/admin-service';
@@ -67,7 +67,7 @@ function Results({ filter }: { filter: EventFilter }) {
             name={e.title}
             avatarUrl={e.photo?.url}
             title={e.title}
-            subtitle={`${e.business.name} · ${dayText(e.startsAt)} · ${e.status === 'draft' ? 'Not published' : soldLine(e)}`}
+            subtitle={`${hostName(e)} · ${dayText(e.startsAt)} · ${e.status === 'draft' ? 'Not published' : soldLine(e)}`}
             right={<Badge {...EVENT_STATUS[e.status]} />}
             onPress={() => router.push({ pathname: '/(admin)/event/[id]', params: { id: e.id } })}
           />

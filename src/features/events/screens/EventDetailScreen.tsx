@@ -24,7 +24,7 @@ import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { EventsService } from '@/services/events-service';
 import type { EventDetail, MyWait } from '@/types/events';
-import { KIND_LABEL, dayText, placeLine, refundText, timeText, whenLine } from '../lib/events';
+import { KIND_LABEL, dayText, hostName, placeLine, refundText, timeText, whenLine } from '../lib/events';
 import { errorText } from '../lib/messages';
 
 /** Shown as "12 left" once this few remain. */
@@ -127,7 +127,17 @@ function EventView({ event, reload }: { event: EventDetail; reload: () => void }
       <View style={styles.head}>
         <Badge label={KIND_LABEL[event.kind]} tone="accent" />
         <Text style={styles.title}>{event.title}</Text>
-        <Text style={styles.organiser}>{`By ${event.business.name}`}</Text>
+        {event.host.community ? (
+          <Text
+            style={styles.organiser}
+            accessibilityRole="link"
+            onPress={() => router.push({ pathname: '/(customer)/community/[id]', params: { id: event.host.community!.id } })}
+          >
+            {`By ${event.host.community.name}${event.visibility === 'members' ? ' · for its members' : ''}`}
+          </Text>
+        ) : (
+          <Text style={styles.organiser}>{`By ${hostName(event)}`}</Text>
+        )}
       </View>
 
       {event.status === 'cancelled' ? (
@@ -203,7 +213,7 @@ function EventView({ event, reload }: { event: EventDetail; reload: () => void }
         <Text style={styles.refundText}>{refundText(event.refunds, allFree)}</Text>
       </View>
 
-      <ListingReviews module="events" listing={{ type: 'event', id: event.id }} business={event.business.name} rating={event.rating} />
+      {event.business ? <ListingReviews module="events" listing={{ type: 'event', id: event.id }} business={event.business.name} rating={event.rating} /> : null}
 
       {event.description ? (
         <>

@@ -4,7 +4,7 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { Feedback } from '@/lib/haptics';
 import type { EventCard } from '@/types/events';
-import { KIND_ICON, KIND_LABEL, dayText, placeLine, priceLine, timeText } from '../lib/events';
+import { KIND_ICON, KIND_LABEL, dayText, hostName, placeLine, priceLine, timeText } from '../lib/events';
 
 /** A date block drawn over the poster: "16 NOV". */
 function DateTag({ iso }: { iso: string }) {
@@ -48,7 +48,7 @@ export function EventCardView({ event, onPress }: { event: EventCard; onPress: (
           {event.title}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {`${dayText(event.startsAt)} · ${timeText(event.startsAt)} · ${event.business.name}`}
+          {`${dayText(event.startsAt)} · ${timeText(event.startsAt)} · ${hostName(event)}`}
         </Text>
         <View style={styles.facts}>
           <View style={styles.fact}>

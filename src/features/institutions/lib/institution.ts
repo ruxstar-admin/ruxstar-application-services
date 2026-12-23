@@ -12,6 +12,7 @@ import type {
   MyRep,
   RepProof,
   RepStatus,
+  StatementEntry,
   StudentLink,
 } from '@/types/institution';
 
@@ -278,6 +279,22 @@ export const monthLabel = (month: string) => {
 
 /** Where a student bought, in the app's words. */
 export const moduleLabel = (module: string) => (Object.hasOwn(MODULE_LABEL, module) ? MODULE_LABEL[module as ModuleName] : module);
+
+/** A statement line in words: a share or a refund of a student's purchase, or the money from a booking for one of its communities' events. */
+export function entryText(entry: StatementEntry): { title: string; detail: string } {
+  if (entry.kind === 'tickets') {
+    const event = entry.event;
+    return {
+      title: event ? `Tickets · ${event.title}` : 'Tickets',
+      detail: [event?.community.name, event ? `Booking #${event.orderNo}` : null, dayText(entry.purchasedAt)].filter(Boolean).join(' · '),
+    };
+  }
+  const where = moduleLabel(entry.module);
+  return {
+    title: entry.kind === 'clawback' ? `Refund · ${where}` : where,
+    detail: `Bought ${dayText(entry.purchasedAt)} · ${entry.percent}% of ${money(Math.abs(entry.commission))} commission`,
+  };
+}
 
 /** "+₹12.50" for a share, "−₹12.50" for a clawback. */
 export const signedMoney = (paise: number) => `${paise < 0 ? '−' : '+'}${money(Math.abs(paise))}`;

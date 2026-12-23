@@ -13,7 +13,7 @@ import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { Feedback } from '@/lib/haptics';
 import { DeskService } from '@/services/events-service';
 import type { DeskEvent } from '@/types/events';
-import { dayText, timeText } from '../lib/events';
+import { dayText, hostName, timeText } from '../lib/events';
 
 function DeskRow({ event, onPress }: { event: DeskEvent; onPress: () => void }) {
   return (
@@ -34,7 +34,7 @@ function DeskRow({ event, onPress }: { event: DeskEvent; onPress: () => void }) 
           {event.title}
         </Text>
         <Text style={styles.small} numberOfLines={1}>
-          {`${event.business.name} · ${dayText(event.startsAt)}, ${timeText(event.startsAt)}`}
+          {`${hostName(event)} · ${dayText(event.startsAt)}, ${timeText(event.startsAt)}`}
         </Text>
         <Text style={styles.small}>{event.today ? `${event.counts.inToday} of ${event.counts.tickets} in today` : `${event.counts.tickets} tickets`}</Text>
       </View>

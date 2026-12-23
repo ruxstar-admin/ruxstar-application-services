@@ -3,6 +3,9 @@ import type { CouponCheck } from '@/types/coupon';
 import type {
   Booking,
   BookTicketsBody,
+  CheckInBody,
+  CommunityEventCard,
+  CommunityEventInput,
   DeskEvent,
   EventCard,
   EventDetail,
@@ -62,6 +65,63 @@ export const VendorEventsService = {
   bookings: (token: string, eventId: string, status: 'confirmed' | 'cancelled' | undefined, cursor?: string) =>
     apiGetPage<Booking>(`/v1/vendor/events/${id(eventId)}/bookings`, token, { status, cursor }),
 };
+
+const communityEvent = (communityId: string, eventId: string) => `/v1/social/communities/${id(communityId)}/events/${id(eventId)}`;
+
+/**
+ * `/v1/social/communities/:id/events`: a community's events, run by its admins and posters like an organiser's. The gate's
+ * `/v1/events/desk` routes work for them too.
+ */
+export const CommunityEventsService = {
+  /** Upcoming soonest first, then past ones. Drafts for its admins and posters; members-only ones for its members. */
+  list: (token: string, communityId: string) => apiGetPage<CommunityEventCard>(`/v1/social/communities/${id(communityId)}/events`, token),
+  create: (token: string, communityId: string, body: CommunityEventInput, options: WriteOptions) =>
+    apiPost<VendorEvent>(`/v1/social/communities/${id(communityId)}/events`, { ...body }, token, options),
+  get: (token: string, communityId: string, eventId: string) => apiGet<VendorEvent>(communityEvent(communityId, eventId), token),
+  update: (token: string, communityId: string, eventId: string, changes: Partial<CommunityEventInput>) =>
+    apiPatch<VendorEvent>(communityEvent(communityId, eventId), { ...changes }, token),
+  setPhoto: (token: string, communityId: string, eventId: string, jpeg: Uint8Array<ArrayBuffer>) =>
+    apiPostBytes<VendorEvent>(`${communityEvent(communityId, eventId)}/photo`, { data: jpeg, type: 'image/jpeg' }, token, { timeoutMs: UPLOAD_TIMEOUT_MS }),
+  publish: (token: string, communityId: string, eventId: string, options: WriteOptions) =>
+    apiPost<VendorEvent>(`${communityEvent(communityId, eventId)}/publish`, undefined, token, options),
+  cancel: (token: string, communityId: string, eventId: string, reason: string, options: WriteOptions) =>
+    apiPost<VendorEvent>(`${communityEvent(communityId, eventId)}/cancel`, { reason }, token, options),
+  remove: (token: string, communityId: string, eventId: string) => apiDelete<{ done: true }>(communityEvent(communityId, eventId), token),
+  attendees: (token: string, communityId: string, eventId: string, status: 'confirmed' | 'cancelled' | undefined, cursor?: string) =>
+    apiGetPage<Booking>(`${communityEvent(communityId, eventId)}/attendees`, token, { status, cursor }),
+  checkIn: (token: string, communityId: string, eventId: string, body: CheckInBody) =>
+    apiPost<ScanResult>(`${communityEvent(communityId, eventId)}/checkin`, { ...body }, token),
+};
+
+/** Who runs an event from the organiser's screens: a business's owner, or a community's admins and posters. */
+export type Organiser = { kind: 'business' } | { kind: 'community'; communityId: string };
+
+/** The organiser's event routes, the same calls whoever runs it. */
+export function organiserEvents(organiser: Organiser) {
+  if (organiser.kind === 'business') {
+    return {
+      get: (token: string, eventId: string) => VendorEventsService.get(token, eventId),
+      update: (token: string, eventId: string, changes: Partial<CommunityEventInput>) => VendorEventsService.update(token, eventId, changes),
+      setPhoto: (token: string, eventId: string, jpeg: Uint8Array<ArrayBuffer>) => VendorEventsService.setPhoto(token, eventId, jpeg),
+      publish: (token: string, eventId: string, options: WriteOptions) => VendorEventsService.publish(token, eventId, options),
+      cancel: (token: string, eventId: string, reason: string, options: WriteOptions) => VendorEventsService.cancel(token, eventId, reason, options),
+      remove: (token: string, eventId: string) => VendorEventsService.remove(token, eventId),
+      bookings: (token: string, eventId: string, status: 'confirmed' | 'cancelled' | undefined, cursor?: string) =>
+        VendorEventsService.bookings(token, eventId, status, cursor),
+    };
+  }
+  const c = organiser.communityId;
+  return {
+    get: (token: string, eventId: string) => CommunityEventsService.get(token, c, eventId),
+    update: (token: string, eventId: string, changes: Partial<CommunityEventInput>) => CommunityEventsService.update(token, c, eventId, changes),
+    setPhoto: (token: string, eventId: string, jpeg: Uint8Array<ArrayBuffer>) => CommunityEventsService.setPhoto(token, c, eventId, jpeg),
+    publish: (token: string, eventId: string, options: WriteOptions) => CommunityEventsService.publish(token, c, eventId, options),
+    cancel: (token: string, eventId: string, reason: string, options: WriteOptions) => CommunityEventsService.cancel(token, c, eventId, reason, options),
+    remove: (token: string, eventId: string) => CommunityEventsService.remove(token, c, eventId),
+    bookings: (token: string, eventId: string, status: 'confirmed' | 'cancelled' | undefined, cursor?: string) =>
+      CommunityEventsService.attendees(token, c, eventId, status, cursor),
+  };
+}
 
 /** `/v1/events/desk`: checking people in, for the owner and the team. */
 export const DeskService = {

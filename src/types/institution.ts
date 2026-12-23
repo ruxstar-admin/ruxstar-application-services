@@ -17,6 +17,18 @@ export interface InstitutionCard {
   city: string;
   logo: PostPhoto | null;
   status: InstitutionStatus;
+  /** Its college community, made when Ruxstar verifies it. Null before. */
+  communityId: string | null;
+}
+
+/** You at an institution: as its representative, as its student, and your last turned-down request to join. */
+export interface InstitutionMe {
+  /** Only verified representatives manage the page. */
+  representative: RepStatus | null;
+  /** `active`: you are its linked student. */
+  student: 'requested' | 'active' | null;
+  /** Your latest request to join was turned down. Null once you ask again or were linked since. */
+  studentRejection: { reason: string | null; at: string } | null;
 }
 
 export interface Institution extends InstitutionCard {
@@ -29,14 +41,7 @@ export interface Institution extends InstitutionCard {
   reason: string | null;
   studentCount: number;
   clubCount: number;
-  me: {
-    /** Only verified representatives manage the page. */
-    representative: RepStatus | null;
-    /** `active`: you are its linked student. */
-    student: 'requested' | 'active' | null;
-    /** Your latest request to join was turned down. Null once you ask again or were linked since. */
-    studentRejection: { reason: string | null; at: string } | null;
-  };
+  me: InstitutionMe;
   createdAt: string;
 }
 
@@ -157,9 +162,9 @@ export interface BankBody {
 
 export interface InstitutionEarnings {
   balance: {
-    /** Booked this month and not closed yet. Can be below zero after a refund. */
+    /** Shares booked this month, and ticket money of its communities' events not over yet. Can be below zero after a refund. */
     pending: number;
-    /** From closed months, not paid yet. */
+    /** From closed months and ended events, not paid yet. */
     available: number;
     paidOut: number;
   };
@@ -173,13 +178,16 @@ export interface InstitutionEarnings {
 export interface StatementTotals {
   shares: number;
   clawbacks: number;
+  /** The organiser's share of its communities' event bookings. */
+  tickets: number;
+  /** Shares less clawbacks, plus tickets. */
   net: number;
   count: number;
 }
 
 export interface StatementMonth {
   month: string;
-  /** `closed`: its net moved to the available balance. */
+  /** `closed`: its shares' net moved to the available balance. Ticket money is available as each event ends. */
   status: 'open' | 'closed';
   closedAt: string | null;
   totals: StatementTotals;
@@ -187,17 +195,23 @@ export interface StatementMonth {
 
 export interface StatementEntry {
   id: string;
-  /** `clawback` takes back a share after a refund. */
-  kind: 'share' | 'clawback';
+  /**
+   * `share`: its part of Ruxstar's commission on a student's purchase. `clawback` takes one back after a refund. `tickets`:
+   * the organiser's share of a booking for one of its communities' events.
+   */
+  kind: 'share' | 'clawback' | 'tickets';
   /** Where the student bought: pod, events, coaching, stays, turf, shop, gigs, salon, clinic, halls, gym or grocery. */
   module: string;
   /** Minus for a clawback. */
   amount: number;
-  /** Ruxstar's commission it was worked out from. */
+  /** Ruxstar's commission it was worked out from; on tickets, what Ruxstar kept. */
   commission: number;
+  /** 0 on tickets. */
   percent: number;
   purchasedAt: string;
   at: string;
+  /** On tickets: the event, the booking and the community that ran it. */
+  event: { id: string; title: string; orderNo: number; community: { id: string; name: string } } | null;
 }
 
 /** Ruxstar paying the institution its available share by bank transfer. */

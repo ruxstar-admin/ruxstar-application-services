@@ -18,8 +18,8 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
-import { EventsService, VendorEventsService } from '@/services/events-service';
-import type { EventKind, EventRules, VendorEvent } from '@/types/events';
+import { CommunityEventsService, EventsService, VendorEventsService, organiserEvents } from '@/services/events-service';
+import type { EventKind, EventRules, EventVisibility, VendorEvent } from '@/types/events';
 import {
   DRAFT_STEPS,
   HALF_HOURS,
@@ -36,6 +36,12 @@ import {
   type TierDraft,
 } from '../lib/events';
 import { errorText } from '../lib/messages';
+import { BUSINESS, organiserPaths, type Organiser } from '../lib/organiser';
+
+const VISIBILITY_CHIPS = [
+  { key: 'public', label: 'Everyone' },
+  { key: 'members', label: 'Members only' },
+] as const;
 
 /** How far ahead an event can be put on sale from the form. */
 const DAYS_AHEAD = 365;
@@ -48,11 +54,13 @@ const REFUND_CHIPS = [
 const dayOrTime = (value: string) => (value.includes('-') ? dayLabel(value) : value);
 const Pick = (props: Omit<ComponentProps<typeof KeyedSelectField>, 'fallback'>) => <KeyedSelectField {...props} fallback={dayOrTime} />;
 
-function Form({ rules, event, businessId }: { rules: EventRules; event?: VendorEvent; businessId?: string }) {
+function Form({ rules, event, businessId, organiser }: { rules: EventRules; event?: VendorEvent; businessId?: string; organiser: Organiser }) {
   const router = useRouter();
   const token = useAuthToken();
   const editing = !!event;
+  const community = organiser.kind === 'community' ? organiser.communityId : null;
   const [draft, setDraft] = useState<EventDraft>(() => (event ? draftOf(event) : emptyDraft()));
+  const [visibility, setVisibility] = useState<EventVisibility>(event?.visibility ?? 'public');
   const [step, setStep] = useState(0);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,15 +87,17 @@ function Form({ rules, event, businessId }: { rules: EventRules; event?: VendorE
     setBusy(true);
     setFailure(null);
     try {
-      const body = toEventInput(draft);
+      const body = community ? { ...toEventInput(draft), visibility } : toEventInput(draft);
       if (event) {
-        await VendorEventsService.update(token, event.id, body);
+        await organiserEvents(organiser).update(token, event.id, body);
         Feedback.success();
         router.back();
       } else {
-        const created = await VendorEventsService.create(token, businessId!, body, { idempotencyKey: attempt.current });
+        const options = { idempotencyKey: attempt.current };
+        const created = community ? await CommunityEventsService.create(token, community, body, options) : await VendorEventsService.create(token, businessId!, body, options);
         Feedback.success();
-        router.replace({ pathname: '/(vendor)/events/[id]', params: { id: created.id, fresh: '1' } });
+        const manage = organiserPaths(organiser, created.id).manage;
+        router.replace({ pathname: manage.pathname, params: { ...manage.params, fresh: '1' } });
       }
     } catch (e) {
       Feedback.error();
@@ -132,6 +142,15 @@ function Form({ rules, event, businessId }: { rules: EventRules; event?: VendorE
             showCount
             placeholder="Who’s performing, what to bring, age limits, parking…"
           />
+          {community ? (
+            <>
+              <Text style={styles.label}>Who can see it?</Text>
+              <View style={styles.bleed}>
+                <ChoiceChips options={VISIBILITY_CHIPS} value={visibility} onChange={setVisibility} />
+              </View>
+              <Text style={styles.hint}>{visibility === 'members' ? 'Only the community’s members see it and book.' : 'Anyone on Ruxstar can find it and book.'}</Text>
+            </>
+          ) : null}
         </>
       ) : null}
 
@@ -258,6 +277,11 @@ function Form({ rules, event, businessId }: { rules: EventRules; event?: VendorE
               : 'People can’t cancel. If you cancel the event, everyone still gets a full refund.'}
             {rules.platformFee ? ` Customers pay a ${money(rules.platformFee)} platform fee on paid tickets.` : ''}
           </Text>
+          {community ? (
+            <Text style={styles.hint}>
+              Paid tickets work only in a college community or its clubs, once Ruxstar has verified the college and it has a bank account. Anywhere else, keep every ticket free.
+            </Text>
+          ) : null}
         </>
       ) : null}
 
@@ -299,14 +323,17 @@ function Form({ rules, event, businessId }: { rules: EventRules; event?: VendorE
   );
 }
 
-/** Making an event for `businessId` or changing `eventId`, a step at a time. A new event is saved as a draft. */
-export function EventFormScreen({ businessId, eventId: id }: { businessId?: string; eventId?: string }) {
+/**
+ * Making an event for `businessId` or a community's `organiser`, or changing `eventId`, a step at a time. A new event is
+ * saved as a draft.
+ */
+export function EventFormScreen({ businessId, eventId: id, organiser = BUSINESS }: { businessId?: string; eventId?: string; organiser?: Organiser }) {
   const token = useAuthToken();
   const rules = useAsyncResource(() => EventsService.rules(token), 'rules');
-  const event = useAsyncResource(() => (id ? VendorEventsService.get(token, id) : Promise.resolve(null)), id ?? 'new');
+  const event = useAsyncResource(() => (id ? organiserEvents(organiser).get(token, id) : Promise.resolve(null)), id ?? 'new');
   const ready = rules.data && (!id || event.data);
   return ready ? (
-    <Form rules={rules.data!} event={event.data ?? undefined} businessId={businessId} />
+    <Form rules={rules.data!} event={event.data ?? undefined} businessId={businessId} organiser={organiser} />
   ) : (
     <ScreenContainer title={id ? 'Edit event' : 'New event'}>
       <AsyncBoundary

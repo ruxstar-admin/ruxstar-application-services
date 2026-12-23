@@ -9,7 +9,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { EventSales } from '@/features/events/components/EventSales';
-import { EVENT_STATUS, KIND_LABEL, whenLine } from '@/features/events/lib/events';
+import { EVENT_STATUS, KIND_LABEL, hostName, whenLine } from '@/features/events/lib/events';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -118,7 +118,7 @@ export function EventCaseScreen({ id }: { id: string }) {
 
             <Card>
               <Facts>
-                <Fact label="Organiser" value={event.business.name} />
+                <Fact label="Organiser" value={event.host.community ? `${event.host.community.name} (community)` : hostName(event)} />
                 <Fact label="Where" value={event.online ? 'Online' : [event.venue?.name, event.venue?.address, event.venue?.city].filter(Boolean).join(', ')} />
                 {event.online && event.onlineLink ? <Fact label="Meeting link" value={event.onlineLink} /> : null}
                 <Fact label="Ticket sales" value={money(event.money.sales)} />
@@ -151,7 +151,9 @@ export function EventCaseScreen({ id }: { id: string }) {
             />
 
             <View style={styles.links}>
-              <TextLink label="Open the organiser’s business" onPress={() => router.push({ pathname: '/(admin)/business/[id]', params: { id: event.business.id } })} />
+              {event.business ? (
+                <TextLink label="Open the organiser’s business" onPress={() => router.push({ pathname: '/(admin)/business/[id]', params: { id: event.business!.id } })} />
+              ) : null}
               {canAudit ? <TextLink label="History for this event" onPress={() => router.push({ pathname: '/(admin)/audit', params: { target: event.id } })} /> : null}
             </View>
           </>

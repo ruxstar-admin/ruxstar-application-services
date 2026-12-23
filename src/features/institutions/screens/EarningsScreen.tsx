@@ -64,14 +64,14 @@ export function EarningsScreen() {
             <View style={styles.hero}>
               <Text style={styles.small}>Ready to be paid</Text>
               <Text style={styles.heroValue}>{money(data.earnings.balance.available)}</Text>
-              <Text style={styles.faint}>From closed months. Ruxstar sends it to the bank account below.</Text>
+              <Text style={styles.faint}>From closed months and events that have ended. Ruxstar sends it to the bank account below.</Text>
             </View>
             <View style={styles.stats}>
-              <Stat label="This month" value={amountText(data.earnings.balance.pending)} note="Ready when the month closes" />
+              <Stat label="Not ready yet" value={amountText(data.earnings.balance.pending)} note="This month’s shares, and tickets for events not over" />
               <Stat label="Paid so far" value={money(data.earnings.balance.paidOut)} note="To the bank account" />
             </View>
             <Notice
-              text={`The institution earns ${data.earnings.sharePercent}% of Ruxstar’s commission on what its linked students buy on Ruxstar, for ${data.earnings.windowDays} days after each one first links. The platform fee doesn’t count. A refund takes its share back.`}
+              text={`The institution earns ${data.earnings.sharePercent}% of Ruxstar’s commission on what its linked students buy on Ruxstar, for ${data.earnings.windowDays} days after each one first links. The platform fee doesn’t count. A refund takes its share back. Paid tickets for its community’s and clubs’ events come here too, less Ruxstar’s commission.`}
             />
 
             <Section title="Bank account" />
@@ -107,7 +107,7 @@ export function EarningsScreen() {
                 <ListRow
                   key={m.month}
                   title={monthLabel(m.month)}
-                  subtitle={`${amountText(m.totals.net)} · ${m.totals.count} ${m.totals.count === 1 ? 'purchase' : 'purchases'}${m.totals.clawbacks ? ` · ${money(m.totals.clawbacks)} taken back` : ''}`}
+                  subtitle={`${amountText(m.totals.net)} · ${m.totals.count} ${m.totals.count === 1 ? 'entry' : 'entries'}${m.totals.tickets ? ` · ${money(m.totals.tickets)} from tickets` : ''}${m.totals.clawbacks ? ` · ${money(m.totals.clawbacks)} taken back` : ''}`}
                   right={<Badge label={m.status === 'closed' ? 'Closed' : 'Open'} tone={m.status === 'closed' ? 'success' : 'neutral'} />}
                   onPress={() => router.push({ pathname: '/(customer)/institution-desk/[id]/statements/[month]', params: { id, month: m.month } })}
                 />
