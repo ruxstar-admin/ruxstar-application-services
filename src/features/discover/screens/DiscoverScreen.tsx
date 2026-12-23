@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -173,7 +173,13 @@ export function DiscoverScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header} accessibilityRole="toolbar">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.headerScroll}
+        contentContainerStyle={styles.header}
+        accessibilityRole="toolbar"
+      >
         {eventsOpen ? <HeaderButton icon="ticket-outline" label="Tickets" spoken="Your tickets" onPress={() => router.push('/(customer)/events/tickets')} /> : null}
         {coachingOpen ? <HeaderButton icon="school-outline" label="Classes" spoken="Your classes" onPress={() => router.push('/(customer)/coaching/classes')} /> : null}
         {turfOpen ? <HeaderButton icon="football-outline" label="Grounds" spoken="Your ground bookings" onPress={() => router.push('/(customer)/turf/bookings')} /> : null}
@@ -198,7 +204,7 @@ export function DiscoverScreen() {
         {gymOpen ? <HeaderButton icon="barbell-outline" label="Gym" spoken="Your gym memberships" onPress={() => router.push('/(customer)/gym')} /> : null}
         <HeaderButton icon="receipt-outline" label="Orders" spoken="Your orders" onPress={() => router.push('/(customer)/orders')} />
         <HeaderButton icon="wallet-outline" label="Payments" spoken="Your payments" onPress={() => router.push('/(customer)/payments')} />
-      </View>
+      </ScrollView>
       <View style={styles.search}>
         <InputField
           value={text}
@@ -274,12 +280,13 @@ export function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Brand.bg, gap: Spacing.three },
-  header: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: Spacing.two, paddingTop: Spacing.three },
-  headerItem: { flex: 1, alignItems: 'center', gap: Spacing.one, maxWidth: 88 },
-  headerLabel: { ...Typography.caption, fontSize: 11, color: Brand.textMuted },
+  headerScroll: { flexGrow: 0 },
+  header: { flexGrow: 1, justifyContent: 'space-around', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
+  headerItem: { width: 64, alignItems: 'center', gap: Spacing.one },
+  headerLabel: { ...Typography.caption, fontSize: 12, color: Brand.textMuted },
   headerButton: {
-    width: 42,
-    height: 42,
+    width: 46,
+    height: 46,
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
