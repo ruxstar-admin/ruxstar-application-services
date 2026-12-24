@@ -39,6 +39,9 @@ export interface PostBusiness {
 
 export type FeedTab = 'for_you' | 'following';
 
+/** `members`: a community post only its current members see. Everything outside a community is `public`. */
+export type PostVisibility = 'public' | 'members';
+
 export interface Post {
   id: string;
   author: Author;
@@ -53,6 +56,11 @@ export interface Post {
   likedByMe: boolean;
   savedByMe: boolean;
   mine: boolean;
+  /** The community it was posted in; null for the feed. */
+  communityId: string | null;
+  visibility: PostVisibility;
+  /** Pinned by the community's admins: it shows under Announcements and its members were told. */
+  announcement: boolean;
 }
 
 /** Someone in a followers, following or blocked list. */
@@ -202,4 +210,6 @@ export interface AppNotification {
   institutionId?: string;
   /** A student asked to join an institution you represent: tapping opens its join requests. */
   institutionRequestsId?: string;
+  /** A club approved for you, or one you were made head of: tapping opens that community. */
+  communityId?: string;
 }

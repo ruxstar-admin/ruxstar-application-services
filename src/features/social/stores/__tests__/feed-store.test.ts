@@ -15,6 +15,9 @@ const post = (id: string, likes = 0): Post => ({
   likedByMe: false,
   savedByMe: false,
   mine: false,
+  communityId: null,
+  visibility: 'public',
+  announcement: false,
 });
 
 describe('feed store', () => {

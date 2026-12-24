@@ -41,6 +41,8 @@ export const CommunityService = {
   leave: (token: string, id: string, options: WriteOptions) => apiPost<Community>(`${one(id)}/leave`, undefined, token, options),
 
   posts: (token: string, id: string, cursor?: string) => mapPage(apiGetPage<ApiPost>(`${one(id)}/posts`, token, { cursor }), toPost),
+  /** Its posts pinned as announcements, newest first. */
+  announcements: (token: string, id: string, cursor?: string) => mapPage(apiGetPage<ApiPost>(`${one(id)}/announcements`, token, { cursor }), toPost),
   members: (token: string, id: string, cursor?: string) => mapPage(apiGetPage<ApiMember>(`${one(id)}/members`, token, { cursor }), toMember),
   /** Admins only. A community always keeps one admin; a college's admins are its verified representatives. */
   setRole: (token: string, id: string, userId: string, role: CommunityRole) =>

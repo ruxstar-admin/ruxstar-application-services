@@ -58,13 +58,8 @@ export function CommunityScreen() {
   const token = useAuthToken();
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: CommunityTab }>();
   const { data: community, loading, error, reload, setData } = useAsyncResource(() => CommunityService.get(token, id), id);
-  const posts = usePaginated((cursor) => CommunityService.posts(token, id, cursor));
-  const { setItems } = posts;
-  const items = useLatestPosts(posts.items, posts.loadedAt);
-  useRefetchOnFocus(() => {
-    reload();
-    posts.refresh();
-  });
+  const allPosts = usePaginated((cursor) => CommunityService.posts(token, id, cursor));
+  const announcements = usePaginated((cursor) => CommunityService.announcements(token, id, cursor));
 
   const [picked, setPicked] = useState<CommunityTab | null>(tabParam ?? null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -75,11 +70,22 @@ export function CommunityScreen() {
   const admin = community?.myRole === 'admin';
   const tabs = community ? tabsOf(community) : [];
   const tab = tabs.some((t) => t.key === picked) ? picked! : 'posts';
+  const pinned = tab === 'announcements';
+  const posts = pinned ? announcements : allPosts;
+  const { setItems } = posts;
+  const latest = useLatestPosts(posts.items, posts.loadedAt);
+  const items = pinned ? latest.filter((p) => p.announcement) : latest;
+  useRefetchOnFocus(() => {
+    reload();
+    allPosts.refresh();
+    announcements.refresh();
+  });
 
   const { toggleLike, toggleSave } = usePostActions();
   const { openMenu, sheets } = usePostMenu({
     onRemoved: (post) => setItems((prev) => prev.filter((p) => p.id !== post.id)),
     canRemove: () => admin,
+    canAnnounce: () => admin,
   });
   const openComments = useCallback((post: Post) => router.push({ pathname: '/(customer)/post/[id]', params: { id: post.id } }), [router]);
   const openAuthor = useCallback(
@@ -125,7 +131,7 @@ export function CommunityScreen() {
 
   const refresh = () => {
     reload();
-    if (tab === 'posts') posts.refresh();
+    if (tab === 'posts' || pinned) posts.refresh();
   };
 
   const header = community ? (
@@ -217,6 +223,12 @@ export function CommunityScreen() {
                 <ActivityIndicator color={Brand.primarySoft} style={styles.footer} />
               ) : posts.error ? (
                 <EmptyState icon="cloud-offline-outline" title="Could not load its posts" actionLabel="Try again" onAction={posts.retry} />
+              ) : pinned ? (
+                <EmptyState
+                  icon="megaphone-outline"
+                  title="No announcements yet"
+                  message={admin ? 'Post one, or make a post an announcement from its menu.' : 'What its admins pin for everyone shows here.'}
+                />
               ) : (
                 <EmptyState
                   icon="newspaper-outline"
@@ -231,14 +243,14 @@ export function CommunityScreen() {
         )}
       </AsyncBoundary>
 
-      {community && tab === 'posts' && canPost(community.myRole) ? (
+      {community && (tab === 'posts' || pinned) && canPost(community.myRole) ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Post in ${community.name}`}
           style={styles.fab}
           onPress={() => {
             Feedback.press();
-            router.push({ pathname: '/(customer)/create-post', params: { communityId: id, communityName: community.name } });
+            router.push({ pathname: '/(customer)/create-post', params: { communityId: id, communityName: community.name, ...(admin ? { communityAdmin: '1' } : {}) } });
           }}
         >
           <Ionicons name="add" size={28} color={Brand.onAction} />

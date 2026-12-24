@@ -54,6 +54,7 @@ type Target = Pick<
   | 'deskGroceryOrderId'
   | 'institutionId'
   | 'institutionRequestsId'
+  | 'communityId'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
@@ -109,6 +110,7 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.deskGroceryOrderId) return { pathname: '/(customer)/grocery-desk/order/[id]', params: { id: n.deskGroceryOrderId } };
   if (n.institutionId) return { pathname: '/(customer)/institution/[id]', params: { id: n.institutionId } };
   if (n.institutionRequestsId) return { pathname: '/(customer)/community/college/[id]/requests', params: { id: n.institutionRequestsId } };
+  if (n.communityId) return { pathname: '/(customer)/community/[id]', params: { id: n.communityId } };
   return undefined;
 }
 
@@ -168,6 +170,7 @@ const LINKS = {
   vendor_grocery_order: (id) => ({ deskGroceryOrderId: id }),
   institution: (id) => ({ institutionId: id }),
   institution_requests: (id) => ({ institutionRequestsId: id }),
+  community: (id) => ({ communityId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */

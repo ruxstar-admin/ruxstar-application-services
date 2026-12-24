@@ -101,9 +101,9 @@ describe('where you stand', () => {
   });
 
   it('shows clubs on a college and Manage to its representatives only', () => {
-    expect(tabsOf({ kind: 'general', college: null }).map((t) => t.key)).toEqual(['posts', 'events', 'about']);
-    expect(tabsOf({ kind: 'college', college: college() }).map((t) => t.key)).toEqual(['posts', 'events', 'clubs', 'about']);
+    expect(tabsOf({ kind: 'general', college: null }).map((t) => t.key)).toEqual(['posts', 'announcements', 'events', 'about']);
+    expect(tabsOf({ kind: 'college', college: college() }).map((t) => t.key)).toEqual(['posts', 'announcements', 'events', 'clubs', 'about']);
     expect(tabsOf({ kind: 'college', college: college({ representative: 'pending' }) }).map((t) => t.key)).toContain('manage');
-    expect(tabsOf({ kind: 'club', college: null }).map((t) => t.key)).toEqual(['posts', 'events', 'about']);
+    expect(tabsOf({ kind: 'club', college: null }).map((t) => t.key)).toEqual(['posts', 'announcements', 'events', 'about']);
   });
 });

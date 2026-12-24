@@ -97,12 +97,13 @@ export const canStartClub = (c: Pick<Community, 'kind' | 'college'>) =>
   c.kind === 'college' && c.college?.me.representative === 'verified' && c.college.status === 'verified';
 
 /** The sections of a community's page. Clubs only in a college; Manage for a college's representatives. */
-export type CommunityTab = 'posts' | 'events' | 'clubs' | 'about' | 'manage';
+export type CommunityTab = 'posts' | 'announcements' | 'events' | 'clubs' | 'about' | 'manage';
 
 export function tabsOf(c: Pick<Community, 'kind' | 'college'>): { key: CommunityTab; label: string }[] {
   const college = c.kind === 'college';
   return [
     { key: 'posts' as const, label: 'Posts' },
+    { key: 'announcements' as const, label: 'Announcements' },
     { key: 'events' as const, label: 'Events' },
     ...(college ? [{ key: 'clubs' as const, label: 'Clubs' }] : []),
     { key: 'about' as const, label: 'About' },

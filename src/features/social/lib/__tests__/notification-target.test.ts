@@ -131,6 +131,7 @@ describe('notificationHref', () => {
       'vendor_grocery_order',
       'institution',
       'institution_requests',
+      'community',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -165,6 +166,10 @@ describe('notificationHref', () => {
       pathname: '/(customer)/community/college/[id]/requests',
       params: { id: 'i2' },
     });
+  });
+
+  it('opens a community for a club approved or handed to you', () => {
+    expect(notificationHref(notificationLink('community', 'c1'))).toEqual({ pathname: '/(customer)/community/[id]', params: { id: 'c1' } });
   });
 
   it('opens Payments in Freelancing for a freelancer’s withdrawal, and the vendor portal’s Payments for a vendor’s', () => {

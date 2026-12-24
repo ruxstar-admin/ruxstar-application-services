@@ -10,6 +10,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { PhotoStrip, StripTile } from '@/features/social/components/PhotoStrip';
@@ -21,7 +22,7 @@ import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { BusinessService } from '@/services/business-service';
 import { SocialService } from '@/services/social-service';
-import type { PostKind } from '@/types/social';
+import type { PostKind, PostVisibility } from '@/types/social';
 
 const MAX_LENGTH = 500;
 const MAX_IMAGES = 4;
@@ -53,7 +54,8 @@ const ratioOf = (asset: ImagePicker.ImagePickerAsset) =>
  * Create a post (up to four photos and a caption), or edit the text of your own post when opened with an `id`.
  * Photos come first: pick or take them, choose their shape, drag them into order, then write.
  * `kind=business` posts to the Business tab; the vendor portal opens it that way.
- * `communityId` (with `communityName`) posts into a community, which is the only place it shows.
+ * `communityId` (with `communityName`) posts into a community, which is the only place it shows; there it can be for its members
+ * only, and with `communityAdmin=1` it can go out as an announcement. Editing a community post passes its `visibility`.
  */
 export function CreatePostScreen() {
   const router = useRouter();
@@ -68,7 +70,19 @@ export function CreatePostScreen() {
     teamOf,
     communityId,
     communityName,
-  } = useLocalSearchParams<{ id?: string; text?: string; kind?: PostKind; businessId?: string; teamOf?: string; communityId?: string; communityName?: string }>();
+    communityAdmin,
+    visibility: visibilityParam,
+  } = useLocalSearchParams<{
+    id?: string;
+    text?: string;
+    kind?: PostKind;
+    businessId?: string;
+    teamOf?: string;
+    communityId?: string;
+    communityName?: string;
+    communityAdmin?: string;
+    visibility?: PostVisibility;
+  }>();
   const editing = !!id;
   const inCommunity = !editing && !!communityId;
   const kind: PostKind = kindParam === 'business' && !inCommunity ? 'business' : 'personal';
@@ -78,6 +92,11 @@ export function CreatePostScreen() {
   const inputRef = useDelayedFocus<TextInput>(undefined, editing);
 
   const [text, setText] = useState(initialText ?? '');
+  // A community post, new or being edited, can be kept for its members.
+  const scoped = inCommunity || (editing && !!visibilityParam);
+  const [membersOnly, setMembersOnly] = useState(visibilityParam === 'members');
+  const [announcement, setAnnouncement] = useState(false);
+  const canAnnounce = inCommunity && communityAdmin === '1';
   const businesses = useAsyncResource(() => (kind === 'business' && !editing && !forTeam ? BusinessService.list(token) : Promise.resolve([])));
   const [picked, setPicked] = useState<string | null>(businessParam ?? null);
   const businessId = picked ?? businesses.data?.[0]?.id;
@@ -169,15 +188,16 @@ export function CreatePostScreen() {
     setFailure(null);
     try {
       if (editing) {
-        const saved = await SocialService.updatePost(token, id, text.trim());
-        editPost(saved.id, { text: saved.text, editedAt: saved.editedAt });
+        const saved = await SocialService.updatePost(token, id, text.trim(), scoped ? (membersOnly ? 'members' : 'public') : undefined);
+        editPost(saved.id, { text: saved.text, editedAt: saved.editedAt, visibility: saved.visibility });
       } else {
         const post = await SocialService.createPost(token, {
           text: text.trim(),
           mediaIds: drafts.map((d) => d.id!),
           kind,
           ...(kind === 'business' && businessId ? { businessId } : {}),
-          ...(inCommunity ? { communityId } : {}),
+          ...(inCommunity ? { communityId, visibility: membersOnly ? 'members' : 'public' } : {}),
+          ...(canAnnounce && announcement ? { announcement: true } : {}),
         });
         // A community post shows on the community's page only, which reloads when it is shown again.
         if (!inCommunity) addPost(post);
@@ -349,6 +369,25 @@ export function CreatePostScreen() {
         accessibilityLabel={drafts.length > 0 ? 'Caption' : 'Post text'}
       />
       <Text style={[styles.count, text.length > MAX_LENGTH - 50 && styles.countNear]}>{`${text.length}/${MAX_LENGTH}`}</Text>
+
+      {scoped ? (
+        <ToggleRow
+          icon="lock-closed-outline"
+          title="Members only"
+          subtitle={membersOnly ? 'Only its members see it' : 'Anyone who opens the community sees it'}
+          value={membersOnly}
+          onValueChange={setMembersOnly}
+        />
+      ) : null}
+      {canAnnounce ? (
+        <ToggleRow
+          icon="megaphone-outline"
+          title="Post as announcement"
+          subtitle={announcement ? 'Pinned under Announcements, and its members are told' : 'A normal post in the community'}
+          value={announcement}
+          onValueChange={setAnnouncement}
+        />
+      ) : null}
 
       {failure ? <ErrorBanner message={failure} onRetry={submit} /> : null}
     </ScreenContainer>

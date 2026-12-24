@@ -122,6 +122,12 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onOpenCom
         </Pressable>
       </View>
 
+      {post.announcement || post.visibility === 'members' ? (
+        <View style={styles.tags}>
+          {post.announcement ? <Badge label="Announcement" tone="accent" /> : null}
+          {post.visibility === 'members' ? <Badge label="Members only" tone="neutral" /> : null}
+        </View>
+      ) : null}
       {post.text ? <PostText text={post.text} style={styles.text} /> : null}
       <PostImages photos={post.photos} onDoubleTap={() => !post.likedByMe && onLike(post)} />
       {post.business ? <BusinessLine business={post.business} /> : null}
@@ -158,6 +164,7 @@ const styles = StyleSheet.create({
   name: { ...Typography.bodyStrong, color: Brand.text, flexShrink: 1 },
   meta: { ...Typography.caption, color: Brand.textMuted },
   text: { ...Typography.body, color: Brand.text },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: -Spacing.one },
   business: {
     flexDirection: 'row',
     alignItems: 'center',

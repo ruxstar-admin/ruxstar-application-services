@@ -11,6 +11,7 @@ import type {
   PostBusiness,
   PostKind,
   PostPhoto,
+  PostVisibility,
   Relation,
   UserReportReason,
 } from '@/types/social';
@@ -38,6 +39,9 @@ export interface ApiPost {
   likedByMe: boolean;
   savedByMe: boolean;
   mine: boolean;
+  communityId: string | null;
+  visibility: PostVisibility;
+  announcement: boolean;
 }
 
 interface ApiComment {
@@ -122,11 +126,19 @@ export const SocialService = {
     apiPostBytes<PostPhoto & { id: string }>('/v1/social/media', { data: jpeg, type: 'image/jpeg' }, token),
   /**
    * `businessId` says which business a business post is for; needed when the vendor has more than one.
-   * `communityId` posts into a community, where only its admins and granted posters may post; it shows only there.
+   * `communityId` posts into a community, where only its admins and granted posters may post; it shows only there. In one,
+   * `visibility: members` keeps it for its members, and its admins can post it as an `announcement`, which tells its members.
    */
-  createPost: async (token: string, post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string }) =>
-    toPost(await apiPost<ApiPost>('/v1/social/posts', post, token)),
-  updatePost: async (token: string, id: string, text: string) => toPost(await apiPatch<ApiPost>(path(id), { text }, token)),
+  createPost: async (
+    token: string,
+    post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string; visibility?: PostVisibility; announcement?: boolean },
+  ) => toPost(await apiPost<ApiPost>('/v1/social/posts', post, token)),
+  /** `visibility` only for a community post. */
+  updatePost: async (token: string, id: string, text: string, visibility?: PostVisibility) =>
+    toPost(await apiPatch<ApiPost>(path(id), { text, ...(visibility ? { visibility } : {}) }, token)),
+  /** Its community's admins pin a post as an announcement (its members are told once) or take it off. */
+  setAnnouncement: async (token: string, id: string, on: boolean) =>
+    toPost(await (on ? apiPut<ApiPost>(`${path(id)}/announcement`, token) : apiDelete<ApiPost>(`${path(id)}/announcement`, token))),
   deletePost: (token: string, id: string) => apiDelete<Done>(path(id), token),
 
   like: (token: string, id: string, liked: boolean) => {
