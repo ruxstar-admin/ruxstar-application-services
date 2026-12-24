@@ -6,6 +6,8 @@ import {
   checkPage,
   checkProof,
   createBody,
+  duplicateCopy,
+  duplicateOf,
   entryText,
   monthLabel,
   moduleLabel,
@@ -25,6 +27,7 @@ import {
   type PageDraft,
   type ProofDraft,
 } from '../institution';
+import { ApiError } from '@/lib/api-error';
 
 const page: PageDraft = { name: 'Govt Degree College', type: 'college', city: 'Warangal', address: 'Hanamkonda, Warangal', about: '', website: '', registrationNo: '' };
 const proof: ProofDraft = { designation: 'Principal', officialEmail: '', proof: 'Staff ID 4411, call the office' };
@@ -217,5 +220,35 @@ describe('forms', () => {
     expect(checkBank(bank)).toEqual({});
     expect(checkBank({ ...bank, confirm: '1' }).confirm).toBeDefined();
     expect(Object.keys(checkBank({ holderName: '', accountNumber: '12', confirm: '12', ifsc: 'SBIN1234' }))).toEqual(['holderName', 'accountNumber', 'ifsc']);
+  });
+});
+
+describe('duplicateOf and duplicateCopy', () => {
+  const conflict = (path: string, existing: unknown) => new ApiError(409, 'This institution is already on Ruxstar', 'conflict', 'CONFLICT', [{ path, message: 'Same', existing }]);
+
+  it('reads the institution found from a CONFLICT', () => {
+    expect(duplicateOf(conflict('body/name', { id: 'i1', name: 'GDC', status: 'verified', communityId: 'c1' }))).toEqual({
+      field: 'name',
+      existing: { id: 'i1', name: 'GDC', status: 'verified', communityId: 'c1' },
+    });
+    expect(duplicateOf(conflict('body/registrationNo', { id: 'i1', name: 'GDC', status: 'pending', communityId: null }))?.field).toBe('registrationNo');
+  });
+
+  it('ignores other errors', () => {
+    expect(duplicateOf(new ApiError(409, 'Taken', 'conflict', 'CONFLICT', []))).toBeNull();
+    expect(duplicateOf(conflict('body/name', { id: 'i1' }))).toBeNull();
+    expect(duplicateOf(new ApiError(400, 'Bad', 'validation', 'VALIDATION_FAILED', [{ path: 'body/name', message: 'x', existing: { id: 'i1', name: 'G', status: 'verified', communityId: null } }]))).toBeNull();
+    expect(duplicateOf(new Error('x'))).toBeNull();
+  });
+
+  it('opens the community of a verified one, and says a waiting one is under review', () => {
+    const verified = duplicateCopy({ field: 'name', existing: { id: 'i1', name: 'GDC', status: 'verified', communityId: 'c1' } });
+    expect(verified).toMatchObject({ title: 'This college is already on Ruxstar', communityId: 'c1' });
+    expect(verified.message).toContain('same name in the same city');
+    for (const status of ['pending', 'suspended'] as const) {
+      const waiting = duplicateCopy({ field: 'registrationNo', existing: { id: 'i1', name: 'GDC', status, communityId: status === 'suspended' ? 'c1' : null } });
+      expect(waiting).toMatchObject({ title: 'This college is already waiting for review', communityId: null });
+      expect(waiting.message).toContain('registration number');
+    }
   });
 });

@@ -18,9 +18,10 @@ import { InstitutionService } from '@/services/institution-service';
 import type { Institution, InstitutionPatch } from '@/types/institution';
 import type { PostPhoto } from '@/types/social';
 import { InstitutionLogo } from '../components/InstitutionRow';
+import { DuplicateNotice } from '../components/DuplicateNotice';
 import { PageFields } from '../components/PageFields';
 import { usePhotoUpload, type UploadedPhoto } from '../components/PhotoPicker';
-import { checkPage, pageDraftOf, patchBody, type PageDraft } from '../lib/institution';
+import { checkPage, duplicateOf, pageDraftOf, patchBody, type PageDraft } from '../lib/institution';
 
 /** A new photo, null to take it off, undefined to keep it. */
 type PhotoChange = UploadedPhoto | null | undefined;
@@ -37,6 +38,7 @@ function Form({ institution }: { institution: Institution }) {
   const [shown, setShown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<ReturnType<typeof duplicateOf>>(null);
   const logoUpload = usePhotoUpload();
   const coverUpload = usePhotoUpload();
 
@@ -58,13 +60,16 @@ function Form({ institution }: { institution: Institution }) {
     }
     setSaving(true);
     setFailure(null);
+    setDuplicate(null);
     try {
       await withActionKey('institution-edit', { id: institution.id, patch }, (idempotencyKey) => InstitutionService.update(token, institution.id, patch, { idempotencyKey }));
       Feedback.success();
       router.back();
     } catch (err) {
       Feedback.error();
-      setFailure(errorText(err));
+      const found = duplicateOf(err);
+      setDuplicate(found);
+      setFailure(found ? null : errorText(err));
     } finally {
       setSaving(false);
     }
@@ -107,6 +112,7 @@ function Form({ institution }: { institution: Institution }) {
       <Section title="Details" />
       <PageFields draft={draft} errors={shown ? errors : {}} onChange={(field, value) => setDraft((d) => ({ ...d, [field]: value }))} />
       <Text style={styles.small}>Your proof and Ruxstar’s check stay as they are.</Text>
+      {duplicate ? <DuplicateNotice found={duplicate} /> : null}
       {failure ? <ErrorBanner message={failure} /> : null}
     </ScreenContainer>
   );

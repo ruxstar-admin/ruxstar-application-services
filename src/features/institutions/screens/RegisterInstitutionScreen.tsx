@@ -14,10 +14,11 @@ import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { InstitutionService } from '@/services/institution-service';
 import { InstitutionLogo } from '../components/InstitutionRow';
+import { DuplicateNotice } from '../components/DuplicateNotice';
 import { PageFields } from '../components/PageFields';
 import { usePhotoUpload, type UploadedPhoto } from '../components/PhotoPicker';
 import { ProofFields } from '../components/ProofFields';
-import { checkPage, checkProof, createBody, type PageDraft, type ProofDraft } from '../lib/institution';
+import { checkPage, checkProof, createBody, duplicateOf, type PageDraft, type ProofDraft } from '../lib/institution';
 
 const EMPTY_PAGE: PageDraft = { name: '', type: 'college', city: '', address: '', about: '', website: '', registrationNo: '' };
 const EMPTY_PROOF: ProofDraft = { designation: '', officialEmail: '', proof: '' };
@@ -33,6 +34,7 @@ export function RegisterInstitutionScreen() {
   const [shown, setShown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<ReturnType<typeof duplicateOf>>(null);
   const logoUpload = usePhotoUpload();
 
   const pageErrors = checkPage(page);
@@ -52,6 +54,7 @@ export function RegisterInstitutionScreen() {
     }
     setSaving(true);
     setFailure(null);
+    setDuplicate(null);
     const body = createBody(page, proof, { logoId: logo?.id, proofPhotoIds: photos.map((p) => p.id) });
     try {
       const made = await withActionKey('institution-create', body, (idempotencyKey) => InstitutionService.create(token, body, { idempotencyKey }));
@@ -62,7 +65,9 @@ export function RegisterInstitutionScreen() {
       // Photos already used or expired: they have to be added again.
       if (err instanceof ApiError && err.detailFor('proofPhotoIds')) setPhotos([]);
       if (err instanceof ApiError && err.detailFor('logoId')) setLogo(null);
-      setFailure(errorText(err));
+      const found = duplicateOf(err);
+      setDuplicate(found);
+      setFailure(found ? null : errorText(err));
     } finally {
       setSaving(false);
     }
@@ -100,6 +105,7 @@ export function RegisterInstitutionScreen() {
         onPhotos={setPhotos}
       />
 
+      {duplicate ? <DuplicateNotice found={duplicate} /> : null}
       {failure ? <ErrorBanner message={failure} /> : null}
     </ScreenContainer>
   );

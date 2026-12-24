@@ -1,7 +1,9 @@
 import { MODULE_LABEL } from '@/features/admin/labels';
 import { money } from '@/features/vendor/lib/pod';
+import { ApiError } from '@/lib/api-error';
 import type { ModuleName } from '@/types/admin';
 import type {
+  ExistingInstitution,
   Institution,
   InstitutionCard,
   InstitutionCreate,
@@ -287,6 +289,44 @@ export function patchBody(before: PageFieldsOf, d: PageDraft): InstitutionPatch 
   if (website !== before.website) patch.website = website;
   if (registrationNo !== before.registrationNo) patch.registrationNo = registrationNo;
   return patch;
+}
+
+const INSTITUTION_STATUSES: readonly InstitutionStatus[] = ['pending', 'verified', 'rejected', 'suspended'];
+
+/** The institution a new page or a change copies, from the API's CONFLICT: the same name and city, or registration number. */
+export function duplicateOf(err: unknown): { field: 'name' | 'registrationNo'; existing: ExistingInstitution } | null {
+  if (!(err instanceof ApiError) || err.kind !== 'conflict') return null;
+  for (const detail of err.details) {
+    const found = detail.existing as Partial<ExistingInstitution> | undefined;
+    if (!found || typeof found.id !== 'string' || typeof found.name !== 'string' || !INSTITUTION_STATUSES.includes(found.status as InstitutionStatus)) continue;
+    return {
+      field: detail.path?.endsWith('registrationNo') ? 'registrationNo' : 'name',
+      existing: { id: found.id, name: found.name, status: found.status as InstitutionStatus, communityId: typeof found.communityId === 'string' ? found.communityId : null },
+    };
+  }
+  return null;
+}
+
+/** What to tell someone adding a college that's already on Ruxstar, and where its button goes. */
+export function duplicateCopy(found: { field: 'name' | 'registrationNo'; existing: ExistingInstitution }): {
+  title: string;
+  message: string;
+  communityId: string | null;
+} {
+  const { existing } = found;
+  const why = found.field === 'registrationNo' ? 'It has the same registration number.' : 'It has the same name in the same city.';
+  if (existing.status === 'verified' && existing.communityId) {
+    return {
+      title: 'This college is already on Ruxstar',
+      message: `${existing.name} has its community here. ${why} Join it as a student, or ask its representatives to add you as one of them.`,
+      communityId: existing.communityId,
+    };
+  }
+  return {
+    title: 'This college is already waiting for review',
+    message: `Someone already asked for ${existing.name}’s page and Ruxstar is looking at it. ${why} Once it’s verified, ask its representatives to add you.`,
+    communityId: null,
+  };
 }
 
 export interface BankDraft {

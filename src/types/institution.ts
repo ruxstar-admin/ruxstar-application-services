@@ -91,6 +91,14 @@ export interface InstitutionPatch {
   coverId?: string | null;
 }
 
+/** An institution already on Ruxstar (waiting, verified or on hold) that a new page or a change would copy. */
+export interface ExistingInstitution {
+  id: string;
+  name: string;
+  status: InstitutionStatus;
+  communityId: string | null;
+}
+
 export interface InstitutionPerson {
   id: string;
   name: string;
