@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { WEBSITE_URL } from '@/constants/config';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { ProfileCertificates } from '@/features/certificates/components/ProfileCertificates';
 import { ProfileChecklist, type ProfileStep } from '@/features/profile/components/ProfileChecklist';
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
 import { ProfilePhotoSheet } from '@/features/profile/components/ProfilePhotoSheet';
@@ -167,6 +168,12 @@ export function ProfileScreen() {
               <Animated.View entering={rise(4)}>
                 <ProfileChecklist profile={data} onStep={openStep} />
               </Animated.View>
+
+              {data.certificates?.length ? (
+                <Animated.View entering={rise(4)}>
+                  <ProfileCertificates certificates={data.certificates} mine />
+                </Animated.View>
+              ) : null}
 
               <Animated.View entering={rise(5)} style={styles.tabs}>
                 {isVendor ? <SegmentedTabs options={TABS} value={tab} onChange={setTab} /> : null}

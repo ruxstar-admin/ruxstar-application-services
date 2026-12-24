@@ -1,5 +1,6 @@
 import type { RoleFlags } from '@/constants/roles';
-import type { Gender } from '@/types/profile';
+import type { CertificateCard } from '@/types/certificate';
+import type { Gender, ProfileAmbassador } from '@/types/profile';
 
 /** The API's `User` (GET /v1/account/me). */
 export interface AuthUser {
@@ -28,6 +29,10 @@ export interface AuthUser {
   /** Activity status: people you chat with see when you were last active. Off, you don't see theirs either. Missing from older APIs. */
   showActivity?: boolean;
   createdAt: string;
+  /** Your campus ambassador position. Missing from sign-in answers. */
+  ambassador?: ProfileAmbassador | null;
+  /** The certificates your public profile shows. Missing from sign-in answers. */
+  certificates?: CertificateCard[];
 }
 
 export interface AuthTokens {

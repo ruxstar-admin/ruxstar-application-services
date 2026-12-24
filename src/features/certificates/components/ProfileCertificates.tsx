@@ -10,8 +10,11 @@ import { certificateLine } from '../lib/certificates';
 
 const FIRST = 3;
 
-/** The certificates someone shows on their profile; each opens with its credential ID checked. */
-export function ProfileCertificates({ certificates }: { certificates: CertificateCard[] }) {
+/**
+ * The certificates someone shows on their profile; each opens with its credential ID checked. On your own (`mine`), a link
+ * to choose which to show.
+ */
+export function ProfileCertificates({ certificates, mine = false }: { certificates: CertificateCard[]; mine?: boolean }) {
   const router = useRouter();
   const [all, setAll] = useState(false);
   if (!certificates.length) return null;
@@ -29,6 +32,7 @@ export function ProfileCertificates({ certificates }: { certificates: Certificat
         />
       ))}
       {certificates.length > FIRST ? <TextLink label={all ? 'Show fewer' : `Show all ${certificates.length}`} muted onPress={() => setAll(!all)} /> : null}
+      {mine ? <TextLink label="Choose which to show" muted onPress={() => router.push('/(customer)/certificates')} /> : null}
     </View>
   );
 }

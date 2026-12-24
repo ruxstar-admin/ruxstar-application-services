@@ -38,6 +38,8 @@ const toProfile = (user: AuthUser): Profile => ({
   memberSince: monthYear(user.createdAt),
   badges: badgesOf(user.roles),
   verified: user.kyc.base === 'approved',
+  ambassador: user.ambassador ?? null,
+  certificates: user.certificates ?? [],
 });
 
 const fromPublic = (p: PublicProfileResponse): Profile => ({
