@@ -17,7 +17,7 @@ import { CommunityService } from '@/services/community-service';
 import { CommunityEventsService } from '@/services/events-service';
 import type { Community } from '@/types/community';
 import type { CommunityEventCard } from '@/types/events';
-import { canStartClub, membersLabel, runsEvents } from '../lib/roles';
+import { canProposeClub, canStartClub, membersLabel, runsEvents, seesClubProposals } from '../lib/roles';
 import { CommunityRow } from './CommunityRow';
 
 type TabProps = { community: Community; header: ReactElement; onRefresh: () => void };
@@ -111,6 +111,18 @@ export function ClubsTab({ community, header, onRefresh }: TabProps) {
             <View style={styles.action}>
               <PrimaryButton label="Start a club" variant="outline" onPress={() => router.push({ pathname: '/(customer)/community/new', params: { college: community.id } })} />
             </View>
+          ) : canProposeClub(community) ? (
+            <View style={styles.action}>
+              <PrimaryButton label="Propose a club" variant="outline" onPress={() => router.push({ pathname: '/(customer)/community/new', params: { propose: community.id } })} />
+            </View>
+          ) : null}
+          {seesClubProposals(community) ? (
+            <ListRow
+              icon="bulb-outline"
+              title="Club proposals"
+              subtitle={canStartClub(community) ? 'Clubs its students want, for you to answer' : 'Clubs you proposed, and their answers'}
+              onPress={() => router.push({ pathname: '/(customer)/community/[id]/club-proposals', params: { id: community.id } })}
+            />
           ) : null}
           <Text style={styles.note}>Clubs are for its students and representatives.</Text>
         </View>
@@ -196,7 +208,7 @@ export function ManageTab({ community, header, onRefresh }: TabProps) {
   const college = community.college;
   return (
     <Plain header={header} onRefresh={onRefresh}>
-      {college ? <ManageSection institution={{ id: college.institutionId, status: college.status, me: college.me }} /> : <View />}
+      {college ? <ManageSection institution={{ id: college.institutionId, status: college.status, me: college.me }} communityId={community.id} /> : <View />}
     </Plain>
   );
 }

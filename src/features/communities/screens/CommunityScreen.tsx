@@ -68,6 +68,10 @@ export function CommunityScreen() {
   const [failure, setFailure] = useState<string | null>(null);
 
   const admin = community?.myRole === 'admin';
+  const parentId = community?.parent?.id;
+  // A club's heads are chosen by its college's verified representatives, who may not be in the club.
+  const parent = useAsyncResource(() => (parentId ? CommunityService.get(token, parentId) : Promise.resolve(null)), parentId ?? '');
+  const runsParent = parent.data?.college?.me.representative === 'verified';
   const tabs = community ? tabsOf(community) : [];
   const tab = tabs.some((t) => t.key === picked) ? picked! : 'posts';
   const pinned = tab === 'announcements';
@@ -277,6 +281,14 @@ export function CommunityScreen() {
             title={community.parent.name}
             subtitle="Its college"
             onPress={() => pickMenu(() => router.push({ pathname: '/(customer)/community/[id]', params: { id: community.parent!.id } }))}
+          />
+        ) : null}
+        {runsParent ? (
+          <ListRow
+            icon="ribbon-outline"
+            title="Club heads"
+            subtitle="Who runs it, chosen by its college’s representatives"
+            onPress={() => pickMenu(() => router.push({ pathname: '/(customer)/community/[id]/heads', params: { id } }))}
           />
         ) : null}
         {community && canLeave(community) ? (

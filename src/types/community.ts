@@ -1,4 +1,4 @@
-import type { InstitutionMe, InstitutionStatus, InstitutionType, JoinBody } from './institution';
+import type { InstitutionMe, InstitutionPerson, InstitutionStatus, InstitutionType, JoinBody } from './institution';
 import type { Author, PostPhoto } from './social';
 
 /** Admins run a community; posters may post in it; members read it. */
@@ -54,4 +54,30 @@ export interface CommunityJoinResult extends Community {
 export interface CommunityMember extends Author {
   role: CommunityRole;
   joinedAt: string;
+}
+
+export type ClubProposalStatus = 'pending' | 'approved' | 'rejected';
+
+/** A linked student's idea for a club in their college community, which its verified representatives approve or turn down. */
+export interface ClubProposal {
+  id: string;
+  /** The college community. */
+  communityId: string;
+  name: string;
+  about: string;
+  status: ClubProposalStatus;
+  proposer: InstitutionPerson;
+  /** Who runs the club, once approved. */
+  head: InstitutionPerson | null;
+  /** The club made from it, once approved. */
+  club: { id: string; name: string; slug: string } | null;
+  /** Why the representatives turned it down, when they said. */
+  reason: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface ClubProposalBody {
+  name: string;
+  about?: string;
 }

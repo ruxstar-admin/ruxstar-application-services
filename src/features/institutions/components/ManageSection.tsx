@@ -16,8 +16,11 @@ type DeskPath =
   | '/(customer)/community/college/[id]/representatives'
   | '/(customer)/community/college/[id]/earnings';
 
-/** What the institution's representatives run from its page, or from its college community's Manage tab. */
-export function ManageSection({ institution }: { institution: Pick<Institution, 'id' | 'status' | 'me'> }) {
+/**
+ * What the institution's representatives run from its page, or from its college community's Manage tab (`communityId`, which
+ * adds its club proposals).
+ */
+export function ManageSection({ institution, communityId }: { institution: Pick<Institution, 'id' | 'status' | 'me'>; communityId?: string }) {
   const router = useRouter();
   const token = useAuthToken();
   const access = repAccess(institution);
@@ -47,6 +50,14 @@ export function ManageSection({ institution }: { institution: Pick<Institution, 
             subtitle="Who runs this page, and adding someone"
             onPress={() => go('/(customer)/community/college/[id]/representatives')}
           />
+          {communityId ? (
+            <ListRow
+              icon="bulb-outline"
+              title="Club proposals"
+              subtitle="Clubs its students want to start"
+              onPress={() => router.push({ pathname: '/(customer)/community/[id]/club-proposals', params: { id: communityId } })}
+            />
+          ) : null}
           {access.act ? (
             <ListRow
               icon="add-circle-outline"

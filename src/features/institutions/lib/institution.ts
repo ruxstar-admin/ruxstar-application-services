@@ -8,11 +8,13 @@ import type {
   InstitutionCard,
   InstitutionCreate,
   InstitutionPatch,
+  InstitutionPerson,
   InstitutionStatus,
   InstitutionType,
   JoinBody,
   MyInstitutions,
   MyRep,
+  Rep,
   RepProof,
   RepStatus,
   StatementEntry,
@@ -56,6 +58,30 @@ export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-IN'
 /** "B.Tech CSE · Year 2 · Roll 21A91", or null with none of them. */
 export const studentLine = (s: Pick<StudentLink, 'rollNo' | 'course' | 'year'>) =>
   [s.course, s.year ? `Year ${s.year}` : null, s.rollNo ? `Roll ${s.rollNo}` : null].filter(Boolean).join(' · ') || null;
+
+export interface Pickable {
+  person: InstitutionPerson;
+  line: string;
+}
+
+/**
+ * Who can be picked for an institution's club or certificate: its verified representatives first, then its linked students,
+ * each once, whose name or username has `q` in it.
+ */
+export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[], students: StudentLink[], q = ''): Pickable[] {
+  const seen = new Set<string>();
+  const wanted = q.trim().toLowerCase();
+  const matches = (p: InstitutionPerson) => !wanted || p.name.toLowerCase().includes(wanted) || !!p.username?.toLowerCase().includes(wanted);
+  const out: Pickable[] = [];
+  const add = (person: InstitutionPerson, line: string) => {
+    if (seen.has(person.id) || !matches(person)) return;
+    seen.add(person.id);
+    out.push({ person, line });
+  };
+  for (const r of reps) if (r.status === 'verified') add(r.user, `Representative · ${r.designation}`);
+  for (const s of students) if (s.status === 'active') add(s.user, studentLine(s) ?? 'Student');
+  return out;
+}
 
 /** "Ruxstar turned this down: No proof." — the reason ends the sentence, with a full stop unless it has one. */
 export const sentence = (text: string, reason?: string | null) => {

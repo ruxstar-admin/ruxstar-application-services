@@ -1,5 +1,22 @@
 import type { CollegeInfo, Community } from '@/types/community';
-import { canEditHere, canLeave, canPost, canRemove, canStartClub, communityLine, leaveCopy, membersLabel, placeIn, roleChanges, runsEvents, tabsOf } from '../roles';
+import {
+  canEditHere,
+  canLeave,
+  canPost,
+  canProposeClub,
+  canRemove,
+  canStartClub,
+  communityLine,
+  leaveCopy,
+  MAX_HEADS,
+  membersLabel,
+  placeIn,
+  roleChanges,
+  runsEvents,
+  seesClubProposals,
+  tabsOf,
+  toggleHead,
+} from '../roles';
 
 const college = (me: Partial<CollegeInfo['me']> = {}, status: CollegeInfo['status'] = 'verified'): CollegeInfo => ({
   institutionId: 'i1',
@@ -105,5 +122,31 @@ describe('where you stand', () => {
     expect(tabsOf({ kind: 'college', college: college() }).map((t) => t.key)).toEqual(['posts', 'announcements', 'events', 'clubs', 'about']);
     expect(tabsOf({ kind: 'college', college: college({ representative: 'pending' }) }).map((t) => t.key)).toContain('manage');
     expect(tabsOf({ kind: 'club', college: null }).map((t) => t.key)).toEqual(['posts', 'announcements', 'events', 'about']);
+  });
+});
+
+describe('club proposals and heads', () => {
+  it('lets a verified college’s linked students propose clubs, but not its representatives', () => {
+    expect(canProposeClub(ofCollege('member', { student: 'active' }))).toBe(true);
+    expect(canProposeClub(ofCollege('member', { student: 'active' }, 'suspended'))).toBe(false);
+    expect(canProposeClub(ofCollege(null, { student: 'requested' }))).toBe(false);
+    expect(canProposeClub(ofCollege('admin', { student: 'active', representative: 'verified' }))).toBe(false);
+    expect(canProposeClub(general('member'))).toBe(false);
+  });
+
+  it('shows proposals to its representatives and linked students', () => {
+    expect(seesClubProposals(ofCollege('admin', { representative: 'verified' }))).toBe(true);
+    expect(seesClubProposals(ofCollege('member', { student: 'active' }, 'suspended'))).toBe(true);
+    expect(seesClubProposals(ofCollege(null, { representative: 'pending' }))).toBe(false);
+    expect(seesClubProposals(general('admin'))).toBe(false);
+  });
+
+  it('adds and takes off heads, up to five', () => {
+    const people = Array.from({ length: 6 }, (_, i) => ({ id: `u${i}` }));
+    let heads: { id: string }[] = [];
+    for (const p of people) heads = toggleHead(heads, p);
+    expect(heads.map((h) => h.id)).toEqual(['u0', 'u1', 'u2', 'u3', 'u4']);
+    expect(heads).toHaveLength(MAX_HEADS);
+    expect(toggleHead(heads, { id: 'u2' }).map((h) => h.id)).toEqual(['u0', 'u1', 'u3', 'u4']);
   });
 });

@@ -1,6 +1,16 @@
 import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPut, type WriteOptions } from '@/lib/api-client';
 import { toAuthor, toPost, type ApiAuthor, type ApiPost } from '@/services/social-service';
-import type { Community, CommunityJoinBody, CommunityJoinResult, CommunityKind, CommunityMember, CommunityRole } from '@/types/community';
+import type {
+  ClubProposal,
+  ClubProposalBody,
+  ClubProposalStatus,
+  Community,
+  CommunityJoinBody,
+  CommunityJoinResult,
+  CommunityKind,
+  CommunityMember,
+  CommunityRole,
+} from '@/types/community';
 import type { Page } from '@/types/social';
 
 interface ApiMember extends ApiAuthor {
@@ -55,4 +65,20 @@ export const CommunityService = {
   /** Its admins only; you become the club's admin. CONFLICT while the college is on hold. */
   startClub: (token: string, id: string, body: { name: string; about?: string }, options: WriteOptions) =>
     apiPost<Community>(`${one(id)}/clubs`, body, token, options),
+
+  /** A linked student proposes a club in their college community; its representatives start clubs themselves (FORBIDDEN here). */
+  proposeClub: (token: string, id: string, body: ClubProposalBody, options: WriteOptions) =>
+    apiPost<ClubProposal>(`${one(id)}/club-proposals`, { ...body }, token, options),
+  /** Its verified representatives see every proposal; anyone else only their own. Newest first. */
+  clubProposals: (token: string, id: string, status?: ClubProposalStatus, cursor?: string) =>
+    apiGetPage<ClubProposal>(`${one(id)}/club-proposals`, token, { status, cursor }),
+  /** Makes the club, run by `headId` or else the proposer. Verified representatives only. */
+  approveProposal: (token: string, id: string, proposalId: string, headId: string | undefined, options: WriteOptions) =>
+    apiPost<ClubProposal>(`${one(id)}/club-proposals/${encodeURIComponent(proposalId)}/approve`, headId ? { headId } : {}, token, options),
+  /** The proposer reads the reason in their notification. */
+  rejectProposal: (token: string, id: string, proposalId: string, reason: string, options: WriteOptions) =>
+    apiPost<ClubProposal>(`${one(id)}/club-proposals/${encodeURIComponent(proposalId)}/reject`, reason ? { reason } : {}, token, options),
+  /** A club's heads (its admins), 1 to 5 linked students or verified representatives. Its college's representatives only. */
+  setHeads: async (token: string, id: string, userIds: string[], options: WriteOptions) =>
+    (await apiPut<ApiMember[]>(`${one(id)}/heads`, token, { userIds }, options)).map(toMember),
 };

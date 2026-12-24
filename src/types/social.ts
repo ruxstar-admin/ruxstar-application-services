@@ -212,4 +212,6 @@ export interface AppNotification {
   institutionRequestsId?: string;
   /** A club approved for you, or one you were made head of: tapping opens that community. */
   communityId?: string;
+  /** A club proposed in a college community you represent, or your proposal turned down: its club proposals. */
+  clubProposalsId?: string;
 }

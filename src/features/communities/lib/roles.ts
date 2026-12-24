@@ -1,6 +1,6 @@
 import { TYPE_LABEL } from '@/features/institutions/lib/institution';
 import { compactCount } from '@/lib/time';
-import type { Community, CommunityKind, CommunityRole } from '@/types/community';
+import type { ClubProposalStatus, Community, CommunityKind, CommunityRole } from '@/types/community';
 
 export const ROLE_LABEL: Record<CommunityRole, string> = { admin: 'Admin', poster: 'Can post', member: 'Member' };
 
@@ -95,6 +95,31 @@ export function leaveCopy(community: Pick<Community, 'myRole' | 'memberCount' | 
 /** A college's verified representatives start its clubs, unless Ruxstar has it on hold. */
 export const canStartClub = (c: Pick<Community, 'kind' | 'college'>) =>
   c.kind === 'college' && c.college?.me.representative === 'verified' && c.college.status === 'verified';
+
+const representsIt = (c: Pick<Community, 'kind' | 'college'>) => c.kind === 'college' && c.college?.me.representative === 'verified';
+
+/** A verified college's linked students propose clubs; its representatives start them instead. */
+export const canProposeClub = (c: Pick<Community, 'kind' | 'college'>) =>
+  c.kind === 'college' && c.college?.status === 'verified' && c.college.me.student === 'active' && !representsIt(c);
+
+/** Its verified representatives answer every club proposal; its students see their own. */
+export const seesClubProposals = (c: Pick<Community, 'kind' | 'college'>) =>
+  c.kind === 'college' && (representsIt(c) || c.college?.me.student === 'active');
+
+/** Who a club's college's verified representatives can make its heads: its admins, 1 to 5 of them. */
+export const MAX_HEADS = 5;
+
+export const PROPOSAL_STATUS: Record<ClubProposalStatus, { label: string; tone: 'warning' | 'success' | 'error' }> = {
+  pending: { label: 'Waiting', tone: 'warning' },
+  approved: { label: 'Approved', tone: 'success' },
+  rejected: { label: 'Turned down', tone: 'error' },
+};
+
+/** The heads after adding or taking off one person, kept in order, never more than five. */
+export function toggleHead<T extends { id: string }>(heads: T[], person: T): T[] {
+  if (heads.some((h) => h.id === person.id)) return heads.filter((h) => h.id !== person.id);
+  return heads.length >= MAX_HEADS ? heads : [...heads, person];
+}
 
 /** The sections of a community's page. Clubs only in a college; Manage for a college's representatives. */
 export type CommunityTab = 'posts' | 'announcements' | 'events' | 'clubs' | 'about' | 'manage';

@@ -13,6 +13,7 @@ import {
   moduleLabel,
   pageDraftOf,
   patchBody,
+  peopleToPick,
   proofDraftOf,
   repAccess,
   repNotice,
@@ -250,5 +251,41 @@ describe('duplicateOf and duplicateCopy', () => {
       expect(waiting).toMatchObject({ title: 'This college is already waiting for review', communityId: null });
       expect(waiting.message).toContain('registration number');
     }
+  });
+});
+
+describe('peopleToPick', () => {
+  const person = (id: string, name: string, username: string | null = null) => ({ id, name, username, avatarUrl: null });
+  const link = (id: string, name: string, status: 'active' | 'requested' | 'ended', course: string | null = 'B.Com') => ({
+    id: `l${id}`,
+    user: person(id, name, name.toLowerCase()),
+    rollNo: null,
+    course,
+    year: 2,
+    status,
+    requestedAt: '2026-12-01T00:00:00.000Z',
+    startAt: null,
+    endAt: null,
+    endReason: null,
+    reason: null,
+  });
+
+  it('lists verified representatives first, then linked students, each once', () => {
+    const reps = [
+      { user: person('r1', 'Principal Rao'), status: 'verified' as const, designation: 'Principal' },
+      { user: person('r2', 'Asked Rep'), status: 'pending' as const, designation: 'Dean' },
+    ];
+    const students = [link('s1', 'Asha', 'active'), link('s2', 'Ravi', 'requested'), link('r1', 'Principal Rao', 'active'), link('s3', 'Meena', 'active', null)];
+    expect(peopleToPick(reps, students).map((p) => [p.person.id, p.line])).toEqual([
+      ['r1', 'Representative · Principal'],
+      ['s1', 'B.Com · Year 2'],
+      ['s3', 'Year 2'],
+    ]);
+  });
+
+  it('filters by name or username', () => {
+    const students = [link('s1', 'Asha', 'active'), link('s2', 'Meena', 'active')];
+    expect(peopleToPick([], students, ' mee').map((p) => p.person.id)).toEqual(['s2']);
+    expect(peopleToPick([], students, 'ASH').map((p) => p.person.id)).toEqual(['s1']);
   });
 });
