@@ -214,4 +214,6 @@ export interface AppNotification {
   communityId?: string;
   /** A club proposed in a college community you represent, or your proposal turned down: its club proposals. */
   clubProposalsId?: string;
+  /** A student applied to be a campus ambassador of an institution you represent: its ambassadors. */
+  institutionAmbassadorsId?: string;
 }

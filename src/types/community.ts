@@ -1,4 +1,4 @@
-import type { InstitutionMe, InstitutionPerson, InstitutionStatus, InstitutionType, JoinBody } from './institution';
+import type { Ambassador, InstitutionMe, InstitutionPerson, InstitutionStatus, InstitutionType, JoinBody } from './institution';
 import type { Author, PostPhoto } from './social';
 
 /** Admins run a community; posters may post in it; members read it. */
@@ -40,6 +40,8 @@ export interface Community {
   parent: { id: string; name: string; slug: string } | null;
   /** Only on a college community. */
   college: CollegeInfo | null;
+  /** A college's campus ambassadors, in position order; empty elsewhere. */
+  ambassadors: Ambassador[];
   createdAt: string;
 }
 

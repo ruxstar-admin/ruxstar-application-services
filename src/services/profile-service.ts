@@ -57,6 +57,7 @@ const fromPublic = (p: PublicProfileResponse): Profile => ({
   memberSince: monthYear(p.memberSince),
   badges: badgesOf(p.badges),
   verified: p.badges.verified,
+  ambassador: p.ambassador ?? null,
 });
 
 /** Empty strings clear a field, which the API takes as null. */

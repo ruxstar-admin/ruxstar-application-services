@@ -9,6 +9,8 @@ import { Brand, Spacing, Typography } from '@/constants/theme';
 import { Fact, Facts, Section } from '@/features/coaching/components/Parts';
 import { EVENT_STATUS, dayText, placeLine, timeText } from '@/features/events/lib/events';
 import { ManageSection } from '@/features/institutions/components/ManageSection';
+import { PersonRow } from '@/features/institutions/components/PersonRow';
+import { POSITION_LABEL } from '@/features/institutions/lib/ambassadors';
 import { TYPE_LABEL, countLabel } from '@/features/institutions/lib/institution';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
@@ -190,6 +192,29 @@ export function AboutTab({ community, header, onRefresh }: TabProps) {
             subtitle="Its college. Only its students and representatives can join this club."
             onPress={() => router.push({ pathname: '/(customer)/community/[id]', params: { id: community.parent!.id } })}
           />
+        ) : null}
+        {college && college.status === 'verified' ? (
+          <>
+            <Section title="Campus ambassadors" />
+            {community.ambassadors.map((a) => (
+              <PersonRow
+                key={a.position}
+                person={a.user}
+                lines={[POSITION_LABEL[a.position]]}
+                onPress={a.user.username ? () => router.push({ pathname: '/(customer)/user/[id]', params: { id: a.user.username! } }) : undefined}
+              />
+            ))}
+            {college.me.representative === 'verified' || college.me.student === 'active' ? (
+              <ListRow
+                icon="star-outline"
+                title={community.ambassadors.length ? 'All ambassador positions' : 'No ambassadors yet'}
+                subtitle={college.me.representative === 'verified' ? 'Applications for you to back' : 'Apply, or see your application'}
+                onPress={() => router.push({ pathname: '/(customer)/community/college/[id]/ambassadors', params: { id: college.institutionId } })}
+              />
+            ) : !community.ambassadors.length ? (
+              <Text style={styles.note}>None yet. Its linked students can apply.</Text>
+            ) : null}
+          </>
         ) : null}
         <Section title="Members" />
         <ListRow

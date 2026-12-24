@@ -1,3 +1,5 @@
+import type { AmbassadorPosition } from './institution';
+
 export type Gender = 'male' | 'female' | 'other';
 export type ProfileBadge = 'user' | 'vendor' | 'trainer' | 'delivery';
 
@@ -23,6 +25,13 @@ export interface Profile {
   gender?: Gender;
   /** Empty when not set. Shown on the profile. */
   city: string;
+  /** Their campus ambassador position, on public profiles. */
+  ambassador?: ProfileAmbassador | null;
+}
+
+export interface ProfileAmbassador {
+  position: AmbassadorPosition;
+  college: { id: string; name: string; communityId: string | null };
 }
 
 /** The API's `PublicProfile` (GET /v1/account/profiles/{ref}). Never phone, email, date of birth or gender. */
@@ -36,6 +45,7 @@ export interface PublicProfileResponse {
   badges: { verified: boolean; vendor: boolean; delivery: boolean };
   stats: { posts: number; engagements: number; followers: number; following: number };
   memberSince: string;
+  ambassador: ProfileAmbassador | null;
 }
 
 /** The photo has its own calls (ProfileService.setPhoto / removePhoto). */

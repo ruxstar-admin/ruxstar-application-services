@@ -234,3 +234,34 @@ export interface InstitutionPayout {
 export interface Statement extends StatementMonth {
   entries: StatementEntry[];
 }
+
+export type AmbassadorPosition = 'campus_lead' | 'community_lead' | 'content_creator' | 'business_lead' | 'event_lead';
+/** `applied` waits for Ruxstar; `ended` when they stopped being a linked student. */
+export type AmbassadorStatus = 'applied' | 'approved' | 'rejected' | 'withdrawn' | 'removed' | 'ended';
+
+/** One of a verified college's campus ambassadors; one person per position. */
+export interface Ambassador {
+  position: AmbassadorPosition;
+  user: InstitutionPerson;
+}
+
+/** A linked student's application to be a campus ambassador, backed by its representatives and decided by Ruxstar. */
+export interface AmbassadorApplication {
+  id: string;
+  position: AmbassadorPosition;
+  user: InstitutionPerson;
+  pitch: string;
+  status: AmbassadorStatus;
+  endorsements: { user: InstitutionPerson; at: string }[];
+  /** Ruxstar's reason for turning it down or removing them. */
+  reason: string | null;
+  decidedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+}
+
+export interface AmbassadorApply {
+  position: AmbassadorPosition;
+  /** 20 to 600 characters. */
+  pitch: string;
+}

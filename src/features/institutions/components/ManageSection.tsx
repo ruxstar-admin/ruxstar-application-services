@@ -14,7 +14,8 @@ type DeskPath =
   | '/(customer)/community/college/[id]/requests'
   | '/(customer)/community/college/[id]/students'
   | '/(customer)/community/college/[id]/representatives'
-  | '/(customer)/community/college/[id]/earnings';
+  | '/(customer)/community/college/[id]/earnings'
+  | '/(customer)/community/college/[id]/ambassadors';
 
 /**
  * What the institution's representatives run from its page, or from its college community's Manage tab (`communityId`, which
@@ -50,6 +51,9 @@ export function ManageSection({ institution, communityId }: { institution: Pick<
             subtitle="Who runs this page, and adding someone"
             onPress={() => go('/(customer)/community/college/[id]/representatives')}
           />
+          {institution.status === 'verified' ? (
+            <ListRow icon="star-outline" title="Campus ambassadors" subtitle="Applications to back" onPress={() => go('/(customer)/community/college/[id]/ambassadors')} />
+          ) : null}
           {communityId ? (
             <ListRow
               icon="bulb-outline"

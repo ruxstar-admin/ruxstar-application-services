@@ -1,6 +1,10 @@
 import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPut, type WriteOptions } from '@/lib/api-client';
 import type { Community } from '@/types/community';
 import type {
+  Ambassador,
+  AmbassadorApplication,
+  AmbassadorApply,
+  AmbassadorStatus,
   BankBody,
   Institution,
   InstitutionCard,
@@ -78,4 +82,21 @@ export const InstitutionService = {
   statement: (token: string, id: string, month: string) => apiGet<Statement>(`${one(id)}/statements/${encodeURIComponent(month)}`, token),
   /** What Ruxstar has paid the institution, newest first. */
   payouts: (token: string, id: string, cursor?: string) => apiGetPage<InstitutionPayout>(`${one(id)}/payouts`, token, { cursor }),
+
+  /** A verified college's campus ambassadors, in position order, on one page. */
+  ambassadors: (token: string, id: string) => apiGetPage<Ambassador>(`${one(id)}/ambassadors`, token),
+  /** Its linked students apply for a position no one holds, one open application at a time. */
+  applyAmbassador: (token: string, id: string, body: AmbassadorApply, options: WriteOptions) =>
+    apiPost<AmbassadorApplication>(`${one(id)}/ambassadors/apply`, { ...body }, token, options),
+  /** Your applications there, newest first, with Ruxstar's answers. */
+  myAmbassador: (token: string, id: string) => apiGetPage<AmbassadorApplication>(`${one(id)}/ambassadors/me`, token),
+  /** Takes back your open application. */
+  withdrawAmbassador: (token: string, id: string, options: WriteOptions) =>
+    apiPost<AmbassadorApplication>(`${one(id)}/ambassadors/withdraw`, undefined, token, options),
+  /** Verified representatives: applications and ambassadors, open applications without `status`. */
+  ambassadorApplications: (token: string, id: string, status?: AmbassadorStatus, cursor?: string) =>
+    apiGetPage<AmbassadorApplication>(`${one(id)}/ambassador-applications`, token, { status, cursor }),
+  /** Verified representatives back an open application for Ruxstar to see; backing it again changes nothing. */
+  endorseAmbassador: (token: string, id: string, applicationId: string, options: WriteOptions) =>
+    apiPost<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/endorse`, undefined, token, options),
 };

@@ -1,9 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { ambassadorTitle } from '@/features/institutions/lib/ambassadors';
 import { VerifiedTick } from '@/features/kyc/components/VerifiedTick';
 import { Feedback } from '@/lib/haptics';
 import { compactCount } from '@/lib/time';
@@ -95,7 +97,9 @@ function ProfileAvatar({ name, uri, onPress, editable }: { name: string; uri?: s
 
 /** Identity block shared by your profile and other people's: avatar, counts, handle, bio, city, role badges. */
 export function ProfileHeader({ profile, name, onPressAvatar, editable, onOpenPeople }: ProfileHeaderProps) {
+  const router = useRouter();
   const roleBadges = profile.badges.filter((b): b is Exclude<ProfileBadge, 'user'> => b !== 'user');
+  const ambassador = profile.ambassador;
   return (
     <View style={styles.container}>
       <Animated.View entering={rise(0)} style={styles.topRow}>
@@ -123,11 +127,22 @@ export function ProfileHeader({ profile, name, onPressAvatar, editable, onOpenPe
         <Text style={styles.member}>Member since {profile.memberSince}</Text>
       </Animated.View>
 
-      {roleBadges.length > 0 ? (
+      {roleBadges.length > 0 || ambassador ? (
         <Animated.View entering={rise(2)} style={styles.badges}>
           {roleBadges.map((badge) => (
             <Badge key={badge} label={BADGE_LABELS[badge]} tone="accent" />
           ))}
+          {ambassador ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`${ambassadorTitle(ambassador.position, ambassador.college.name)}. Open its community`}
+              disabled={!ambassador.college.communityId}
+              hitSlop={6}
+              onPress={() => router.push({ pathname: '/(customer)/community/[id]', params: { id: ambassador.college.communityId! } })}
+            >
+              <Badge label={ambassadorTitle(ambassador.position, ambassador.college.name)} tone="success" />
+            </Pressable>
+          ) : null}
         </Animated.View>
       ) : null}
     </View>
