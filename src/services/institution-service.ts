@@ -22,6 +22,7 @@ import type {
   Statement,
   StatementMonth,
   StudentLink,
+  WelcomeKit,
 } from '@/types/institution';
 
 type Done = { done: true };
@@ -99,4 +100,11 @@ export const InstitutionService = {
   /** Verified representatives back an open application for Ruxstar to see; backing it again changes nothing. */
   endorseAmbassador: (token: string, id: string, applicationId: string, options: WriteOptions) =>
     apiPost<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/endorse`, undefined, token, options),
+  /** Its representatives: NOT_FOUND until Ruxstar sends it. */
+  welcomeKit: (token: string, id: string) => apiGet<WelcomeKit>(`${one(id)}/welcome-kit`, token),
+  /** Verified representatives: posts its announcement, with the poster, in the college community as you. */
+  approveWelcomeKit: (token: string, id: string, options: WriteOptions) => apiPost<WelcomeKit>(`${one(id)}/welcome-kit/approve`, undefined, token, options),
+  /** Verified representatives: `note` is 3 to 500 characters. */
+  requestWelcomeKitChanges: (token: string, id: string, note: string, options: WriteOptions) =>
+    apiPost<WelcomeKit>(`${one(id)}/welcome-kit/request-changes`, { note }, token, options),
 };

@@ -11,7 +11,7 @@ const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, '_') || 'file';
  */
 export async function shareFromLink(url: string, { folder, name, mimeType }: { folder: string[]; name: string; mimeType: string }) {
   if (!(await Sharing.isAvailableAsync())) {
-    await Linking.openURL(`${url}&download=1`);
+    await Linking.openURL(`${url}${url.includes('?') ? '&' : '?'}download=1`);
     return;
   }
   const dir = new Directory(Paths.cache, ...folder);

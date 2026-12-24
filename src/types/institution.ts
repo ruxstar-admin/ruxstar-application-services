@@ -265,3 +265,31 @@ export interface AmbassadorApply {
   /** 20 to 600 characters. */
   pitch: string;
 }
+
+/**
+ * `draft` while Ruxstar prepares it; `ready` waits for the college's verified representatives; `changes` after they asked
+ * for some; `approved` posted its announcement in the college community.
+ */
+export type WelcomeKitStatus = 'draft' | 'ready' | 'changes' | 'approved';
+
+/** What Ruxstar sends a newly verified college: a QR code to its community, a welcome announcement, a poster and a reel. */
+export interface WelcomeKit {
+  institutionId: string;
+  communityId: string;
+  /** The college community's web link the QR code opens. */
+  link: string;
+  /** A PNG to print for the campus. */
+  qr: { url: string; width: number };
+  announcement: string;
+  poster: PostPhoto | null;
+  reelUrl: string | null;
+  status: WelcomeKitStatus;
+  /** What the representatives asked to change. */
+  note: string | null;
+  sentAt: string | null;
+  decidedBy: InstitutionPerson | null;
+  decidedAt: string | null;
+  /** The announcement, once approved. */
+  postId: string | null;
+  updatedAt: string;
+}

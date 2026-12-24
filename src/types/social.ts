@@ -216,4 +216,6 @@ export interface AppNotification {
   clubProposalsId?: string;
   /** A student applied to be a campus ambassador of an institution you represent: its ambassadors. */
   institutionAmbassadorsId?: string;
+  /** Ruxstar sent the welcome kit of an institution you represent (its id). */
+  welcomeKitId?: string;
 }

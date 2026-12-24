@@ -134,6 +134,7 @@ describe('notificationHref', () => {
       'community',
       'club_proposals',
       'institution_ambassadors',
+      'institution_welcome_kit',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -171,6 +172,10 @@ describe('notificationHref', () => {
     expect(notificationHref(notificationLink('institution_ambassadors', 'i3'))).toEqual({
       pathname: '/(customer)/community/college/[id]/ambassadors',
       params: { id: 'i3' },
+    });
+    expect(notificationHref(notificationLink('institution_welcome_kit', 'i4'))).toEqual({
+      pathname: '/(customer)/community/college/[id]/welcome-kit',
+      params: { id: 'i4' },
     });
   });
 
