@@ -5,8 +5,6 @@ export const ISSUER_MAX = 80;
 export const TITLE_MIN = 3;
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 1000;
-export const REVOKE_MIN = 3;
-export const REVOKE_MAX = 300;
 
 /** Credential IDs look like RX-7K2M-9QHD-W4TP. */
 const CREDENTIAL = /^RX-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;

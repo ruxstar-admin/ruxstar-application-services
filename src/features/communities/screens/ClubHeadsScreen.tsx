@@ -19,22 +19,11 @@ import type { Community, CommunityMember } from '@/types/community';
 import type { InstitutionPerson } from '@/types/institution';
 import { MAX_HEADS, toggleHead } from '../lib/roles';
 
-/** Enough pages of a club's members to find all of its admins. */
-const MAX_PAGES = 10;
-
 const personOf = (m: CommunityMember): InstitutionPerson => ({ id: m.id, name: m.name, username: m.username, avatarUrl: m.avatarUrl ?? null });
 
 async function clubAndHeads(token: string, id: string): Promise<{ club: Community; heads: InstitutionPerson[] }> {
-  const club = await CommunityService.get(token, id);
-  const heads: InstitutionPerson[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { items, nextCursor } = await CommunityService.members(token, id, cursor);
-    heads.push(...items.filter((m) => m.role === 'admin').map(personOf));
-    if (!nextCursor) break;
-    cursor = nextCursor;
-  }
-  return { club, heads };
+  const [club, heads] = await Promise.all([CommunityService.get(token, id), CommunityService.heads(token, id)]);
+  return { club, heads: heads.map(personOf) };
 }
 
 function Form({ club, current }: { club: Community; current: InstitutionPerson[] }) {

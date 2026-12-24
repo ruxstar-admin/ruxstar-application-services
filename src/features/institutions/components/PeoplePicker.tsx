@@ -1,36 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
+import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { errorText } from '@/features/events/lib/messages';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { usePaginated } from '@/hooks/use-paginated';
 import { InstitutionService } from '@/services/institution-service';
 import type { InstitutionPerson, Rep, StudentLink } from '@/types/institution';
 import { peopleToPick } from '../lib/institution';
 import { PersonRow } from './PersonRow';
 
-/** Enough pages of linked students for any one college's picker; the list is searched on the phone. */
-const MAX_PAGES = 10;
-
-async function everyStudent(token: string, id: string): Promise<StudentLink[]> {
-  const all: StudentLink[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { items, nextCursor } = await InstitutionService.students(token, id, cursor);
-    all.push(...items);
-    if (!nextCursor) break;
-    cursor = nextCursor;
-  }
-  return all;
-}
+/** The API takes searches of 1 to 60 characters. */
+const Q_MAX = 60;
+const NONE = { items: [] as StudentLink[], nextCursor: null };
 
 /**
  * Picks one of an institution's linked students, or with `withReps` one of its verified representatives too, for a club's
- * head, or with `former` its former students too, for a certificate. `chosen` ticks the people already picked.
+ * head, or with `former` its former students too, for a certificate. Students are searched by the API, by name, username or
+ * roll number. `chosen` ticks the people already picked.
  */
 export function PeoplePicker({
   visible,
@@ -55,26 +48,44 @@ export function PeoplePicker({
 }) {
   const token = useAuthToken();
   const [q, setQ] = useState('');
-  const people = useAsyncResource(
-    async () => {
-      if (!visible) return null;
-      const [reps, students] = await Promise.all([
-        withReps ? InstitutionService.representatives(token, institutionId).then((p) => p.items) : Promise.resolve([] as Rep[]),
-        everyStudent(token, institutionId),
-      ]);
-      return { reps, students };
-    },
+  const term = useDebouncedValue(q.trim(), 300);
+  const reps = useAsyncResource(
+    () => (visible && withReps ? InstitutionService.representatives(token, institutionId).then((p) => p.items) : Promise.resolve([] as Rep[])),
     `${institutionId}:${withReps}:${visible}`,
   );
-  const shown = people.data ? peopleToPick(people.data.reps, people.data.students, q, { former }) : [];
+  const students = usePaginated((cursor) =>
+    visible ? InstitutionService.students(token, institutionId, { q: term || undefined, status: former ? 'all' : 'active' }, cursor) : Promise.resolve(NONE),
+  );
+  const { retry } = students;
+
+  // The first page loads on mount; opening the sheet or a new search starts over.
+  const searched = useRef(`${visible}|${term}`);
+  useEffect(() => {
+    const next = `${visible}|${term}`;
+    if (searched.current === next) return;
+    searched.current = next;
+    retry();
+  }, [visible, term, retry]);
+
+  const shown = peopleToPick(reps.data ?? [], students.items, term, { former });
+  const loading = (reps.loading && !reps.data) || students.loading;
+  const failure = reps.error ?? students.error;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title}>
       {note ? <Text style={styles.note}>{note}</Text> : null}
-      <InputField value={q} onChangeText={setQ} placeholder="Search by name or username" autoCapitalize="none" />
-      {people.error ? <ErrorBanner message={errorText(people.error)} onRetry={people.reload} /> : null}
+      <InputField value={q} onChangeText={setQ} placeholder="Search by name, username or roll number" autoCapitalize="none" maxLength={Q_MAX} />
+      {failure ? (
+        <ErrorBanner
+          message={errorText(failure)}
+          onRetry={() => {
+            reps.reload();
+            retry();
+          }}
+        />
+      ) : null}
       <View style={styles.list}>
-        {people.loading && !people.data ? (
+        {loading ? (
           <ActivityIndicator color={Brand.primarySoft} style={styles.loading} />
         ) : (
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.rows}>
@@ -87,7 +98,12 @@ export function PeoplePicker({
                 onPress={() => onPick(person)}
               />
             ))}
-            {people.data && !shown.length ? <Text style={styles.note}>{q.trim() ? 'No one by that name.' : 'No linked students yet.'}</Text> : null}
+            {!shown.length && !failure ? <Text style={styles.note}>{term ? 'No one matches that.' : former ? 'No students yet.' : 'No linked students yet.'}</Text> : null}
+            {students.loadingMore ? (
+              <ActivityIndicator color={Brand.primarySoft} />
+            ) : students.hasMore ? (
+              <TextLink label="Show more students" onPress={students.loadMore} />
+            ) : null}
           </ScrollView>
         )}
       </View>

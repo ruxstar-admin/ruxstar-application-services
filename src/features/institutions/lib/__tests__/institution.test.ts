@@ -283,10 +283,14 @@ describe('peopleToPick', () => {
     ]);
   });
 
-  it('filters by name or username', () => {
-    const students = [link('s1', 'Asha', 'active'), link('s2', 'Meena', 'active')];
-    expect(peopleToPick([], students, ' mee').map((p) => p.person.id)).toEqual(['s2']);
-    expect(peopleToPick([], students, 'ASH').map((p) => p.person.id)).toEqual(['s1']);
+  it('searches representatives by name or username, and leaves students to the API', () => {
+    const reps = [
+      { user: person('r1', 'Principal Rao', 'rao'), status: 'verified' as const, designation: 'Principal' },
+      { user: person('r2', 'Dean Meena', 'dean'), status: 'verified' as const, designation: 'Dean' },
+    ];
+    const students = [link('s1', 'Asha', 'active')];
+    expect(peopleToPick(reps, students, ' mee').map((p) => p.person.id)).toEqual(['r2', 's1']);
+    expect(peopleToPick(reps, students, 'RAO').map((p) => p.person.id)).toEqual(['r1', 's1']);
   });
 
   it('adds former students after current ones when asked', () => {

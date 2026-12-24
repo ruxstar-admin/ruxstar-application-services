@@ -148,6 +148,12 @@ export interface JoinBody {
 
 export type StudentLinkStatus = 'requested' | 'rejected' | 'active' | 'ended';
 
+/** `all` is its linked and former students. */
+export interface StudentFilters {
+  q?: string;
+  status?: 'active' | 'ended' | 'all';
+}
+
 export interface StudentLink {
   id: string;
   user: InstitutionPerson;

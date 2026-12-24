@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { errorText } from '@/features/events/lib/messages';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
@@ -26,9 +27,17 @@ export function JoinRequestsScreen() {
   const router = useRouter();
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const list = usePaginated((cursor) => InstitutionService.requests(token, id, cursor));
-  const { setItems } = list;
+  const [q, setQ] = useState('');
+  const term = useDebouncedValue(q.trim(), 300);
+  const list = usePaginated((cursor) => InstitutionService.requests(token, id, term, cursor));
+  const { setItems, retry } = list;
   useRefetchOnFocus(list.refresh);
+  const searched = useRef(term);
+  useEffect(() => {
+    if (searched.current === term) return;
+    searched.current = term;
+    retry();
+  }, [term, retry]);
 
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -93,6 +102,7 @@ export function JoinRequestsScreen() {
       <View style={styles.header}>
         <ScreenHeader title="Join requests" onBack={() => router.back()} />
         <Text style={styles.small}>Approve only people you know study there. Approving ends their link to any other institution.</Text>
+        <InputField value={q} onChangeText={setQ} placeholder="Search by name, username or roll number" autoCapitalize="none" maxLength={60} />
         {failure && !rejecting ? <ErrorBanner message={failure} /> : null}
       </View>
 
@@ -113,7 +123,13 @@ export function JoinRequestsScreen() {
           onEndReached={list.loadMore}
           onEndReachedThreshold={0.5}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
-          ListEmptyComponent={<EmptyState icon="checkmark-done-outline" title="No one waiting" message="Students who ask to join show up here." />}
+          ListEmptyComponent={
+            term ? (
+              <EmptyState icon="search-outline" title="No one matches that" message="Try a name, username or roll number." />
+            ) : (
+              <EmptyState icon="checkmark-done-outline" title="No one waiting" message="Students who ask to join show up here." />
+            )
+          }
           ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
         />
       )}

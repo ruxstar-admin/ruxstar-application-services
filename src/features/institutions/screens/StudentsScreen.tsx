@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,12 +6,14 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { InputField } from '@/components/ui/InputField';
 import { ListRow } from '@/components/ui/ListRow';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
 import { errorText } from '@/features/events/lib/messages';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
@@ -21,14 +23,22 @@ import type { StudentLink } from '@/types/institution';
 import { PersonRow } from '../components/PersonRow';
 import { dayText, studentLine } from '../lib/institution';
 
-/** The institution's linked students, newest first. Its verified representatives remove one here. */
+/** The institution's linked students, newest first, searched by name, username or roll number. Its verified representatives remove one here. */
 export function StudentsScreen() {
   const router = useRouter();
   const token = useAuthToken();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const list = usePaginated((cursor) => InstitutionService.students(token, id, cursor));
-  const { setItems } = list;
+  const [q, setQ] = useState('');
+  const term = useDebouncedValue(q.trim(), 300);
+  const list = usePaginated((cursor) => InstitutionService.students(token, id, { q: term }, cursor));
+  const { setItems, retry } = list;
   useRefetchOnFocus(list.refresh);
+  const searched = useRef(term);
+  useEffect(() => {
+    if (searched.current === term) return;
+    searched.current = term;
+    retry();
+  }, [term, retry]);
 
   const [picked, setPicked] = useState<StudentLink | null>(null);
   const [removing, setRemoving] = useState<StudentLink | null>(null);
@@ -64,6 +74,7 @@ export function StudentsScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <ScreenHeader title="Students" onBack={() => router.back()} />
+        <InputField value={q} onChangeText={setQ} placeholder="Search by name, username or roll number" autoCapitalize="none" maxLength={60} />
         {failure && !removing ? <ErrorBanner message={failure} /> : null}
       </View>
 
@@ -84,7 +95,13 @@ export function StudentsScreen() {
           onEndReached={list.loadMore}
           onEndReachedThreshold={0.5}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
-          ListEmptyComponent={<EmptyState icon="school-outline" title="No students yet" message="Students you approve show up here." />}
+          ListEmptyComponent={
+            term ? (
+              <EmptyState icon="search-outline" title="No one matches that" message="Try a name, username or roll number." />
+            ) : (
+              <EmptyState icon="school-outline" title="No students yet" message="Students you approve show up here." />
+            )
+          }
           ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
         />
       )}

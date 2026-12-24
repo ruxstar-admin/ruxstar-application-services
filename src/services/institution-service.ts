@@ -21,6 +21,7 @@ import type {
   RepProof,
   Statement,
   StatementMonth,
+  StudentFilters,
   StudentLink,
   WelcomeKit,
 } from '@/types/institution';
@@ -64,13 +65,16 @@ export const InstitutionService = {
   sendMyProof: (token: string, id: string, body: RepProof, options: WriteOptions) =>
     apiPut<Rep>(`${one(id)}/representatives/me`, token, { ...body }, options),
 
-  requests: (token: string, id: string, cursor?: string) => apiGetPage<StudentLink>(`${one(id)}/requests`, token, { cursor }),
+  /** `q` (1 to 60 characters) matches a name, username or roll number. */
+  requests: (token: string, id: string, q?: string, cursor?: string) => apiGetPage<StudentLink>(`${one(id)}/requests`, token, { q: q?.trim() || undefined, cursor }),
   approve: (token: string, id: string, requestId: string, options: WriteOptions) =>
     apiPost<StudentLink>(`${one(id)}/requests/${encodeURIComponent(requestId)}/approve`, undefined, token, options),
   /** The student reads the reason in their notification. */
   reject: (token: string, id: string, requestId: string, reason: string, options: WriteOptions) =>
     apiPost<StudentLink>(`${one(id)}/requests/${encodeURIComponent(requestId)}/reject`, reason ? { reason } : {}, token, options),
-  students: (token: string, id: string, cursor?: string) => apiGetPage<StudentLink>(`${one(id)}/students`, token, { cursor }),
+  /** Linked students without `status`; `q` (1 to 60 characters) matches a name, username or roll number. */
+  students: (token: string, id: string, filters: StudentFilters = {}, cursor?: string) =>
+    apiGetPage<StudentLink>(`${one(id)}/students`, token, { q: filters.q?.trim() || undefined, status: filters.status, cursor }),
   /** Their link is kept as history, and they leave its clubs. */
   removeStudent: (token: string, id: string, userId: string, options: WriteOptions) =>
     apiDelete<Done>(`${one(id)}/students/${encodeURIComponent(userId)}`, token, undefined, options),

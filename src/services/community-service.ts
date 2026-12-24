@@ -78,6 +78,8 @@ export const CommunityService = {
   /** The proposer reads the reason in their notification. */
   rejectProposal: (token: string, id: string, proposalId: string, reason: string, options: WriteOptions) =>
     apiPost<ClubProposal>(`${one(id)}/club-proposals/${encodeURIComponent(proposalId)}/reject`, reason ? { reason } : {}, token, options),
+  /** A club's heads (its admins), for anyone. NOT_FOUND for communities that aren't clubs. */
+  heads: async (token: string, id: string) => (await apiGet<ApiMember[]>(`${one(id)}/heads`, token)).map(toMember),
   /** A club's heads (its admins), 1 to 5 linked students or verified representatives. Its college's representatives only. */
   setHeads: async (token: string, id: string, userIds: string[], options: WriteOptions) =>
     (await apiPut<ApiMember[]>(`${one(id)}/heads`, token, { userIds }, options)).map(toMember),

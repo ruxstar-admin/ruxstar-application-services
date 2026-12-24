@@ -65,8 +65,9 @@ export interface Pickable {
 }
 
 /**
- * Who can be picked for an institution's club or certificate: its verified representatives first, then its linked students
- * (with `former`, then its former ones), each once, whose name or username has `q` in it.
+ * Who can be picked for an institution's club or certificate: its verified representatives whose name or username has `q`
+ * in it, then its linked students (with `former`, then its former ones), each once. `students` are already searched for
+ * `q` by the API, which also matches roll numbers.
  */
 export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[], students: StudentLink[], q = '', { former = false } = {}): Pickable[] {
   const seen = new Set<string>();
@@ -74,11 +75,11 @@ export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[
   const matches = (p: InstitutionPerson) => !wanted || p.name.toLowerCase().includes(wanted) || !!p.username?.toLowerCase().includes(wanted);
   const out: Pickable[] = [];
   const add = (person: InstitutionPerson, line: string) => {
-    if (seen.has(person.id) || !matches(person)) return;
+    if (seen.has(person.id)) return;
     seen.add(person.id);
     out.push({ person, line });
   };
-  for (const r of reps) if (r.status === 'verified') add(r.user, `Representative · ${r.designation}`);
+  for (const r of reps) if (r.status === 'verified' && matches(r.user)) add(r.user, `Representative · ${r.designation}`);
   for (const s of students) if (s.status === 'active') add(s.user, studentLine(s) ?? 'Student');
   if (former) for (const s of students) if (s.status === 'ended') add(s.user, ['Former student', studentLine(s)].filter(Boolean).join(' · '));
   return out;
