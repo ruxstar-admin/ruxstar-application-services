@@ -65,10 +65,10 @@ export interface Pickable {
 }
 
 /**
- * Who can be picked for an institution's club or certificate: its verified representatives first, then its linked students,
- * each once, whose name or username has `q` in it.
+ * Who can be picked for an institution's club or certificate: its verified representatives first, then its linked students
+ * (with `former`, then its former ones), each once, whose name or username has `q` in it.
  */
-export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[], students: StudentLink[], q = ''): Pickable[] {
+export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[], students: StudentLink[], q = '', { former = false } = {}): Pickable[] {
   const seen = new Set<string>();
   const wanted = q.trim().toLowerCase();
   const matches = (p: InstitutionPerson) => !wanted || p.name.toLowerCase().includes(wanted) || !!p.username?.toLowerCase().includes(wanted);
@@ -80,6 +80,7 @@ export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[
   };
   for (const r of reps) if (r.status === 'verified') add(r.user, `Representative · ${r.designation}`);
   for (const s of students) if (s.status === 'active') add(s.user, studentLine(s) ?? 'Student');
+  if (former) for (const s of students) if (s.status === 'ended') add(s.user, ['Former student', studentLine(s)].filter(Boolean).join(' · '));
   return out;
 }
 

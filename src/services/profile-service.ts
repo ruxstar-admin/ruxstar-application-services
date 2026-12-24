@@ -58,6 +58,7 @@ const fromPublic = (p: PublicProfileResponse): Profile => ({
   badges: badgesOf(p.badges),
   verified: p.badges.verified,
   ambassador: p.ambassador ?? null,
+  certificates: p.certificates ?? [],
 });
 
 /** Empty strings clear a field, which the API takes as null. */

@@ -218,4 +218,6 @@ export interface AppNotification {
   institutionAmbassadorsId?: string;
   /** Ruxstar sent the welcome kit of an institution you represent (its id). */
   welcomeKitId?: string;
+  /** A college gave you a certificate: opens My certificates. */
+  certificateId?: string;
 }

@@ -58,6 +58,7 @@ type Target = Pick<
   | 'clubProposalsId'
   | 'institutionAmbassadorsId'
   | 'welcomeKitId'
+  | 'certificateId'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
@@ -114,6 +115,7 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.institutionId) return { pathname: '/(customer)/institution/[id]', params: { id: n.institutionId } };
   if (n.institutionRequestsId) return { pathname: '/(customer)/community/college/[id]/requests', params: { id: n.institutionRequestsId } };
   if (n.communityId) return { pathname: '/(customer)/community/[id]', params: { id: n.communityId } };
+  if (n.certificateId) return '/(customer)/certificates';
   if (n.welcomeKitId) return { pathname: '/(customer)/community/college/[id]/welcome-kit', params: { id: n.welcomeKitId } };
   if (n.institutionAmbassadorsId) return { pathname: '/(customer)/community/college/[id]/ambassadors', params: { id: n.institutionAmbassadorsId } };
   if (n.clubProposalsId) return { pathname: '/(customer)/community/[id]/club-proposals', params: { id: n.clubProposalsId } };
@@ -180,6 +182,7 @@ const LINKS = {
   club_proposals: (id) => ({ clubProposalsId: id }),
   institution_ambassadors: (id) => ({ institutionAmbassadorsId: id }),
   institution_welcome_kit: (id) => ({ welcomeKitId: id }),
+  certificates: (id) => ({ certificateId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */

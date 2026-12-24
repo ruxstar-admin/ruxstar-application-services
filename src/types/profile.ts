@@ -1,3 +1,4 @@
+import type { CertificateCard } from './certificate';
 import type { AmbassadorPosition } from './institution';
 
 export type Gender = 'male' | 'female' | 'other';
@@ -27,6 +28,8 @@ export interface Profile {
   city: string;
   /** Their campus ambassador position, on public profiles. */
   ambassador?: ProfileAmbassador | null;
+  /** The certificates they chose to show, newest first, on public profiles. */
+  certificates?: CertificateCard[];
 }
 
 export interface ProfileAmbassador {
@@ -46,6 +49,7 @@ export interface PublicProfileResponse {
   stats: { posts: number; engagements: number; followers: number; following: number };
   memberSince: string;
   ambassador: ProfileAmbassador | null;
+  certificates: CertificateCard[];
 }
 
 /** The photo has its own calls (ProfileService.setPhoto / removePhoto). */

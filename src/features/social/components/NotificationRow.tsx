@@ -72,6 +72,7 @@ const TYPE_ICONS: Partial<Record<string, keyof typeof Ionicons.glyphMap>> = {
   'institution.ambassador_rejected': 'star-outline',
   'institution.ambassador_removed': 'star-half-outline',
   'institution.welcome_kit_ready': 'gift-outline',
+  'institution.certificate_issued': 'ribbon-outline',
   'community.announcement': 'megaphone-outline',
   'community.club_proposal': 'bulb-outline',
   'community.club_approved': 'checkmark-circle-outline',

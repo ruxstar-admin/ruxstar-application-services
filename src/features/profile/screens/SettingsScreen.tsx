@@ -62,6 +62,7 @@ export function SettingsScreen() {
       <ListRow icon="receipt-outline" title="Orders & bookings" subtitle="Prints, tickets, classes and stays" onPress={() => router.push('/(customer)/orders')} />
       <ListRow icon="wallet-outline" title="Payments" subtitle="What you paid and any refunds" onPress={() => router.push('/(customer)/payments')} />
       <ListRow icon="document-text-outline" title="Invoices" subtitle="GST invoices and credit notes, as PDFs" onPress={() => router.push('/(customer)/invoices')} />
+      <ListRow icon="ribbon-outline" title="My certificates" subtitle="From your colleges, and which your profile shows" onPress={() => router.push('/(customer)/certificates')} />
       <ListRow icon="briefcase-outline" title="Work" subtitle="Team invites and businesses you help run" onPress={() => router.push('/(customer)/work')} />
       {freelancer.data || gigsLive ? (
         <ListRow

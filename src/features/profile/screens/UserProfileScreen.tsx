@@ -11,6 +11,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { ProfileCertificates } from '@/features/certificates/components/ProfileCertificates';
 import { ReportSheet } from '@/features/moderation/components/ReportSheet';
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
 import { ProfilePosts } from '@/features/social/components/ProfilePosts';
@@ -148,6 +149,7 @@ export function UserProfileScreen() {
             ) : vendor ? (
               <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
             ) : null}
+            {blocked ? null : <ProfileCertificates certificates={data.certificates ?? []} />}
           </>
         ) : null}
       </AsyncBoundary>

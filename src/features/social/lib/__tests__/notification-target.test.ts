@@ -135,6 +135,7 @@ describe('notificationHref', () => {
       'club_proposals',
       'institution_ambassadors',
       'institution_welcome_kit',
+      'certificates',
     ];
     for (const screen of screens) expect(notificationHref(notificationLink(screen, 'x1'))).toBeDefined();
   });
@@ -177,6 +178,7 @@ describe('notificationHref', () => {
       pathname: '/(customer)/community/college/[id]/welcome-kit',
       params: { id: 'i4' },
     });
+    expect(notificationHref(notificationLink('certificates', 'c1'))).toBe('/(customer)/certificates');
   });
 
   it('opens a community for a club approved or handed to you, and a college’s club proposals', () => {

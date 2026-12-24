@@ -288,4 +288,13 @@ describe('peopleToPick', () => {
     expect(peopleToPick([], students, ' mee').map((p) => p.person.id)).toEqual(['s2']);
     expect(peopleToPick([], students, 'ASH').map((p) => p.person.id)).toEqual(['s1']);
   });
+
+  it('adds former students after current ones when asked', () => {
+    const students = [link('s1', 'Asha', 'ended'), link('s2', 'Meena', 'active'), link('s3', 'Ravi', 'requested')];
+    expect(peopleToPick([], students).map((p) => p.person.id)).toEqual(['s2']);
+    expect(peopleToPick([], students, '', { former: true }).map((p) => [p.person.id, p.line])).toEqual([
+      ['s2', 'B.Com · Year 2'],
+      ['s1', 'Former student · B.Com · Year 2'],
+    ]);
+  });
 });

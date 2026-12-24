@@ -30,7 +30,7 @@ async function everyStudent(token: string, id: string): Promise<StudentLink[]> {
 
 /**
  * Picks one of an institution's linked students, or with `withReps` one of its verified representatives too, for a club's
- * head or a certificate. `chosen` ticks the people already picked.
+ * head, or with `former` its former students too, for a certificate. `chosen` ticks the people already picked.
  */
 export function PeoplePicker({
   visible,
@@ -38,6 +38,7 @@ export function PeoplePicker({
   title,
   note,
   withReps = false,
+  former = false,
   chosen = [],
   onPick,
   onClose,
@@ -47,6 +48,7 @@ export function PeoplePicker({
   title: string;
   note?: string;
   withReps?: boolean;
+  former?: boolean;
   chosen?: string[];
   onPick: (person: InstitutionPerson) => void;
   onClose: () => void;
@@ -64,7 +66,7 @@ export function PeoplePicker({
     },
     `${institutionId}:${withReps}:${visible}`,
   );
-  const shown = people.data ? peopleToPick(people.data.reps, people.data.students, q) : [];
+  const shown = people.data ? peopleToPick(people.data.reps, people.data.students, q, { former }) : [];
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title}>
