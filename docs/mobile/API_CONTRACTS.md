@@ -294,6 +294,18 @@ The shop's money is released `releaseHours` after delivery or when the return wi
 
 The dashboard uses it for queues (amber above 0), people, money and one card per module; `/ruxstar/overview` still gives the staff count and which modules are live, and the help desk summary who tickets wait on. Each module's settings screen shows its own block with `?module=`. Types: `Stats` in `src/types/admin.ts`. Service: `AdminService.stats`.
 
+## Student Passport (real API — `/v1/social`, backend commit e8b6f75, decision 49)
+| Path | Request | Response | Notes |
+|---|---|---|---|
+| `GET /me/passport` | – | `PassportOverview` | Privacy, counts, entries by section, college records and the timeline |
+| `GET /me/passport/timeline` | `?section&verification=self_added\|institution_verified&cursor` | `Page<JourneyItem>` | Newest first, 20 a page |
+| `POST /me/passport/entries` · `GET\|PATCH\|DELETE .../entries/{id}` | `PassportEntryCreate` · `PassportEntryPatch` | `PassportEntry` | POST and PATCH take `Idempotency-Key`. Starts with `shown: false`. `attachmentId: null` removes the file |
+| `POST /me/passport/files` · `GET .../entries/{id}/file` | PDF, JPEG or PNG bytes up to 15 MB, `X-File-Name` · – | `PassportFile` · bytes | Upload takes `Idempotency-Key`; the name is sent as plain ASCII. Owner only |
+| `GET\|PATCH /me/passport/privacy` | `{ visibility: private\|selected }` | `PassportPrivacy` | Private by default |
+| `GET /users/{ref}/passport` | – | `PublicPassport` | Only shown entries of a `selected` passport, without files. Shown certificates come back even when it is private |
+
+Types: `src/types/passport.ts`. Service: `PassportService` in `src/services/passport-service.ts`.
+
 ## Money: ledger, payouts, coupons, cancellation (`money.mocks.ts`, state in `commerce-state.ts`)
 `/payments/start` now takes `{ amount, itemTotal, purpose, module?, couponCode? }` and returns `{ sessionId, amount, discount }` — **the server validates the coupon and is authoritative**; `amount` = lines incl. delivery, `itemTotal` = the part a coupon may discount (never the delivery fee). A confirmed payment's `reference` links the purchase to the ledger.
 

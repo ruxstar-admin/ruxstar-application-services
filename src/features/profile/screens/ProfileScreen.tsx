@@ -10,6 +10,8 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { WEBSITE_URL } from '@/constants/config';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { ProfileCertificates } from '@/features/certificates/components/ProfileCertificates';
+import { PassportTab } from '@/features/passport/components/PassportTab';
+import { AREAS, type ProfileArea } from '@/features/profile/lib/areas';
 import { ProfileChecklist, type ProfileStep } from '@/features/profile/components/ProfileChecklist';
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
 import { ProfilePhotoSheet } from '@/features/profile/components/ProfilePhotoSheet';
@@ -47,6 +49,7 @@ export function ProfileScreen() {
     if (verifiedRider) addRole(ROLES.DELIVERY);
   }, [verifiedVendor, verifiedRider, addRole]);
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('personal');
+  const [area, setArea] = useState<ProfileArea>('feed');
   const [viewingPhoto, setViewingPhoto] = useState(false);
   // Only a pull shows the spinner; focus refetches stay silent.
   const [pulled, setPulled] = useState(false);
@@ -176,8 +179,11 @@ export function ProfileScreen() {
               ) : null}
 
               <Animated.View entering={rise(5)} style={styles.tabs}>
-                {isVendor ? <SegmentedTabs options={TABS} value={tab} onChange={setTab} /> : null}
-                {!isVendor || tab === 'personal' ? (
+                <SegmentedTabs options={AREAS} value={area} onChange={setArea} />
+                {isVendor && area === 'feed' ? <SegmentedTabs options={TABS} value={tab} onChange={setTab} /> : null}
+                {area === 'passport' ? (
+                  <PassportTab key={`passport-${refreshes}`} />
+                ) : !isVendor || tab === 'personal' ? (
                   <ProfilePosts
                     key={`personal-${postsVersion}-${refreshes}`}
                     owner={data.id}

@@ -16,6 +16,17 @@ Next:      one line
 
 ---
 
+## 2026-12-25 — Student Passport part 1: Passport and My Journey
+Prompt:    "Build the Student Passport screens in the mobile app ... Scope now is Part 1 only: Passport and My Journey" (SCRUM-190, SCRUM-195)
+Decision:  Profiles get Feed | Passport under the header (DECISIONS #49). Everything uses the real API at backend commit e8b6f75. New entries start hidden; the Passport tab shows on someone else's profile only when the API returns shared entries. Files open through the signed-in route, with no new native dependency.
+Done:      `types/passport.ts`, `services/passport-service.ts`, `features/passport/{lib,components,screens}` (+ tests), routes `(customer)/passport/*`, `profile/lib/areas.ts`, `ProfileScreen`, `UserProfileScreen`, `apiGetBytes` in `api-client`, `shareBytes` in `share-file`, `DayField` (optional and future dates).
+Blocked:   none.
+Mocks:     none; API_CONTRACTS has a Student Passport section. Checked in the web preview against a throwaway local stub, not on a phone.
+Verified by user: no
+Next:      Add an entry with a file on a phone, show it, and open the profile from a second account.
+
+---
+
 ## 2026-11-15 — Console dashboard from the stats route, per module
 Prompt:    "Wire GET /v1/ruxstar/stats into the console dashboard: queues amber above 0, people, money with payouts as count and amount instead of 20+ page counts, by-module cards tapping through to their lists, hide null sections, as of, pull to refresh; each module screen shows its own numbers via ?module="
 Decision:  The dashboard reads every count from `/v1/ruxstar/stats` (backend commit 6526b06). The overview still gives the staff count and which modules are live; the help desk summary gives overdue, unassigned and mine. Null sections and counts are hidden, and a module card with nothing visible is left out. `ModuleStats` draws one module's block for both the dashboard and the module screen. The payouts first-page counts ("20+") are gone.

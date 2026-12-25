@@ -8,16 +8,32 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { dateFromIso, isoFromDate } from '@/features/auth/lib/validators';
 import { Feedback } from '@/lib/haptics';
-import { dayOf, issuedOnOk, todayInIndia } from '../lib/certificates';
+import { dayOf, issuedOnOk, realDay, todayInIndia } from '../lib/certificates';
 
 /**
- * A past day, `YYYY-MM-DD`, from the system calendar: up to today in India. Web has no calendar here, so it falls back to
- * typing the date.
+ * A day, `YYYY-MM-DD`, from the system calendar: up to today in India, or any day with `future`. `optional` lets it be
+ * cleared. Web has no calendar here, so it falls back to typing the date.
  */
-export function DayField({ label, value, onChange }: { label: string; value: string; onChange: (day: string) => void }) {
+export function DayField({
+  label,
+  value,
+  onChange,
+  future = false,
+  optional = false,
+  error,
+}: {
+  label: string;
+  value: string;
+  onChange: (day: string) => void;
+  future?: boolean;
+  optional?: boolean;
+  error?: string;
+}) {
   const [iosOpen, setIosOpen] = useState(false);
-  const latest = dateFromIso(todayInIndia());
-  const shown = issuedOnOk(value) ? dateFromIso(value) : latest;
+  const today = dateFromIso(todayInIndia());
+  const latest = future ? undefined : today;
+  const ok = future ? realDay(value) : issuedOnOk(value);
+  const shown = ok ? dateFromIso(value) : today;
 
   if (Platform.OS === 'web') {
     return (
@@ -27,7 +43,7 @@ export function DayField({ label, value, onChange }: { label: string; value: str
         onChangeText={onChange}
         placeholder="YYYY-MM-DD"
         maxLength={10}
-        error={value && !issuedOnOk(value) ? 'Use a real date, today or before.' : undefined}
+        error={error ?? (value && !ok && !future ? 'Use a real date, today or before.' : undefined)}
       />
     );
   }
@@ -42,7 +58,7 @@ export function DayField({ label, value, onChange }: { label: string; value: str
   };
 
   return (
-    <FieldFrame label={label}>
+    <FieldFrame label={label} error={error} hint={optional && value ? <TextLink label="Clear date" muted onPress={() => onChange('')} /> : undefined}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${value ? dayOf(value) : 'not chosen'}`}

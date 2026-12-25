@@ -13,13 +13,16 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ProfileCertificates } from '@/features/certificates/components/ProfileCertificates';
 import { ReportSheet } from '@/features/moderation/components/ReportSheet';
+import { SharedPassport } from '@/features/passport/components/SharedPassport';
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
+import { AREAS, type ProfileArea } from '@/features/profile/lib/areas';
 import { ProfilePosts } from '@/features/social/components/ProfilePosts';
 import { useFeedStore } from '@/features/social/stores/feed-store';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
+import { PassportService } from '@/services/passport-service';
 import { ProfileService } from '@/services/profile-service';
 import { SocialService } from '@/services/social-service';
 import { USER_REPORT_REASONS, type Relation } from '@/types/social';
@@ -48,6 +51,11 @@ export function UserProfileScreen() {
   const vendor = !!data?.badges.includes('vendor');
   const rel = relation.data;
   const blocked = !!rel?.blockedByMe;
+  // The Passport tab exists only when the API says entries are shared; private, empty and unreadable passports look the same.
+  const passport = useAsyncResource(() => PassportService.ofUser(token, id));
+  const [area, setArea] = useState<ProfileArea>('feed');
+  const shared = !blocked && passport.data?.visibility === 'selected' ? passport.data.entries : [];
+  const onPassport = area === 'passport' && shared.length > 0;
 
   const apply = (next: Relation) => {
     relation.setData(next);
@@ -74,6 +82,7 @@ export function UserProfileScreen() {
     setBusy(true);
     try {
       apply(await SocialService.block(token, data.id, on));
+      if (!on) passport.reload();
       Feedback.success();
       setBlocking(false);
     } catch {
@@ -146,16 +155,21 @@ export function UserProfileScreen() {
             </View>
             {blocked ? (
               <Text style={styles.note}>You blocked @{data.username}. Neither of you can see the other&apos;s posts, comment, follow or message.</Text>
-            ) : vendor ? (
-              <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
-            ) : null}
+            ) : (
+              <>
+                {shared.length ? <SegmentedTabs options={AREAS} value={area} onChange={setArea} /> : null}
+                {vendor && !onPassport ? <SegmentedTabs options={TABS} value={tab} onChange={setTab} /> : null}
+              </>
+            )}
             {blocked ? null : <ProfileCertificates certificates={data.certificates ?? []} />}
           </>
         ) : null}
       </AsyncBoundary>
       {error || blocked ? null : (
         <View style={styles.posts}>
-          {vendor && tab === 'business' ? (
+          {onPassport ? (
+            <SharedPassport owner={id} entries={shared} />
+          ) : vendor && tab === 'business' ? (
             <ProfilePosts key="business" owner={id} kind="business" empty={{ icon: 'storefront-outline', title: 'No business posts yet' }} />
           ) : (
             <ProfilePosts key="personal" owner={id} kind="personal" empty={{ icon: 'images-outline', title: 'No posts yet' }} />

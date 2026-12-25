@@ -19,12 +19,15 @@ const IST_MS = 330 * 60_000;
 /** Today's date in India, `YYYY-MM-DD`: the latest a certificate can be issued on. */
 export const todayInIndia = (now = Date.now()) => new Date(now + IST_MS).toISOString().slice(0, 10);
 
-/** A real `YYYY-MM-DD` date, today in India or before. */
-export function issuedOnOk(day: string, now = Date.now()): boolean {
+/** A real `YYYY-MM-DD` date. */
+export function realDay(day: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   const real = new Date(`${day}T00:00:00Z`);
-  return !Number.isNaN(real.getTime()) && real.toISOString().slice(0, 10) === day && day <= todayInIndia(now);
+  return !Number.isNaN(real.getTime()) && real.toISOString().slice(0, 10) === day;
 }
+
+/** A real `YYYY-MM-DD` date, today in India or before. */
+export const issuedOnOk = (day: string, now = Date.now()) => realDay(day) && day <= todayInIndia(now);
 
 /** "20 Dec 2026" for `2026-12-20`, whatever the phone's time zone. */
 export const dayOf = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

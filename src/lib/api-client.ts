@@ -33,6 +33,8 @@ interface RequestOptions {
   timeoutMs?: number;
   /** Resolve to the raw body, such as a CSV file, instead of parsed JSON. */
   text?: boolean;
+  /** Resolve to the body's bytes, for a private file that has no signed link. */
+  download?: boolean;
 }
 
 /** Extra options for writes. */
@@ -63,7 +65,7 @@ const parseJson = (raw: string): unknown => {
   }
 };
 
-const realRequest = async <T>({ method, path, body, bytes, token, query, envelope, idempotencyKey, headers: extra, timeoutMs, text }: RequestOptions): Promise<T> => {
+const realRequest = async <T>({ method, path, body, bytes, token, query, envelope, idempotencyKey, headers: extra, timeoutMs, text, download }: RequestOptions): Promise<T> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs ?? REQUEST_TIMEOUT_MS);
   const url = `${API_BASE_URL}${withQuery(path, query)}`;
@@ -76,7 +78,7 @@ const realRequest = async <T>({ method, path, body, bytes, token, query, envelop
     ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
   };
 
-  let res: Pick<Response, 'ok' | 'status' | 'json' | 'text'>;
+  let res: Pick<Response, 'ok' | 'status' | 'json' | 'text' | 'arrayBuffer'>;
   try {
     // React Native's fetch cannot send binary bodies; expo/fetch can.
     res = bytes
@@ -92,6 +94,14 @@ const realRequest = async <T>({ method, path, body, bytes, token, query, envelop
     const raw = await res.text().catch(() => '');
     if (res.ok) return raw as T;
     throw toApiError(res.status, parseJson(raw));
+  }
+
+  if (download && res.ok) {
+    try {
+      return new Uint8Array(await res.arrayBuffer()) as T;
+    } catch {
+      throw ApiError.network();
+    }
   }
 
   const parsed = await res.json().catch(() => ({}));
@@ -168,6 +178,10 @@ export const apiGet = <T>(path: string, token?: string, query?: Query, options: 
 /** A file the API sends as text, such as a CSV export. */
 export const apiGetText = (path: string, token: string, query?: Query, options: Pick<RequestOptions, 'timeoutMs'> = {}): Promise<string> =>
   request<string>({ method: 'GET', path, token, query, text: true, ...options });
+
+/** A private file the API sends only to its signed-in owner. */
+export const apiGetBytes = (path: string, token: string, options: Pick<RequestOptions, 'timeoutMs'> = {}): Promise<Uint8Array<ArrayBuffer>> =>
+  request<Uint8Array<ArrayBuffer>>({ method: 'GET', path, token, download: true, ...options });
 
 /** A list endpoint: its items and the cursor for the next page (null on the last one). */
 export const apiGetPage = async <T>(path: string, token?: string, query?: Query): Promise<{ items: T[]; nextCursor: string | null }> => {

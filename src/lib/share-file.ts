@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
@@ -27,6 +27,29 @@ export async function shareText(text: string, { name, mimeType }: { name: string
   if (file.exists) file.delete();
   file.create();
   file.write(text);
+  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name, UTI: UTI[mimeType] });
+  return true;
+}
+
+/**
+ * Opens the share sheet for a private file already downloaded with the owner's sign-in. The folder is emptied first, so only
+ * the last file opened stays in the app's cache. On web the browser saves it. False where neither works.
+ */
+export async function shareBytes(bytes: Uint8Array<ArrayBuffer>, { folder, name, mimeType }: { folder: string; name: string; mimeType: string }): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return true;
+  }
+  if (!(await Sharing.isAvailableAsync())) return false;
+  const dir = new Directory(Paths.cache, folder);
+  if (dir.exists) dir.delete();
+  dir.create({ intermediates: true });
+  const file = new File(dir, safeName(name));
+  file.create();
+  file.write(bytes);
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name, UTI: UTI[mimeType] });
   return true;
 }
