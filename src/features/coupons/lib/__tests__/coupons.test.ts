@@ -107,6 +107,10 @@ describe('coupon form', () => {
     const flat = { ...emptyDraft(), code: 'FLAT100', kind: 'flat' as const, value: '0.5' };
     expect(draftErrors(flat, { creating: true, needsShops: false, today }).value).toBeDefined();
     expect(draftErrors({ ...flat, value: '100' }, { creating: true, needsShops: false, today })).toEqual({});
+    expect(draftErrors({ ...emptyDraft(), value: '1.5', limit: '1.5', perCustomer: '1.5' }, { creating: true, needsShops: false, today }).value).toBe('A whole number from 1 to 100');
+    expect(draftErrors({ ...emptyDraft(), code: 'SAVE15', value: '10', limit: '1.5', perCustomer: '1.5' }, { creating: true, needsShops: false, today }).limit).toBe('Enter a whole number, or leave it empty');
+    expect(draftErrors({ ...emptyDraft(), code: 'FLAT1', kind: 'flat', value: '50', minOrder: '-100' }, { creating: true, needsShops: false, today }).minOrder).toBe('Enter ₹0 or more, or leave it empty');
+    expect(draftErrors({ ...emptyDraft(), code: 'FLAT2', kind: 'flat', value: '1.50' }, { creating: true, needsShops: false, today })).toEqual({});
   });
 
   it('refuses an end before the start or in the past', () => {

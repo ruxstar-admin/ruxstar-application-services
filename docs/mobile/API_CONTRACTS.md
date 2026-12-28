@@ -137,6 +137,7 @@ Every team call checks the place, the permission, approved identity KYC and the 
 | Path | Request | Response | Notes |
 |---|---|---|---|
 | `GET\|PUT\|DELETE /{module}/orders/{id}/review` | – · `{ rating (1 to 5), text? (500, null clears) }` · – | `MyReview` or null · `MyReview` · `{ done }` | The order's customer, while `canReview` / `reviewUntil` are set on the order (30 days after delivery, the event, the last class or the game). 30 writes an hour. A removed review can't change (`CONFLICT`) |
+| `GET /pod/shops/{id}` | – | `Shop` | `yours` is true when the signed-in person owns the shop, otherwise false, including when signed out |
 | `GET /pod/shops/{id}/reviews` · `GET /{module}/{listingId}/reviews` | `?cursor&limit` | `Page<Review>` | Live reviews, newest first. For events, courses and grounds the list is the whole business's, so `EventDetail.rating` / `CourseDetail.rating` / `GroundDetail.rating` are the business's |
 | `POST /{module}/reviews/{id}/report` | `{ reason (spam, fake, abuse, other), note? (300) }` | `{ done }` | Not your own. One open report per person and review |
 | `GET /vendor/businesses/{id}/reviews` · `PUT\|DELETE .../reviews/{reviewId}/reply` | `?cursor` · `{ text }` (2 to 500) · – | `Page<ShopReview>` · `ShopReview` | Owner. Listing works on hold; replying doesn't. The customer is told about the first reply |

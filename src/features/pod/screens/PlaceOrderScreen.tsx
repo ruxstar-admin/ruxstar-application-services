@@ -19,6 +19,7 @@ import { checkoutReturn, fileSize, requiredOption } from '@/features/pod/lib/ord
 import { customerTerms } from '@/features/pod/lib/terms';
 import { readyLine } from '@/features/pod/lib/shop';
 import { money, OPTION_LABELS, titleCase } from '@/features/vendor/lib/pod';
+import { keepTyped, numberError } from '@/lib/numbers';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { IdempotentAttempt } from '@/lib/api-client';
@@ -35,7 +36,6 @@ const MAX_FILES = 10;
 const MAX_QUANTITY = 10_000;
 const QUOTE_DELAY_MS = 350;
 
-const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
 const messageOf = (err: unknown) =>
   err instanceof ApiError && (err.kind === 'network' || err.kind === 'timeout')
     ? 'Check your connection and try again.'
@@ -118,7 +118,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const attempt = useRef(new IdempotentAttempt());
   const terms = useAsyncResource(() => ShopService.terms(token));
 
-  const qty = Number(quantity) || 0;
+  const quantityError = numberError(quantity, 'whole', { min: 1, max: MAX_QUANTITY });
+  const qty = quantityError ? 0 : Number(quantity);
   const fileIds = files.map((f) => f.id);
   const needs = requiredOption(product);
   const missing = product.options.some((o) => o.option === needs) && !options[needs];
@@ -127,7 +128,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const byDistance = shop.deliveryFee.perKm > 0;
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
   const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
-  const choiceKey = JSON.stringify([productId, options, colour, qty, fileIds, couponCode, drop]);
+  const choiceKey = JSON.stringify([token, productId, options, colour, qty, fileIds, couponCode, drop]);
   const priceable = !missing && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
   const quote = current?.quote ?? null;
@@ -185,7 +186,6 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const addressOk = Object.keys(fieldErrors).length === 0 && cityOk;
   const filled = files.length > 0 && !missing && qty >= 1 && !(perPage && !colour) && addressOk;
   const ready = !!quote && filled && shop.open && !uploading;
-  const show = (message: string | undefined) => (checked ? message : undefined);
 
   const place = async () => {
     if (!filled) {
@@ -312,9 +312,9 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       <InputField
         label={perPage ? 'Copies' : 'Quantity'}
         value={quantity}
-        onChangeText={(t) => setQuantity(String(Math.min(MAX_QUANTITY, Number(digits(t, 5)) || 0) || ''))}
-        keyboardType="number-pad"
-        error={show(qty < 1 ? `Enter how many ${perPage ? 'copies' : 'you want'}` : undefined)}
+        onChangeText={(t) => setQuantity(keepTyped(t, 8))}
+        keyboardType="decimal-pad"
+        error={quantityError}
         hint={product.minQuantity > 1 ? `Minimum ${product.minQuantity}${perPage ? ' pages' : ''}` : perPage ? 'Every page of your files, this many times' : undefined}
       />
 
@@ -401,10 +401,35 @@ export function PlaceOrderScreen() {
   const router = useRouter();
   const token = useAuthToken();
   const { shopId, product } = useLocalSearchParams<{ shopId: string; product?: string }>();
-  const { data, loading, error, reload } = useAsyncResource(() => ShopService.get(token, shopId));
+  const viewer = token ?? '';
+  const [attempt, setAttempt] = useState(0);
+  const key = `${viewer}:${shopId}:${attempt}`;
+  const [loaded, setLoaded] = useState<{ key: string; shop: Shop } | null>(null);
+  const [failed, setFailed] = useState<{ key: string; error: unknown } | null>(null);
+  const shop = loaded && loaded.key === key ? loaded.shop : null;
+  const loadError = failed && failed.key === key ? failed.error : null;
+  const loading = !shop && !loadError;
 
-  if (data?.catalog.length) return <OrderForm shop={data} initialProduct={product} />;
-  if (data) {
+  useEffect(() => {
+    let live = true;
+    ShopService.get(token, shopId).then(
+      (next) => live && setLoaded({ key, shop: next }),
+      (err) => live && setFailed({ key, error: err }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [token, shopId, key]);
+
+  if (shop?.yours) {
+    return (
+      <ScreenContainer title="Place order">
+        <EmptyState icon="storefront-outline" title="This is your shop" message="You can't order from your own print shop." actionLabel="Back to the shop" onAction={() => router.back()} />
+      </ScreenContainer>
+    );
+  }
+  if (shop?.catalog.length) return <OrderForm shop={shop} initialProduct={product} />;
+  if (shop) {
     return (
       <ScreenContainer title="Place order">
         <EmptyState icon="pricetags-outline" title="Nothing to order yet" message="This shop has not priced anything yet." actionLabel="Back to the shop" onAction={() => router.back()} />
@@ -413,7 +438,7 @@ export function PlaceOrderScreen() {
   }
   return (
     <ScreenContainer title="Place order">
-      <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={5}>
+      <AsyncBoundary loading={loading} error={loadError} hasData={false} onRetry={() => setAttempt((n) => n + 1)} skeletonRows={5}>
         {null}
       </AsyncBoundary>
     </ScreenContainer>

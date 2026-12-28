@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -191,11 +191,15 @@ function ShopBody({ shop }: { shop: Shop }) {
           <Text style={styles.faint}>{shop.open ? readyLine(shop.turnaroundDays) : 'Closed right now'}</Text>
         </View>
         <View style={styles.barButton}>
-          <PrimaryButton
-            label={shop.open ? 'Order' : 'Closed'}
-            disabled={!shop.open || !shop.catalog.length}
-            onPress={() => router.push({ pathname: '/(customer)/pod/new/[shopId]', params: { shopId: shop.id } })}
-          />
+          {shop.yours ? (
+            <Text style={styles.faint}>This is your shop</Text>
+          ) : (
+            <PrimaryButton
+              label={shop.open ? 'Order' : 'Closed'}
+              disabled={!shop.open || !shop.catalog.length}
+              onPress={() => router.push({ pathname: '/(customer)/pod/new/[shopId]', params: { shopId: shop.id } })}
+            />
+          )}
         </View>
       </View>
     </View>
@@ -209,9 +213,27 @@ export function ShopScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading, error, reload } = useAsyncResource(() => ShopService.get(token, id));
+  const viewer = token ?? '';
+  const [attempt, setAttempt] = useState(0);
+  const key = `${viewer}:${id}:${attempt}`;
+  const [loaded, setLoaded] = useState<{ key: string; shop: Shop } | null>(null);
+  const [failed, setFailed] = useState<{ key: string; error: unknown } | null>(null);
+  const shop = loaded && loaded.key === key ? loaded.shop : null;
+  const error = failed && failed.key === key ? failed.error : null;
+  const loading = !shop && !error;
 
-  if (data) return <ShopBody shop={data} />;
+  useEffect(() => {
+    let live = true;
+    ShopService.get(token, id).then(
+      (next) => live && setLoaded({ key, shop: next }),
+      (err) => live && setFailed({ key, error: err }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [token, id, key]);
+
+  if (shop) return <ShopBody shop={shop} />;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -224,7 +246,7 @@ export function ShopScreen() {
           title={error instanceof ApiError && error.status === 404 ? 'Shop not available' : 'Could not load this shop'}
           message={error instanceof ApiError && error.status === 404 ? error.message : 'Check your connection and try again.'}
           actionLabel="Try again"
-          onAction={reload}
+          onAction={() => setAttempt((n) => n + 1)}
         />
       ) : (
         <View style={styles.loading}>

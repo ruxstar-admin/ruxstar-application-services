@@ -80,7 +80,7 @@ export function CouponFields({ draft, onChange, errors, creating, canMoveStart, 
               <InputField
                 label={percent ? 'Percent off' : 'Amount off (₹)'}
                 value={draft.value}
-                onChangeText={(t) => set('value', percent ? cleanCount(t).slice(0, 3) : cleanAmount(t))}
+                onChangeText={(t) => set('value', percent ? cleanCount(t) : cleanAmount(t))}
                 keyboardType={percent ? 'number-pad' : 'decimal-pad'}
                 error={draft.value ? errors.value : undefined}
               />
@@ -143,7 +143,7 @@ export function CouponFields({ draft, onChange, errors, creating, canMoveStart, 
           <InputField
             label="Uses per customer"
             value={draft.perCustomer}
-            onChangeText={(t) => set('perCustomer', cleanCount(t).slice(0, 3))}
+            onChangeText={(t) => set('perCustomer', cleanCount(t))}
             keyboardType="number-pad"
             placeholder="No limit"
             error={errors.perCustomer}

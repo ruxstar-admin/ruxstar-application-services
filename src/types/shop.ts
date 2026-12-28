@@ -57,6 +57,8 @@ export interface Shop extends ShopCard {
   notes: string | null;
   catalog: ShopProduct[];
   deliveryFee: DeliveryFee;
+  /** True when the signed-in person owns this shop. */
+  yours: boolean;
 }
 
 /** Paise: `base` covers the first `includedKm`, then `perKm` for each km after. All 0 is free delivery. */

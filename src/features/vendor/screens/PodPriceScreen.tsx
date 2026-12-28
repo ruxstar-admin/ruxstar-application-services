@@ -10,9 +10,9 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
-import { digitsOnly } from '@/features/kyc/lib/validators';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
-import { OPTION_LABELS, paiseOf, rupeeInput, rupeesText } from '@/features/vendor/lib/pod';
+import { OPTION_LABELS, paiseOf, rupeesText } from '@/features/vendor/lib/pod';
+import { keepTyped, numberError } from '@/lib/numbers';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { ApiError } from '@/lib/api-error';
@@ -27,7 +27,7 @@ interface TierRow {
   price: string;
 }
 
-type Errors = Partial<Record<'base' | 'page' | 'minQuantity' | 'turnaround' | 'tiers' | 'extras', string>>;
+type Errors = Partial<Record<'base' | 'page' | 'bw' | 'color' | 'minQuantity' | 'turnaround' | 'tiers' | 'extras', string>>;
 
 function Form({
   id,
@@ -63,17 +63,43 @@ function Form({
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const check = (): Errors => {
+  const moneyProblem = (text: string) => (text.trim() ? numberError(text, 'rupees', { min: 0.01 }) : undefined);
+  const typed = (): Errors => {
     const e: Errors = {};
     if (perPage) {
-      if (!(paiseOf(bw) ?? 0) && !(paiseOf(color) ?? 0)) e.page = 'Set a black & white or a colour price per page.';
-    } else if (!(paiseOf(base) ?? 0)) e.base = `Enter the price for one ${unit}.`;
-    const min = Number(minQuantity);
-    if (!Number.isInteger(min) || min < 1) e.minQuantity = `Enter at least 1 ${unit}.`;
-    if (turnaround && Number(turnaround) > maxDays) e.turnaround = `At most ${maxDays} days.`;
+      const bwProblem = moneyProblem(bw);
+      const colorProblem = moneyProblem(color);
+      if (bwProblem) e.bw = bwProblem;
+      if (colorProblem) e.color = colorProblem;
+    } else {
+      const baseProblem = moneyProblem(base);
+      if (baseProblem) e.base = baseProblem;
+    }
+    if (minQuantity.trim()) {
+      const problem = numberError(minQuantity, 'whole', { min: 1 });
+      if (problem) e.minQuantity = problem === 'Enter at least 1' ? `Enter at least 1 ${unit}.` : problem;
+    }
+    if (turnaround.trim()) {
+      const problem = numberError(turnaround, 'whole', { allowBlank: true, min: 0, max: maxDays });
+      if (problem) e.turnaround = problem.startsWith('At most') ? `At most ${maxDays} days.` : problem;
+    }
+    if (tiers.some((t) => (t.from.trim() && numberError(t.from, 'whole', { min: 2 })) || (t.price.trim() && numberError(t.price, 'rupees', { min: 0.01 })))) {
+      e.tiers = `Each bulk price needs a whole quantity of 2 or more and a price per ${unit}.`;
+    }
+    if (Object.values(extras).some((text) => text.trim() && numberError(text, 'rupees', { min: 0 }))) e.extras = 'Enter an extra as rupees, such as 1.50.';
+    return e;
+  };
+
+  const check = (): Errors => {
+    const e = typed();
+    if (perPage) {
+      if (!e.bw && !e.color && !(paiseOf(bw) ?? 0) && !(paiseOf(color) ?? 0)) e.page = 'Set a black & white or a colour price per page.';
+    } else if (!e.base && !(paiseOf(base) ?? 0)) e.base = `Enter the price for one ${unit}.`;
+    if (!e.minQuantity && (!Number.isInteger(Number(minQuantity)) || Number(minQuantity) < 1)) e.minQuantity = `Enter at least 1 ${unit}.`;
+    if (!e.turnaround && turnaround && Number(turnaround) > maxDays) e.turnaround = `At most ${maxDays} days.`;
     const froms = tiers.map((t) => Number(t.from));
-    if (tiers.some((t) => Number(t.from) < 2 || !(paiseOf(t.price) ?? 0))) e.tiers = `Each bulk price needs a quantity of 2 or more and a price per ${unit}.`;
-    else if (new Set(froms).size !== froms.length) e.tiers = 'Each bulk price needs a different quantity.';
+    if (!e.tiers && tiers.some((t) => Number(t.from) < 2 || !(paiseOf(t.price) ?? 0))) e.tiers = `Each bulk price needs a quantity of 2 or more and a price per ${unit}.`;
+    else if (!e.tiers && new Set(froms).size !== froms.length) e.tiers = 'Each bulk price needs a different quantity.';
     return e;
   };
 
@@ -84,7 +110,7 @@ function Form({
     if (Object.keys(found).length) return Feedback.error();
     const extraList: PodExtra[] = Object.entries(extras).flatMap(([key, text]) => {
       const price = paiseOf(text);
-      if (!price) return [];
+      if (!price || price < 0) return [];
       const [option, value] = key.split('|');
       return [{ option, value, price }];
     });
@@ -117,7 +143,7 @@ function Form({
       label={label}
       value={value}
       onChangeText={(t) => {
-        set(rupeeInput(t));
+        set(keepTyped(t));
         setErrors({});
       }}
       keyboardType="decimal-pad"
@@ -127,17 +153,19 @@ function Form({
     />
   );
 
+  const live = typed();
+
   return (
     <>
       <Text style={styles.intro}>{info.description}</Text>
 
       {perPage ? (
         <>
-          {rupees('Black & white, per page (₹)', bw, setBw, errors.page)}
-          {rupees('Colour, per page (₹)', color, setColor, undefined, 'Leave one empty if you print only the other.')}
+          {rupees('Black & white, per page (₹)', bw, setBw, live.bw ?? errors.page)}
+          {rupees('Colour, per page (₹)', color, setColor, live.color, 'Leave one empty if you print only the other.')}
         </>
       ) : (
-        rupees(`Price per ${unit} (₹)`, base, setBase, errors.base, 'Before any extras below.')
+        rupees(`Price per ${unit} (₹)`, base, setBase, live.base ?? errors.base, 'Before any extras below.')
       )}
 
       <View style={styles.row}>
@@ -145,20 +173,20 @@ function Form({
           <InputField
             label={`Minimum ${unit}s`}
             value={minQuantity}
-            onChangeText={(t) => setMinQuantity(digitsOnly(t, 6))}
-            keyboardType="number-pad"
-            error={errors.minQuantity}
+            onChangeText={(t) => setMinQuantity(keepTyped(t, 8))}
+            keyboardType="decimal-pad"
+            error={live.minQuantity ?? errors.minQuantity}
           />
         </View>
         <View style={styles.flex}>
           <InputField
             label="Ready in (days)"
             value={turnaround}
-            onChangeText={(t) => setTurnaround(digitsOnly(t, 2))}
-            keyboardType="number-pad"
+            onChangeText={(t) => setTurnaround(keepTyped(t, 4))}
+            keyboardType="decimal-pad"
             placeholder={String(business.pod?.turnaroundDays ?? 3)}
             hint="Empty uses your usual time."
-            error={errors.turnaround}
+            error={live.turnaround ?? errors.turnaround}
           />
         </View>
       </View>
@@ -174,7 +202,8 @@ function Form({
                 <View style={styles.extraInput}>
                   <InputField
                     value={extras[extraKey(option, value)] ?? ''}
-                    onChangeText={(t) => setExtras((x) => ({ ...x, [extraKey(option, value)]: rupeeInput(t) }))}
+                    onChangeText={(t) => setExtras((x) => ({ ...x, [extraKey(option, value)]: keepTyped(t) }))}
+                    error={(extras[extraKey(option, value)] ?? '').trim() ? numberError(extras[extraKey(option, value)] ?? '', 'rupees', { min: 0 }) : undefined}
                     keyboardType="decimal-pad"
                     placeholder="+₹0"
                     accessibilityLabel={`Extra for ${value}, in rupees`}
@@ -194,15 +223,17 @@ function Form({
             <InputField
               label={`From (${unit}s)`}
               value={tier.from}
-              onChangeText={(t) => setTiers((list) => list.map((x, j) => (j === i ? { ...x, from: digitsOnly(t, 6) } : x)))}
-              keyboardType="number-pad"
+              onChangeText={(t) => setTiers((list) => list.map((x, j) => (j === i ? { ...x, from: keepTyped(t, 8) } : x)))}
+              keyboardType="decimal-pad"
+              error={tier.from.trim() ? numberError(tier.from, 'whole', { min: 2 }) : undefined}
             />
           </View>
           <View style={styles.flex}>
             <InputField
               label={`₹ per ${unit}`}
               value={tier.price}
-              onChangeText={(t) => setTiers((list) => list.map((x, j) => (j === i ? { ...x, price: rupeeInput(t) } : x)))}
+              onChangeText={(t) => setTiers((list) => list.map((x, j) => (j === i ? { ...x, price: keepTyped(t) } : x)))}
+              error={tier.price.trim() ? numberError(tier.price, 'rupees', { min: 0.01 }) : undefined}
               keyboardType="decimal-pad"
             />
           </View>
@@ -217,7 +248,7 @@ function Form({
           </Pressable>
         </View>
       ))}
-      {errors.tiers ? <Text style={styles.problem}>{errors.tiers}</Text> : null}
+      {live.tiers ?? errors.tiers ? <Text style={styles.problem}>{live.tiers ?? errors.tiers}</Text> : null}
       {tiers.length < maxTiers ? <TextLink label="Add a bulk price" onPress={() => setTiers((list) => [...list, { from: '', price: '' }])} /> : null}
 
       {failure ? <ErrorBanner message={failure} onRetry={save} /> : null}

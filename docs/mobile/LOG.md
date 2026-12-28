@@ -16,6 +16,17 @@ Next:      one line
 
 ---
 
+## 2026-12-28 — Print numbers, own-shop order, kept as typed
+Prompt:    Keep 1.5 and -5 on print copies, vendor prices and coupons, and show an error. Hide Order on the owner's own print shop and clear a quote when the account changes (SCRUM-129, 130, 132, 161, 134).
+Decision:  One `numberError` helper. The shop page's `yours` flag comes from GET /v1/pod/shops/{id}. A change of account drops the loaded shop, so the old quote cannot stay on screen.
+Done:      `src/lib/numbers.ts`, print order, shop page, vendor price form, coupon draft checks.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
+---
+
 ## 2026-12-28 — Profile menu and photo QR
 Prompt:    "(1) move Share profile on your own profile into a ••• overflow menu; (2) tapping the profile photo flips it to a QR of the public profile link and back" (SCRUM-195)
 Decision:  DECISIONS #51.
