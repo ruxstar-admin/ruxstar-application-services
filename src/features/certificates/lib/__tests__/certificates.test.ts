@@ -1,4 +1,4 @@
-import { certificateLine, credentialOf, dayOf, issueBody, issuedOnOk, todayInIndia } from '../certificates';
+import { certificateLine, credentialOf, dayOf, issuedOnOk, todayInIndia } from '../certificates';
 
 // 23 Dec 2026, 20:00 UTC: already 24 Dec in India.
 const NOW = Date.parse('2026-12-23T20:00:00Z');
@@ -26,21 +26,5 @@ describe('certificates', () => {
   it('reads typed credential IDs', () => {
     expect(credentialOf(' rx-7k2m-9qhd-w4tp ')).toBe('RX-7K2M-9QHD-W4TP');
     expect(credentialOf('RX-7K2M')).toBeNull();
-  });
-
-  it('builds the body to issue only when it is complete', () => {
-    const draft = { issuerId: 'is1', userId: 'u1', title: '  Best volunteer ', description: ' ', issuedOn: '2026-12-20', fileId: null };
-    expect(issueBody(draft, NOW)).toEqual({ issuerId: 'is1', userId: 'u1', title: 'Best volunteer', issuedOn: '2026-12-20' });
-    expect(issueBody({ ...draft, description: 'For 120 hours', fileId: 'f1' }, NOW)).toEqual({
-      issuerId: 'is1',
-      userId: 'u1',
-      title: 'Best volunteer',
-      issuedOn: '2026-12-20',
-      description: 'For 120 hours',
-      fileId: 'f1',
-    });
-    expect(issueBody({ ...draft, userId: null }, NOW)).toBeNull();
-    expect(issueBody({ ...draft, title: 'ab' }, NOW)).toBeNull();
-    expect(issueBody({ ...draft, issuedOn: '2027-01-01' }, NOW)).toBeNull();
   });
 });

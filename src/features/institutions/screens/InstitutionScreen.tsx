@@ -26,6 +26,8 @@ import type { Community } from '@/types/community';
 import type { Institution } from '@/types/institution';
 import { InstitutionLogo } from '../components/InstitutionRow';
 import { ManageSection } from '../components/ManageSection';
+import { OpenRequest } from '../components/OpenRequest';
+import { EXIT_WARNING } from '../lib/enrolment';
 import { cardLine, countLabel, INSTITUTION_STATUS, repAccess, statusNotice, turnedDownText } from '../lib/institution';
 
 const COVER_WIDTH = 720;
@@ -45,7 +47,7 @@ function StudentPlace({ institution, busy, onLeave, onTakeBack }: { institution:
   if (student === 'requested') {
     return (
       <View style={styles.place}>
-        <Notice text="You asked to join. Its representatives will answer, and you’ll get a notification." />
+        <OpenRequest institutionId={institution.id} />
         {busy ? <ActivityIndicator color={Brand.primarySoft} /> : <TextLink muted label="Take back my request" onPress={onTakeBack} />}
       </View>
     );
@@ -186,7 +188,7 @@ export function InstitutionScreen() {
       <ConfirmSheet
         visible={leaving}
         title={`Leave ${institution?.name ?? 'this institution'}?`}
-        message={failure && leaving ? failure : 'You stop being its linked student and leave its clubs. You can ask to join again.'}
+        message={failure && leaving ? failure : `You stop being its linked student and leave its clubs. ${EXIT_WARNING}`}
         confirmLabel="Leave"
         loading={busy}
         onCancel={() => {

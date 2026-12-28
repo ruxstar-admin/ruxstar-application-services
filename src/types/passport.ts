@@ -2,7 +2,7 @@
  * Student Passport (`/v1/social/me/passport`): entries a student writes about themselves, next to records a verified
  * institution issued. Private by default; other people only ever get what `PublicPassport` carries.
  */
-import type { CertificateCard, CertificateStatus } from './certificate';
+import type { CertificateCard, CertificateStatus, RecordDetails, RecordKind } from './certificate';
 
 export type PassportSection = 'education' | 'career' | 'skills' | 'achievements' | 'projects' | 'portfolio';
 
@@ -52,8 +52,8 @@ export interface PassportEntry extends PublicPassportEntry {
   updatedAt: string;
 }
 
-/** A certificate your college issued, revoked ones included. */
-export interface PassportRecord extends CertificateCard {
+/** A record your college issued, revoked ones included. */
+export interface PassportRecord extends CertificateCard, RecordDetails {
   verification: 'institution_verified';
   section: PassportSection;
   status: CertificateStatus;
@@ -69,6 +69,8 @@ export interface JourneyItem {
   itemType: 'entry' | 'record';
   verification: PassportVerification;
   section: PassportSection;
+  /** Set on records. */
+  recordKind: RecordKind | null;
   title: string;
   organization: string | null;
   subtitle: string | null;
@@ -127,6 +129,67 @@ export type PassportEntryCreate = PassportEntryFields & { attachmentId?: string 
 
 /** Only what changes, and at least one field. `attachmentId: null` removes the file. */
 export type PassportEntryPatch = Partial<PassportEntryFields> & { attachmentId?: string | null; shown?: boolean };
+
+export type ShareStatus = 'scheduled' | 'active' | 'expired' | 'revoked';
+
+/** A temporary link to some of your passport. The link itself comes back only when it is made. */
+export interface PassportShare {
+  id: string;
+  label: string | null;
+  entryIds: string[];
+  recordIds: string[];
+  startsAt: string;
+  endsAt: string;
+  /** False: files can be opened, not saved. */
+  allowDownload: boolean;
+  status: ShareStatus;
+  revokedAt: string | null;
+  revokeReason: string | null;
+  viewCount: number;
+  lastViewedAt: string | null;
+  createdAt: string;
+}
+
+/** 1 to 50 items in all, for up to 90 days. */
+export interface PassportShareCreate {
+  label?: string;
+  entryIds: string[];
+  recordIds: string[];
+  /** Now without it. */
+  startsAt?: string;
+  endsAt: string;
+  allowDownload: boolean;
+}
+
+export interface CreatedShare {
+  share: PassportShare;
+  token: string;
+  /** What the QR code opens. */
+  shareUrl: string;
+}
+
+/** Someone opening a share, or a file in it. */
+export interface ShareAccess {
+  id: string;
+  shareId: string;
+  action: 'view' | 'view_file' | 'download_file' | 'denied_download';
+  itemType: 'share' | 'entry' | 'record';
+  itemId: string | null;
+  /** Null when they weren't signed in. */
+  viewerName: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  at: string;
+}
+
+/** What someone with the link sees. Opening it is logged for the owner. */
+export interface SharedPassportView {
+  share: Pick<PassportShare, 'id' | 'label' | 'startsAt' | 'endsAt' | 'allowDownload'>;
+  owner: { id: string; name: string; username: string | null; avatarUrl: string | null };
+  entries: PassportEntry[];
+  records: PassportRecord[];
+  watermark: { text: string; screenshotNotice: string };
+}
 
 export interface JourneyFilter {
   section?: PassportSection;

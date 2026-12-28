@@ -139,14 +139,33 @@ export interface RepProof {
   proofPhotoIds?: string[];
 }
 
+/** What a student lets their college see while they are linked. */
+export type ConsentScope = 'profile' | 'academic_records' | 'achievements' | 'reviews';
+
 export interface JoinBody {
   rollNo?: string;
   course?: string;
+  /** Like "2023-2027". */
+  batch?: string;
   /** Year of study, 1 to 10. */
   year?: number;
+  /** `YYYY-MM-DD`. */
+  enrollmentStart?: string;
+  /** `YYYY-MM-DD`. */
+  enrollmentEnd?: string;
+  consentScope?: ConsentScope[];
+  /** When the college's access ends; null for as long as you are its student. */
+  consentExpiresAt?: string | null;
 }
 
-export type StudentLinkStatus = 'requested' | 'rejected' | 'active' | 'ended';
+/** Changes to a request still waiting or sent back for a correction; it goes back to waiting. Null clears a field. */
+export type JoinRequestPatch = { [K in keyof JoinBody]: K extends 'consentScope' ? JoinBody[K] : JoinBody[K] | null };
+
+/** `correction_requested`: the college asked the student to fix something and send it again. */
+export type StudentLinkStatus = 'requested' | 'correction_requested' | 'rejected' | 'active' | 'ended';
+export type StudentEndReason = 'left' | 'removed' | 'switched' | 'graduated' | 'course_ended';
+/** What a college can ask a student to fix. */
+export type CorrectionField = 'rollNo' | 'course' | 'batch' | 'year' | 'enrollmentStart' | 'enrollmentEnd' | 'consentScope';
 
 /** `all` is its linked and former students. */
 export interface StudentFilters {
@@ -154,18 +173,100 @@ export interface StudentFilters {
   status?: 'active' | 'ended' | 'all';
 }
 
-export interface StudentLink {
+/** A student's time at an institution, from asking to join to leaving it. */
+export interface Enrolment {
   id: string;
-  user: InstitutionPerson;
   rollNo: string | null;
   course: string | null;
+  batch: string | null;
   year: number | null;
+  /** `YYYY-MM-DD`, as the student wrote it. */
+  enrollmentStart: string | null;
+  enrollmentEnd: string | null;
   status: StudentLinkStatus;
   requestedAt: string;
   startAt: string | null;
   endAt: string | null;
-  endReason: 'left' | 'removed' | 'switched' | null;
+  endReason: StudentEndReason | null;
+  /** Graduates are alumni; everyone else who left is a former student. */
+  departureKind: 'alumni' | 'former' | null;
+  /** Why it was turned down, sent back or ended. */
   reason: string | null;
+  /** What the college asked to fix. */
+  correctionFields: string[];
+  consentScope: ConsentScope[];
+  consentGrantedAt: string | null;
+  consentExpiresAt: string | null;
+  consentWithdrawnAt: string | null;
+  /** The course end date the college checked. */
+  courseEndAt: string | null;
+  /** The college can see what `consentScope` covers now. */
+  accessActive: boolean;
+  /** New purchases earn the college a share now. */
+  revenueEligible: boolean;
+}
+
+/** How a join request compares with the college's own list of students. `no_roster` when it has none. */
+export interface RosterMatch {
+  status: 'match' | 'mismatch' | 'ambiguous' | 'no_roster';
+  matchedEntryId: string | null;
+  studentName: string | null;
+  courseEndDate: string | null;
+  mismatchedFields: string[];
+  candidateCount: number;
+  reason: string | null;
+}
+
+export interface StudentLink extends Enrolment {
+  user: InstitutionPerson;
+  /** Set on join requests. */
+  rosterMatch: RosterMatch | null;
+}
+
+/** A student's record for the college, with only what they agreed to share. */
+export interface StudentAccess {
+  link: StudentLink;
+  consentedData: {
+    profile: { id: string; name: string; username: string | null; avatarUrl: string | null } | null;
+    academicRecordsCount: number | null;
+    achievementsCount: number | null;
+    reviewsCount: number | null;
+  };
+}
+
+/** Your own time at an institution. */
+export interface MyEnrolment extends Enrolment {
+  institution: InstitutionCard;
+}
+
+export interface MyEnrolments {
+  current: MyEnrolment | null;
+  /** Waiting, or sent back for a correction. */
+  requests: MyEnrolment[];
+  history: MyEnrolment[];
+}
+
+export type RosterStatus = 'active' | 'graduated' | 'inactive';
+
+/** One student on the college's private list, which join requests are compared with. */
+export interface RosterEntry {
+  id: string;
+  rollNo: string;
+  course: string;
+  batch: string;
+  studentName: string | null;
+  /** `YYYY-MM-DD`. */
+  courseEndDate: string | null;
+  status: RosterStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RosterRow = Pick<RosterEntry, 'rollNo' | 'course' | 'batch' | 'studentName' | 'courseEndDate' | 'status'>;
+
+export interface RosterUpload {
+  summary: { total: number; added: number; updated: number; errors: number };
+  rows: { rowIndex: number; status: 'added' | 'updated' | 'error'; id: string | null; rollNo: string | null; errors: string[] }[];
 }
 
 export interface BankBody {

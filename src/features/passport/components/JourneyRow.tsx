@@ -6,12 +6,12 @@ import type { JourneyItem } from '@/types/passport';
 import { periodText, SECTIONS } from '../lib/passport';
 import { PassportRow } from './PassportRow';
 
-/** Opens an entry's details, or a record checked by its credential ID. */
+/** Opens one of your entries, or a record your college issued you. */
 export function useOpenPassportItem() {
   const router = useRouter();
   return (item: { id: string; credentialId?: string | null }) =>
     item.credentialId
-      ? router.push({ pathname: '/(customer)/certificate/[credentialId]', params: { credentialId: item.credentialId } })
+      ? router.push({ pathname: '/(customer)/passport/record/[id]', params: { id: item.id } })
       : router.push({ pathname: '/(customer)/passport/entry/[id]', params: { id: item.id } });
 }
 

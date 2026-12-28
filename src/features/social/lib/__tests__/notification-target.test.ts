@@ -178,7 +178,7 @@ describe('notificationHref', () => {
       pathname: '/(customer)/community/college/[id]/welcome-kit',
       params: { id: 'i4' },
     });
-    expect(notificationHref(notificationLink('certificates', 'c1'))).toBe('/(customer)/certificates');
+    expect(notificationHref(notificationLink('certificates', 'c1'))).toEqual({ pathname: '/(customer)/passport/record/[id]', params: { id: 'c1' } });
   });
 
   it('opens a community for a club approved or handed to you, and a college’s club proposals', () => {

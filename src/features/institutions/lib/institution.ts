@@ -11,7 +11,6 @@ import type {
   InstitutionPerson,
   InstitutionStatus,
   InstitutionType,
-  JoinBody,
   MyInstitutions,
   MyRep,
   Rep,
@@ -55,9 +54,9 @@ export const countLabel = (n: number, one: string, many: string) => `${n.toLocal
 /** "22 Dec 2026" */
 export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
-/** "B.Tech CSE · Year 2 · Roll 21A91", or null with none of them. */
-export const studentLine = (s: Pick<StudentLink, 'rollNo' | 'course' | 'year'>) =>
-  [s.course, s.year ? `Year ${s.year}` : null, s.rollNo ? `Roll ${s.rollNo}` : null].filter(Boolean).join(' · ') || null;
+/** "B.Tech CSE · 2023-2027 · Year 2 · Roll 21A91", or null with none of them. */
+export const studentLine = (s: Pick<StudentLink, 'rollNo' | 'course' | 'year'> & { batch?: string | null }) =>
+  [s.course, s.batch, s.year ? `Year ${s.year}` : null, s.rollNo ? `Roll ${s.rollNo}` : null].filter(Boolean).join(' · ') || null;
 
 export interface Pickable {
   person: InstitutionPerson;
@@ -81,7 +80,7 @@ export function peopleToPick(reps: Pick<Rep, 'user' | 'status' | 'designation'>[
   };
   for (const r of reps) if (r.status === 'verified' && matches(r.user)) add(r.user, `Representative · ${r.designation}`);
   for (const s of students) if (s.status === 'active') add(s.user, studentLine(s) ?? 'Student');
-  if (former) for (const s of students) if (s.status === 'ended') add(s.user, ['Former student', studentLine(s)].filter(Boolean).join(' · '));
+  if (former) for (const s of students) if (s.status === 'ended') add(s.user, [s.departureKind === 'alumni' ? 'Alumni' : 'Former student', studentLine(s)].filter(Boolean).join(' · '));
   return out;
 }
 
@@ -165,28 +164,6 @@ export function repAccess(i: Pick<Institution, 'status' | 'me'>) {
     edit: verifiedRep || (rep === 'pending' && (i.status === 'pending' || i.status === 'rejected')),
     /** Send or change your own proof. */
     proof: rep === 'pending' || rep === 'rejected',
-  };
-}
-
-export interface JoinDraft {
-  rollNo: string;
-  course: string;
-  year: string;
-}
-
-/** The join request's body, or what to fix. Every field is optional. */
-export function checkJoin(d: JoinDraft): { body: JoinBody; errors: Partial<Record<keyof JoinDraft, string>> } {
-  const errors: Partial<Record<keyof JoinDraft, string>> = {};
-  const rollNo = d.rollNo.trim();
-  const course = d.course.trim();
-  const yearText = d.year.trim();
-  const year = yearText ? Number(yearText) : null;
-  if (rollNo.length > 40) errors.rollNo = 'Up to 40 characters.';
-  if (course.length > 80) errors.course = 'Up to 80 characters.';
-  if (year !== null && !(Number.isInteger(year) && year >= 1 && year <= 10)) errors.year = 'Enter a year from 1 to 10, or leave it blank.';
-  return {
-    body: { ...(rollNo ? { rollNo } : {}), ...(course ? { course } : {}), ...(year !== null ? { year } : {}) },
-    errors,
   };
 }
 

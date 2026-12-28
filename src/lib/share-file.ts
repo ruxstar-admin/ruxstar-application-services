@@ -31,6 +31,23 @@ export async function shareText(text: string, { name, mimeType }: { name: string
   return true;
 }
 
+/** A private picture as something an `Image` can show, without offering to save it. Call `release` when it leaves the screen. */
+export function viewableImage(bytes: Uint8Array<ArrayBuffer>, contentType: string): { uri: string; release: () => void } {
+  if (Platform.OS === 'web') {
+    const uri = URL.createObjectURL(new Blob([bytes], { type: contentType }));
+    return { uri, release: () => URL.revokeObjectURL(uri) };
+  }
+  const file = new File(Paths.cache, `view-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  file.create();
+  file.write(bytes);
+  return {
+    uri: file.uri,
+    release: () => {
+      if (file.exists) file.delete();
+    },
+  };
+}
+
 /**
  * Opens the share sheet for a private file already downloaded with the owner's sign-in. The folder is emptied first, so only
  * the last file opened stays in the app's cache. On web the browser saves it. False where neither works.

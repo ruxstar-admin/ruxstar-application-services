@@ -294,7 +294,7 @@ The shop's money is released `releaseHours` after delivery or when the return wi
 
 The dashboard uses it for queues (amber above 0), people, money and one card per module; `/ruxstar/overview` still gives the staff count and which modules are live, and the help desk summary who tickets wait on. Each module's settings screen shows its own block with `?module=`. Types: `Stats` in `src/types/admin.ts`. Service: `AdminService.stats`.
 
-## Student Passport (real API — `/v1/social`, backend commit e8b6f75, decision 49)
+## Student Passport (real API — `/v1/social`, backend commits e8b6f75, deb3984, ea7f6b2 and 6c18bd8, decisions 49 and 50)
 | Path | Request | Response | Notes |
 |---|---|---|---|
 | `GET /me/passport` | – | `PassportOverview` | Privacy, counts, entries by section, college records and the timeline |
@@ -303,8 +303,25 @@ The dashboard uses it for queues (amber above 0), people, money and one card per
 | `POST /me/passport/files` · `GET .../entries/{id}/file` | PDF, JPEG or PNG bytes up to 15 MB, `X-File-Name` · – | `PassportFile` · bytes | Upload takes `Idempotency-Key`; the name is sent as plain ASCII. Owner only |
 | `GET\|PATCH /me/passport/privacy` | `{ visibility: private\|selected }` | `PassportPrivacy` | Private by default |
 | `GET /users/{ref}/passport` | – | `PublicPassport` | Only shown entries of a `selected` passport, without files. Shown certificates come back even when it is private |
+| `GET /me/passport/records/{id}` · `.../file` | – | `PassportRecord` · PDF bytes | Yours only, revoked ones included; never the college's internal notes |
+| `GET /me/passport/institutions` | – | `MyEnrolments` | Current college, open requests, history |
+| `POST /me/passport/institutions/{id}/withdraw-consent` · `.../exit` | – · `{ graduated }` | `MyEnrolment` · `{ alreadyEnded, link }` | Consent can't be given again on a live link |
+| `GET\|POST /me/passport/shares` · `GET .../{id}` · `POST .../{id}/revoke` | `?cursor` · `PassportShareCreate` | `PassportShare`; POST: `CreatedShare` | 1 to 50 items, up to 90 days. The link comes back only on POST |
+| `GET /me/passport/shares/{id}/logs` · `GET /me/passport/access-logs` | `?cursor` | `Page<ShareAccess>` | Newest first |
+| `GET /passport/share/{token}` · `.../{entries\|records}/{id}/file` | – · `?download=1` | `SharedPassportView` · bytes | Every call is logged for the owner; 10 a minute. `FORBIDDEN` for a download on a view-only share |
 
-Types: `src/types/passport.ts`. Service: `PassportService` in `src/services/passport-service.ts`.
+College side, verified representatives only, all under `/institutions/{id}`; writes take `Idempotency-Key`:
+
+| Route | Sends | Returns | Notes |
+|---|---|---|---|
+| `GET\|POST .../certificates` · `POST .../certificates/preview` · `.../files` | `?kind&status&cursor` · `CertificateIssue` · PDF bytes | `IssuedCertificate` · `CertificatePreview` · file id | Preview says when the same record was already issued |
+| `GET\|PATCH .../certificates/{id}` · `.../file` · `.../revoke` | `CertificateCorrection` · – · `{ reason }` | `IssuedCertificate` · bytes | A correction adds a version |
+| `GET .../requests` · `PATCH .../requests/{id}` | `?q&status=requested\|correction_requested\|all` · `JoinRequestPatch` | `StudentLink` | PATCH is the student sending it again |
+| `POST .../requests/{id}/approve` · `request-correction` · `reject` | `{ courseEndDate }` · `{ reason, fields }` · `{ reason }` | `StudentLink` | `CONFLICT` when more than one roster row matches |
+| `GET .../students` · `GET\|DELETE .../students/{userId}` · `PATCH .../course-end` · `POST .../graduate` | `?q&status` · `{ courseEndDate, reason }` | `StudentLink` · `StudentAccess` | `FORBIDDEN` once consent is withdrawn or over |
+| `GET\|POST .../roster` · `PATCH\|DELETE .../roster/{id}` | `?q&status` · `{ rows }` | `RosterEntry` · `RosterUpload` | The app sends one row; the API takes 500 |
+
+Types: `src/types/{passport,certificate,institution}.ts`. Services: `PassportService`, `PassportShareService`, `CertificateService`, `InstitutionService`.
 
 ## Money: ledger, payouts, coupons, cancellation (`money.mocks.ts`, state in `commerce-state.ts`)
 `/payments/start` now takes `{ amount, itemTotal, purpose, module?, couponCode? }` and returns `{ sessionId, amount, discount }` — **the server validates the coupon and is authoritative**; `amount` = lines incl. delivery, `itemTotal` = the part a coupon may discount (never the delivery fee). A confirmed payment's `reference` links the purchase to the ledger.

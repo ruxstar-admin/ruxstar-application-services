@@ -16,6 +16,17 @@ Next:      one line
 
 ---
 
+## 2026-12-28 — Student Passport parts 2 to 4: records, college access, temporary sharing
+Prompt:    "Now build Parts 2-4 in the app, same rules as before" (SCRUM-190, SCRUM-195)
+Decision:  DECISIONS #50. Real API at backend commits deb3984, ea7f6b2 and 6c18bd8. No new native dependency, so view-only PDFs can't be drawn in the app and screenshots can't be blocked. Bulk roster and bulk issue stay off the phone.
+Done:      Records: `certificates/{lib/records,components/{RecordForm,RecordView,RevokeSheet},screens/{IssueCertificate,IssuedRecord,CorrectRecord,IssuedCertificates}Screen}`, `passport/screens/RecordScreen`. College: `institutions/lib/enrolment`, `JoinInstitutionScreen`, `OpenRequest`, `JoinRequestsScreen`, `StudentsScreen`, `StudentScreen`, `RosterScreen`, `passport/screens/MyCollegesScreen`. Sharing: `passport-share-service`, `passport/lib/share`, `PassportMenu`, `{Shares,NewShare,Share,AccessHistory,OpenShare,SharedPassport}Screen`. Shared: `lib/private-file`, `hooks/use-open-file`, `viewableImage` in `share-file`. Certificate notifications open the private record.
+Blocked:   ruxstar.com has no `/passport/share/<token>` page, so a shared link or QR opens only through Open a Shared Passport in the app.
+Mocks:     none. Checked in the web preview against a throwaway local stub, not on a phone.
+Verified by user: no
+Next:      On two phones: issue a marksheet with a PDF, share it by QR, scan it, revoke it.
+
+---
+
 ## 2026-12-25 — Student Passport part 1: Passport and My Journey
 Prompt:    "Build the Student Passport screens in the mobile app ... Scope now is Part 1 only: Passport and My Journey" (SCRUM-190, SCRUM-195)
 Decision:  Profiles get Feed | Passport under the header (DECISIONS #49). Everything uses the real API at backend commit e8b6f75. New entries start hidden; the Passport tab shows on someone else's profile only when the API returns shared entries. Files open through the signed-in route, with no new native dependency.

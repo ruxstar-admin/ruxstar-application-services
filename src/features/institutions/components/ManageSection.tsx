@@ -13,6 +13,7 @@ type DeskPath =
   | '/(customer)/community/college/[id]/proof'
   | '/(customer)/community/college/[id]/requests'
   | '/(customer)/community/college/[id]/students'
+  | '/(customer)/community/college/[id]/roster'
   | '/(customer)/community/college/[id]/representatives'
   | '/(customer)/community/college/[id]/earnings'
   | '/(customer)/community/college/[id]/ambassadors'
@@ -46,7 +47,8 @@ export function ManageSection({ institution, communityId }: { institution: Pick<
       {access.read ? (
         <>
           <ListRow icon="person-add-outline" title="Join requests" subtitle="Students waiting for an answer" onPress={() => go('/(customer)/community/college/[id]/requests')} />
-          <ListRow icon="people-outline" title="Students" subtitle="Its linked students" onPress={() => go('/(customer)/community/college/[id]/students')} />
+          <ListRow icon="people-outline" title="Students" subtitle="Its linked students, alumni and former students" onPress={() => go('/(customer)/community/college/[id]/students')} />
+          <ListRow icon="list-outline" title="Student roster" subtitle="Your private list that join requests are compared with" onPress={() => go('/(customer)/community/college/[id]/roster')} />
           <ListRow
             icon="shield-checkmark-outline"
             title="Representatives"
@@ -57,7 +59,7 @@ export function ManageSection({ institution, communityId }: { institution: Pick<
             <>
               <ListRow icon="gift-outline" title="Welcome kit" subtitle="QR code, poster and announcement from Ruxstar" onPress={() => go('/(customer)/community/college/[id]/welcome-kit')} />
               <ListRow icon="star-outline" title="Campus ambassadors" subtitle="Applications to back" onPress={() => go('/(customer)/community/college/[id]/ambassadors')} />
-              <ListRow icon="ribbon-outline" title="Certificates" subtitle="Issue them to its students, and its issuers" onPress={() => go('/(customer)/community/college/[id]/certificates')} />
+              <ListRow icon="ribbon-outline" title="Certificates and records" subtitle="Certificates, marksheets, achievements and reviews" onPress={() => go('/(customer)/community/college/[id]/certificates')} />
             </>
           ) : null}
           {communityId ? (

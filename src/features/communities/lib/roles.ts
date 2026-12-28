@@ -1,3 +1,4 @@
+import { EXIT_WARNING } from '@/features/institutions/lib/enrolment';
 import { TYPE_LABEL } from '@/features/institutions/lib/institution';
 import { compactCount } from '@/lib/time';
 import type { ClubProposalStatus, Community, CommunityKind, CommunityRole } from '@/types/community';
@@ -71,7 +72,7 @@ export function leaveCopy(community: Pick<Community, 'myRole' | 'memberCount' | 
       ? { title: 'Take back your request?', message: 'Its representatives won’t see it any more. You can ask again.', confirm: 'Take it back' }
       : {
           title: 'Leave this college?',
-          message: 'You stop being its linked student and leave its clubs too. To come back, ask its representatives again.',
+          message: `You stop being its linked student and leave its clubs too. ${EXIT_WARNING}`,
           confirm: 'Leave',
         };
   }

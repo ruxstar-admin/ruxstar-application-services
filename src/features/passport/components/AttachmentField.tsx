@@ -7,39 +7,44 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { fileSize } from '@/features/coaching/lib/materials';
 import { errorText } from '@/features/events/lib/messages';
-import { useAuthToken } from '@/hooks/use-auth-token';
-import { withActionKey } from '@/lib/api-client';
+import { withActionKey, type WriteOptions } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
-import { PassportService, type PickedPassportFile } from '@/services/passport-service';
-import type { PassportAttachment, PassportFile } from '@/types/passport';
+import type { PickedFile } from '@/lib/private-file';
+import type { PassportAttachment } from '@/types/passport';
 import { FILE_MAX_MB, FILE_TYPES, fileProblem, fileTypeOf } from '../lib/passport';
 
-/** The file on the form: the one already saved with the entry, or one just uploaded, which has an id. */
-export type FormFile = PassportAttachment | PassportFile;
-
-/** One private file, uploaded as soon as it is picked. The form can't be saved while `busy`. */
-export function AttachmentField({
+/** One private file, uploaded with `send` as soon as it is picked. The form can't be saved while `busy`. */
+export function AttachmentField<T extends PassportAttachment>({
+  label = 'File (optional)',
+  note,
+  pdfOnly = false,
   file,
+  send,
   onChange,
   busy,
   onBusy,
 }: {
-  file: FormFile | null;
-  onChange: (file: FormFile | null) => void;
+  label?: string;
+  /** Who can open it. */
+  note: string;
+  pdfOnly?: boolean;
+  /** The one already saved, or one just uploaded. */
+  file: Pick<PassportAttachment, 'name' | 'bytes' | 'contentType'> | null;
+  send: (file: PickedFile, options: WriteOptions) => Promise<T>;
+  onChange: (file: T | null) => void;
   busy: boolean;
   onBusy: (busy: boolean) => void;
 }) {
-  const token = useAuthToken();
   const [problem, setProblem] = useState<string | null>(null);
   /** A picked file that didn't upload, for Retry. */
-  const [failed, setFailed] = useState<PickedPassportFile | null>(null);
+  const [failed, setFailed] = useState<PickedFile | null>(null);
 
-  const upload = async (picked: PickedPassportFile) => {
+  const upload = async (picked: PickedFile) => {
     onBusy(true);
     setProblem(null);
     setFailed(null);
     try {
-      onChange(await withActionKey('passport.upload', picked.uri, (idempotencyKey) => PassportService.upload(token, picked, { idempotencyKey })));
+      onChange(await withActionKey('passport.upload', picked.uri, (idempotencyKey) => send(picked, { idempotencyKey })));
       Feedback.success();
     } catch (err) {
       Feedback.error();
@@ -51,11 +56,11 @@ export function AttachmentField({
   };
 
   const pick = async () => {
-    const result = await DocumentPicker.getDocumentAsync({ type: FILE_TYPES, copyToCacheDirectory: true, multiple: false });
+    const result = await DocumentPicker.getDocumentAsync({ type: pdfOnly ? 'application/pdf' : FILE_TYPES, copyToCacheDirectory: true, multiple: false });
     const asset = result.canceled ? null : result.assets[0];
     if (!asset) return;
     const type = fileTypeOf(asset);
-    const wrong = fileProblem(asset);
+    const wrong = pdfOnly && type !== 'application/pdf' ? 'Use a PDF.' : fileProblem(asset);
     if (wrong || !type) {
       Feedback.error();
       setFailed(null);
@@ -67,7 +72,7 @@ export function AttachmentField({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>File (optional)</Text>
+      <Text style={styles.label}>{label}</Text>
       {file ? (
         <View style={styles.file}>
           <Ionicons name={file.contentType === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={20} color={Brand.primarySoft} />
@@ -91,7 +96,7 @@ export function AttachmentField({
       ) : (
         <TextLink label={file ? 'Replace file' : 'Add a file'} onPress={() => void pick()} />
       )}
-      <Text style={styles.small}>{`PDF, JPEG or PNG, up to ${FILE_MAX_MB} MB. Only you can open it, even if you show the entry.`}</Text>
+      <Text style={styles.small}>{`${pdfOnly ? 'PDF' : 'PDF, JPEG or PNG'}, up to ${FILE_MAX_MB} MB. ${note}`}</Text>
     </View>
   );
 }

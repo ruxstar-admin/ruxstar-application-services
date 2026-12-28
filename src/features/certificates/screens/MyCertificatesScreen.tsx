@@ -54,7 +54,7 @@ export function MyCertificatesScreen() {
         renderItem={({ item }) => (
           <CertificateTile
             certificate={item}
-            onPress={() => router.push({ pathname: '/(customer)/certificate/[credentialId]', params: { credentialId: item.credentialId } })}
+            onPress={() => router.push({ pathname: '/(customer)/passport/record/[id]', params: { id: item.id } })}
             footer={
               <ToggleRow
                 icon={item.shown ? 'eye-outline' : 'eye-off-outline'}

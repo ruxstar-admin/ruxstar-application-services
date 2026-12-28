@@ -2,7 +2,6 @@ import {
   amountText,
   cardLine,
   checkBank,
-  checkJoin,
   checkPage,
   checkProof,
   createBody,
@@ -153,12 +152,6 @@ describe('a turned-down student', () => {
 });
 
 describe('forms', () => {
-  it('sends only the join details given, with the year as a number', () => {
-    expect(checkJoin({ rollNo: ' 21A91 ', course: '', year: '2' })).toEqual({ body: { rollNo: '21A91', year: 2 }, errors: {} });
-    expect(checkJoin({ rollNo: '', course: '', year: '' }).body).toEqual({});
-    expect(checkJoin({ rollNo: '', course: '', year: '11' }).errors.year).toBeDefined();
-  });
-
   it('checks the page against the API’s limits', () => {
     expect(checkPage(page)).toEqual({});
     expect(Object.keys(checkPage({ ...page, name: 'GD', city: '', address: 'x', website: 'not a site' }))).toEqual(['name', 'city', 'address', 'website']);
@@ -268,6 +261,20 @@ describe('peopleToPick', () => {
     endAt: null,
     endReason: null,
     reason: null,
+    rosterMatch: null,
+    batch: null,
+    enrollmentStart: null,
+    enrollmentEnd: null,
+    consentScope: ['profile' as const],
+    consentGrantedAt: null,
+    consentExpiresAt: null,
+    consentWithdrawnAt: null,
+    accessActive: status === 'active',
+    revenueEligible: status === 'active',
+    courseEndAt: null,
+    departureKind: null,
+    correctionFields: [],
+    correctionRequestedAt: null,
   });
 
   it('lists verified representatives first, then linked students, each once', () => {

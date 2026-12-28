@@ -115,7 +115,7 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.institutionId) return { pathname: '/(customer)/institution/[id]', params: { id: n.institutionId } };
   if (n.institutionRequestsId) return { pathname: '/(customer)/community/college/[id]/requests', params: { id: n.institutionRequestsId } };
   if (n.communityId) return { pathname: '/(customer)/community/[id]', params: { id: n.communityId } };
-  if (n.certificateId) return '/(customer)/certificates';
+  if (n.certificateId) return { pathname: '/(customer)/passport/record/[id]', params: { id: n.certificateId } };
   if (n.welcomeKitId) return { pathname: '/(customer)/community/college/[id]/welcome-kit', params: { id: n.welcomeKitId } };
   if (n.institutionAmbassadorsId) return { pathname: '/(customer)/community/college/[id]/ambassadors', params: { id: n.institutionAmbassadorsId } };
   if (n.clubProposalsId) return { pathname: '/(customer)/community/[id]/club-proposals', params: { id: n.clubProposalsId } };

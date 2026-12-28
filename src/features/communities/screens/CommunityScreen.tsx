@@ -30,6 +30,7 @@ import {
   tabsOf,
   type CommunityTab,
 } from '@/features/communities/lib/roles';
+import { OpenRequest } from '@/features/institutions/components/OpenRequest';
 import { turnedDownText } from '@/features/institutions/lib/institution';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { PostCard } from '@/features/social/components/PostCard';
@@ -44,6 +45,7 @@ import { withActionKey } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { CommunityService } from '@/services/community-service';
+import { InstitutionService } from '@/services/institution-service';
 import type { Community } from '@/types/community';
 import type { Post } from '@/types/social';
 
@@ -121,6 +123,14 @@ export function CommunityScreen() {
 
   const leave = () =>
     run(async () => {
+      if (community?.college && placeIn(community) === 'asked') {
+        // Leaving the community doesn't take back a request sent back for a correction; this does.
+        const { institutionId } = community.college;
+        await withActionKey('institution-leave', { id: institutionId }, (idempotencyKey) => InstitutionService.leave(token, institutionId, { idempotencyKey }));
+        setLeaving(false);
+        reload();
+        return;
+      }
       const after = await withActionKey('community-leave', { id }, (idempotencyKey) => CommunityService.leave(token, id, { idempotencyKey }));
       setLeaving(false);
       // No members left: it closed.
@@ -291,6 +301,14 @@ export function CommunityScreen() {
             onPress={() => pickMenu(() => router.push({ pathname: '/(customer)/community/[id]/heads', params: { id } }))}
           />
         ) : null}
+        {community?.college?.me.student === 'active' ? (
+          <ListRow
+            icon="business-outline"
+            title="Manage institution access"
+            subtitle="What this college can see, and leaving it"
+            onPress={() => pickMenu(() => router.push('/(customer)/passport/institutions'))}
+          />
+        ) : null}
         {community && canLeave(community) ? (
           <ListRow icon="exit-outline" title={copy?.confirm ?? 'Leave'} destructive onPress={() => pickMenu(() => setLeaving(true))} />
         ) : null}
@@ -355,7 +373,7 @@ function Place({ community, busy, onJoin, onTakeBack }: { community: Community; 
     case 'asked':
       return (
         <View style={styles.place}>
-          <Notice text="You asked to join as a student. Its representatives will answer, and you’ll get a notification." />
+          {college ? <OpenRequest institutionId={college.institutionId} community={community.id} /> : null}
           <TextLink muted label="Take back my request" onPress={onTakeBack} />
         </View>
       );

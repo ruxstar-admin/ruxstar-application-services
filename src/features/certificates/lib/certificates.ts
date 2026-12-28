@@ -1,4 +1,4 @@
-import type { CertificateCard, CertificateIssue, CertificateStatus } from '@/types/certificate';
+import type { CertificateCard, CertificateStatus } from '@/types/certificate';
 
 export const ISSUER_MIN = 2;
 export const ISSUER_MAX = 80;
@@ -39,29 +39,4 @@ export const certificateLine = (c: Pick<CertificateCard, 'issuer' | 'college' | 
 export function credentialOf(text: string): string | null {
   const id = text.trim().toUpperCase();
   return CREDENTIAL.test(id) ? id : null;
-}
-
-export interface IssueDraft {
-  issuerId: string | null;
-  userId: string | null;
-  title: string;
-  description: string;
-  issuedOn: string | null;
-  fileId: string | null;
-}
-
-/** The body to issue, or null while something is missing or out of range. */
-export function issueBody(d: IssueDraft, now = Date.now()): CertificateIssue | null {
-  const title = d.title.trim();
-  const description = d.description.trim();
-  if (!d.issuerId || !d.userId || !d.issuedOn || !issuedOnOk(d.issuedOn, now)) return null;
-  if (title.length < TITLE_MIN || title.length > TITLE_MAX || description.length > DESCRIPTION_MAX) return null;
-  return {
-    issuerId: d.issuerId,
-    userId: d.userId,
-    title,
-    issuedOn: d.issuedOn,
-    ...(description ? { description } : {}),
-    ...(d.fileId ? { fileId: d.fileId } : {}),
-  };
 }

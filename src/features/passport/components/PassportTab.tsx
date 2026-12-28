@@ -13,6 +13,7 @@ import { PassportService } from '@/services/passport-service';
 import type { JourneyItem, PassportOverview, PassportSection } from '@/types/passport';
 import { entryLine, SECTION_KEYS, SECTIONS } from '../lib/passport';
 import { JourneyRow, useOpenPassportItem } from './JourneyRow';
+import { PassportMenu } from './PassportMenu';
 import { PassportRow } from './PassportRow';
 
 const JOURNEY_FIRST = 3;
@@ -73,6 +74,12 @@ export function PassportTab() {
     <AsyncBoundary loading={loading} error={error} hasData={!!data} onRetry={reload}>
       {data ? (
         <View style={styles.wrap}>
+          <View style={styles.head}>
+            <Text style={styles.heading} accessibilityRole="header">
+              Student Passport
+            </Text>
+            <PassportMenu />
+          </View>
           <View style={styles.privacy}>
             <ListRow
               icon={isPublic ? 'eye-outline' : 'lock-closed-outline'}

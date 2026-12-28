@@ -14,6 +14,7 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { CertificateService } from '@/services/certificate-service';
 import { CERT_STATUS, dayOf } from '../lib/certificates';
+import { KINDS } from '../lib/records';
 
 /** A certificate checked by its credential ID: who it was issued to, by whom and when, and whether the college revoked it. */
 export function CertificateScreen() {
@@ -49,6 +50,7 @@ export function CertificateScreen() {
             {c.status === 'revoked' ? <Notice tone="error" text={`The college revoked this certificate${c.revokedAt ? ` on ${dayText(c.revokedAt)}` : ''}.`} /> : null}
             <View style={styles.facts}>
               <DetailLine label="Issued to" value={c.student.username ? `${c.student.name} (@${c.student.username})` : c.student.name} />
+              <DetailLine label="Type" value={KINDS[c.kind].label} />
               <DetailLine label="Issued on" value={dayOf(c.issuedOn)} />
               <DetailLine label="Credential ID" value={c.credentialId} copyable />
             </View>

@@ -1,30 +1,25 @@
-import { File } from 'expo-file-system';
 import { apiDelete, apiGet, apiGetBytes, apiGetPage, apiPatch, apiPost, apiPostBytes, type WriteOptions } from '@/lib/api-client';
+import { FILE_TIMEOUT_MS, uploadBody, uploadOptions, type PickedFile } from '@/lib/private-file';
+import type { CertificateStatus, RecordKind } from '@/types/certificate';
+import type { MyEnrolment, MyEnrolments } from '@/types/institution';
 import type {
   JourneyFilter,
   JourneyItem,
-  PassportAttachment,
   PassportEntry,
   PassportEntryCreate,
   PassportEntryPatch,
   PassportFile,
   PassportOverview,
   PassportPrivacy,
+  PassportRecord,
   PassportVisibility,
   PublicPassport,
 } from '@/types/passport';
 
 const PASSPORT = '/v1/social/me/passport';
-const FILE_TIMEOUT_MS = 3 * 60_000;
 const entryPath = (id: string) => `${PASSPORT}/entries/${encodeURIComponent(id)}`;
-
-/** A picked file. On web the picker hands over the browser's file itself, which has no path to read. */
-export interface PickedPassportFile {
-  uri: string;
-  name: string;
-  type: PassportAttachment['contentType'];
-  blob?: Blob;
-}
+const recordPath = (id: string) => `${PASSPORT}/records/${encodeURIComponent(id)}`;
+const collegePath = (id: string) => `${PASSPORT}/institutions/${encodeURIComponent(id)}`;
 
 /** The Student Passport: your entries, My Journey, private files and who can see what. */
 export const PassportService = {
@@ -39,16 +34,26 @@ export const PassportService = {
   /** Its file goes too. */
   remove: (token: string, id: string) => apiDelete<{ done: true }>(entryPath(id), token),
 
-  /** Sends the file's bytes. The API stores the name as sent, so it goes as plain ASCII rather than URI-encoded. */
-  upload: async (token: string, file: PickedPassportFile, options: WriteOptions) => {
-    const data = file.blob ? new Uint8Array(await file.blob.arrayBuffer()) : await new File(file.uri).bytes();
-    return apiPostBytes<PassportFile>(`${PASSPORT}/files`, { data, type: file.type }, token, {
-      headers: { 'X-File-Name': file.name.replace(/[^\w.\- ()]/g, '_'), ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}) },
-      timeoutMs: FILE_TIMEOUT_MS,
-    });
-  },
+  upload: async (token: string, file: PickedFile, options: WriteOptions) =>
+    apiPostBytes<PassportFile>(`${PASSPORT}/files`, await uploadBody(file), token, uploadOptions(file, options)),
   /** Needs the owner's sign-in; there is no link to it. */
   file: (token: string, entryId: string) => apiGetBytes(`${entryPath(entryId)}/file`, token, { timeoutMs: FILE_TIMEOUT_MS }),
+
+  /** What your colleges issued you, newest first, revoked ones included. */
+  records: (token: string, filter: { kind?: RecordKind; status?: CertificateStatus } = {}, cursor?: string) =>
+    apiGetPage<PassportRecord>(`${PASSPORT}/records`, token, { ...filter, cursor }),
+  record: (token: string, id: string) => apiGet<PassportRecord>(recordPath(id), token),
+  /** Its private PDF. */
+  recordFile: (token: string, id: string) => apiGetBytes(`${recordPath(id)}/file`, token, { timeoutMs: FILE_TIMEOUT_MS }),
+
+  /** Your college now, your open requests, and colleges you left or that turned you down. */
+  colleges: (token: string) => apiGet<MyEnrolments>(`${PASSPORT}/institutions`, token),
+  /** The college stops seeing your details; you stay its student. Can't be given again here. */
+  withdrawConsent: (token: string, institutionId: string, options: WriteOptions) =>
+    apiPost<MyEnrolment>(`${collegePath(institutionId)}/withdraw-consent`, {}, token, options),
+  /** Ends your link now, with its access and its share of new purchases. Records it issued stay yours. */
+  exitCollege: (token: string, institutionId: string, graduated: boolean, options: WriteOptions) =>
+    apiPost<{ alreadyEnded: boolean; link: MyEnrolment }>(`${collegePath(institutionId)}/exit`, { graduated }, token, options),
 
   privacy: (token: string) => apiGet<PassportPrivacy>(`${PASSPORT}/privacy`, token),
   setVisibility: (token: string, visibility: PassportVisibility) => apiPatch<PassportPrivacy>(`${PASSPORT}/privacy`, { visibility }, token),

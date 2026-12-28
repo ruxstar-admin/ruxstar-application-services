@@ -16,11 +16,11 @@ import { fileSize } from '@/features/coaching/lib/materials';
 import { errorText } from '@/features/events/lib/messages';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { useOpenFile } from '@/hooks/use-open-file';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
-import { shareBytes } from '@/lib/share-file';
 import { PassportService } from '@/services/passport-service';
 import { EntryBody } from '../components/EntryBody';
 
@@ -36,7 +36,8 @@ export function EntryScreen() {
     return { entry, isPublic: privacy.visibility === 'selected' };
   }, id);
   useRefetchOnFocus(reload);
-  const [busy, setBusy] = useState<'file' | 'show' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'show' | 'delete' | null>(null);
+  const file = useOpenFile();
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -53,14 +54,6 @@ export function EntryScreen() {
       setBusy(null);
     }
   };
-
-  const openFile = () =>
-    run('file', async () => {
-      const file = data?.entry.attachment;
-      if (!file) return;
-      const bytes = await PassportService.file(token, id);
-      if (!(await shareBytes(bytes, { folder: 'passport', name: file.name, mimeType: file.contentType }))) setFailure('This device can’t open files from the app.');
-    });
 
   const show = (shown: boolean) =>
     run('show', async () => {
@@ -95,7 +88,7 @@ export function EntryScreen() {
       <AsyncBoundary loading={loading} error={gone ? null : error} hasData={!!entry || gone} onRetry={reload}>
         {entry ? (
           <>
-            {failure ? <ErrorBanner message={failure} /> : null}
+            {(failure ?? file.failure) ? <ErrorBanner message={failure ?? file.failure ?? ''} /> : null}
             <EntryBody entry={entry} />
 
             {entry.attachment ? (
@@ -104,9 +97,9 @@ export function EntryScreen() {
                 <ListRow
                   icon="document-attach-outline"
                   title={entry.attachment.name}
-                  subtitle={`${fileSize(entry.attachment.bytes)} · Only you can open it`}
-                  right={busy === 'file' ? <ActivityIndicator color={Brand.primarySoft} /> : undefined}
-                  onPress={() => void openFile()}
+                  subtitle={`${fileSize(entry.attachment.bytes)} · Private`}
+                  right={file.opening ? <ActivityIndicator color={Brand.primarySoft} /> : undefined}
+                  onPress={() => void file.open(() => PassportService.file(token, id), entry.attachment!)}
                 />
               </>
             ) : null}
@@ -122,6 +115,13 @@ export function EntryScreen() {
               onValueChange={(on) => void show(on)}
             />
             <TextLink label="Passport privacy" muted onPress={() => router.push('/(customer)/passport/privacy')} />
+
+            <ListRow
+              icon="qr-code-outline"
+              title="Share with a temporary QR"
+              subtitle="Only with people you give it to, for a time you set"
+              onPress={() => router.push({ pathname: '/(customer)/passport/shares/new', params: { entryId: id } })}
+            />
 
             <View style={styles.actions}>
               <PrimaryButton label="Edit" variant="outline" onPress={() => router.push({ pathname: '/(customer)/passport/entry/[id]/edit', params: { id } })} />

@@ -14,13 +14,20 @@ import type {
   InstitutionPatch,
   InstitutionPayout,
   JoinBody,
+  JoinRequestPatch,
+  CorrectionField,
   MyInstitutions,
   MyRep,
   Rep,
   RepAdd,
   RepProof,
+  RosterEntry,
+  RosterRow,
+  RosterStatus,
+  RosterUpload,
   Statement,
   StatementMonth,
+  StudentAccess,
   StudentFilters,
   StudentLink,
   WelcomeKit,
@@ -30,6 +37,9 @@ type Done = { done: true };
 
 const BASE = '/v1/social/institutions';
 const one = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
+const request = (id: string, requestId: string) => `${one(id)}/requests/${encodeURIComponent(requestId)}`;
+const student = (id: string, userId: string) => `${one(id)}/students/${encodeURIComponent(userId)}`;
+const rosterRow = (id: string, entryId: string) => `${one(id)}/roster/${encodeURIComponent(entryId)}`;
 
 /**
  * `/v1/social/institutions`: verified colleges and schools, asking for one's page, joining as a student, and for its
@@ -53,7 +63,10 @@ export const InstitutionService = {
 
   /** Asks to be its linked student. Being approved ends your link to any other institution. */
   join: (token: string, id: string, body: JoinBody, options: WriteOptions) => apiPost<StudentLink>(`${one(id)}/join`, { ...body }, token, options),
-  /** Ends your link, or takes back your request. */
+  /** Fixes your own open request and sends it again. */
+  resubmit: (token: string, id: string, requestId: string, body: JoinRequestPatch, options: WriteOptions) =>
+    apiPatch<StudentLink>(request(id, requestId), { ...body }, token, options),
+  /** Ends your link, or takes back your request, one sent back for a correction too. */
   leave: (token: string, id: string, options: WriteOptions) => apiPost<Done>(`${one(id)}/leave`, undefined, token, options),
 
   representatives: (token: string, id: string) => apiGetPage<Rep>(`${one(id)}/representatives`, token),
@@ -66,18 +79,38 @@ export const InstitutionService = {
     apiPut<Rep>(`${one(id)}/representatives/me`, token, { ...body }, options),
 
   /** `q` (1 to 60 characters) matches a name, username or roll number. */
-  requests: (token: string, id: string, q?: string, cursor?: string) => apiGetPage<StudentLink>(`${one(id)}/requests`, token, { q: q?.trim() || undefined, cursor }),
-  approve: (token: string, id: string, requestId: string, options: WriteOptions) =>
-    apiPost<StudentLink>(`${one(id)}/requests/${encodeURIComponent(requestId)}/approve`, undefined, token, options),
+  requests: (token: string, id: string, filters: { q?: string; status?: 'requested' | 'correction_requested' | 'all' } = {}, cursor?: string) =>
+    apiGetPage<StudentLink>(`${one(id)}/requests`, token, { q: filters.q?.trim() || undefined, status: filters.status, cursor }),
+  /** `courseEndDate` is today or later, or null for none. */
+  approve: (token: string, id: string, requestId: string, courseEndDate: string | null, options: WriteOptions) =>
+    apiPost<StudentLink>(`${request(id, requestId)}/approve`, { courseEndDate }, token, options),
+  /** The student fixes it and sends it again. `reason` is 5 to 300 characters. */
+  requestCorrection: (token: string, id: string, requestId: string, body: { reason: string; fields: CorrectionField[] }, options: WriteOptions) =>
+    apiPost<StudentLink>(`${request(id, requestId)}/request-correction`, { ...body }, token, options),
   /** The student reads the reason in their notification. */
   reject: (token: string, id: string, requestId: string, reason: string, options: WriteOptions) =>
-    apiPost<StudentLink>(`${one(id)}/requests/${encodeURIComponent(requestId)}/reject`, reason ? { reason } : {}, token, options),
+    apiPost<StudentLink>(`${request(id, requestId)}/reject`, reason ? { reason } : {}, token, options),
   /** Linked students without `status`; `q` (1 to 60 characters) matches a name, username or roll number. */
   students: (token: string, id: string, filters: StudentFilters = {}, cursor?: string) =>
     apiGetPage<StudentLink>(`${one(id)}/students`, token, { q: filters.q?.trim() || undefined, status: filters.status, cursor }),
+  /** A linked student with what they agreed to share. FORBIDDEN, with why, once they withdrew it, it ran out or they left. */
+  student: (token: string, id: string, userId: string) => apiGet<StudentAccess>(student(id, userId), token),
+  /** Later than the date set now. `reason` is 5 to 300 characters. */
+  extendCourse: (token: string, id: string, userId: string, body: { courseEndDate: string; reason: string }, options: WriteOptions) =>
+    apiPatch<StudentLink>(`${student(id, userId)}/course-end`, { ...body }, token, options),
+  /** Ends their link as alumni. */
+  graduate: (token: string, id: string, userId: string, options: WriteOptions) => apiPost<StudentLink>(`${student(id, userId)}/graduate`, undefined, token, options),
   /** Their link is kept as history, and they leave its clubs. */
-  removeStudent: (token: string, id: string, userId: string, options: WriteOptions) =>
-    apiDelete<Done>(`${one(id)}/students/${encodeURIComponent(userId)}`, token, undefined, options),
+  removeStudent: (token: string, id: string, userId: string, options: WriteOptions) => apiDelete<Done>(student(id, userId), token, undefined, options),
+
+  /** The college's private list of students. `q` is 1 to 60 characters. */
+  roster: (token: string, id: string, filters: { q?: string; status?: RosterStatus } = {}, cursor?: string) =>
+    apiGetPage<RosterEntry>(`${one(id)}/roster`, token, { q: filters.q?.trim() || undefined, status: filters.status, cursor }),
+  /** Adds rows, or updates those already there. A row that failed comes back with why. */
+  addToRoster: (token: string, id: string, rows: RosterRow[], options: WriteOptions) => apiPost<RosterUpload>(`${one(id)}/roster`, { rows }, token, options),
+  updateRoster: (token: string, id: string, entryId: string, body: Partial<RosterRow>, options: WriteOptions) =>
+    apiPatch<RosterEntry>(rosterRow(id, entryId), { ...body }, token, options),
+  removeFromRoster: (token: string, id: string, entryId: string, options: WriteOptions) => apiDelete<Done>(rosterRow(id, entryId), token, undefined, options),
 
   earnings: (token: string, id: string) => apiGet<InstitutionEarnings>(`${one(id)}/earnings`, token),
   /** Replaces the account set before; only its last 4 digits come back. */

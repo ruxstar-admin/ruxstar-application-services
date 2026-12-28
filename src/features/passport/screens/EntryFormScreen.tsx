@@ -16,8 +16,8 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { PassportService } from '@/services/passport-service';
-import type { PassportEntry, PassportEntryPatch } from '@/types/passport';
-import { AttachmentField, type FormFile } from '../components/AttachmentField';
+import type { PassportAttachment, PassportEntry, PassportEntryPatch, PassportFile } from '@/types/passport';
+import { AttachmentField } from '../components/AttachmentField';
 import {
   changedFields,
   DESCRIPTION_MAX,
@@ -33,6 +33,9 @@ import {
   URL_MAX,
   type EntryDraft,
 } from '../lib/passport';
+
+/** The one already saved with the entry, or one just uploaded, which has an id. */
+type FormFile = PassportAttachment | PassportFile;
 
 const newFileId = (file: FormFile | null) => (file && 'id' in file ? file.id : undefined);
 
@@ -123,7 +126,14 @@ function EntryForm({ entry, start }: { entry?: PassportEntry; start: EntryDraft 
         error={errors.url}
       />
       <InputField label="Tags (optional)" value={draft.tags} onChangeText={(tags) => set({ tags })} placeholder="TypeScript, Design" hint="Separate them with commas" error={errors.tags} />
-      <AttachmentField file={file} onChange={setFile} busy={uploading} onBusy={setUploading} />
+      <AttachmentField
+        note="Only you can open it, even if you show the entry, unless you share it with a temporary link."
+        file={file}
+        send={(picked, options) => PassportService.upload(token, picked, options)}
+        onChange={setFile}
+        busy={uploading}
+        onBusy={setUploading}
+      />
     </ScreenContainer>
   );
 }
