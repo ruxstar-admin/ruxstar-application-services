@@ -189,6 +189,8 @@ export interface TicketOrder {
   cancelUntil: string | null;
   /** Unpaid orders give their seats back after this. */
   payBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   tickets: TicketView[];
   /** GST invoices and credit notes, oldest first. Missing on orders paid before invoicing started. */
   invoices?: InvoiceRef[];

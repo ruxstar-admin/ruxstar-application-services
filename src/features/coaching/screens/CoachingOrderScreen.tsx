@@ -33,6 +33,7 @@ import { useNow } from '../hooks/use-now';
 import { attendanceLine, cancelText, certificateLine, certificateProgress, changeText, changedClasses, nextClass } from '../lib/classes';
 import { coachingReturn, openCoachingCheckout } from '../lib/checkout';
 import { ORDER_STATUS } from '../lib/coaching';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 /** Classes shown before "Show all". */
 const FIRST_CLASSES = 6;
@@ -50,6 +51,8 @@ function OrderView({ order, reload, openPay, fresh }: { order: CoachingOrder; re
   const opened = useRef(false);
   const status = ORDER_STATUS[order.status];
   const unpaid = order.status === 'awaiting_payment';
+  const pending = unpaid && !!order.paymentPending;
+  useWhilePending(pending, reload);
   const confirmed = order.status === 'confirmed';
   const demo = order.kind === 'demo';
 
@@ -68,11 +71,11 @@ function OrderView({ order, reload, openPay, fresh }: { order: CoachingOrder; re
   }, [token, order.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const cancel = async () => {
     setBusy(true);
@@ -107,7 +110,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: CoachingOrder; re
   const progress = certificateProgress(order, now);
   const classes = allClasses ? order.classes : order.classes.slice(0, FIRST_CLASSES);
   const venue = [order.course.venueName, order.course.address, order.course.city].filter(Boolean).join(', ');
-  const footer = unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
+  const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
 
   return (
     <ScreenContainer title={demo ? 'Demo class' : 'Enrolment'} footer={footer}>
@@ -130,7 +133,8 @@ function OrderView({ order, reload, openPay, fresh }: { order: CoachingOrder; re
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the seat goes back.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the seat goes back.`} /> : null}
       {order.course.removed ? <Notice tone="error" text="Ruxstar took this course down. Classes that hadn’t started are cancelled." /> : null}
       {order.batch.cancelled ? <Notice tone="error" text={`The institute cancelled this batch.${order.batch.cancelReason ? ` ${order.batch.cancelReason}` : ''} Everything you paid is refunded.`} /> : null}
       {order.status === 'cancelled' && order.reason && !order.batch.cancelled ? <Notice text={order.reason} /> : null}

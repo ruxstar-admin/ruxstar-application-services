@@ -35,6 +35,7 @@ Your own profile and devices are real (`/v1/account`); the rest is mocked in `sr
 | DELETE `/v1/account/sessions/:id` | – | `{ done }` | real | Sessions & devices |
 | GET `/v1/account/payments` | `cursor?` | `Payment[]` (`business`, `order`, `amount`, `paidAt`, `paymentId`, `status`, `refunds`), one per paid order | real | Your payments (Discover, Settings) |
 | GET `/v1/account/payments/:id` | `id` = the order's ID | `Payment` | real | Order → View payment |
+| Every order and booking you can pay for (print, shop, grocery, freelance, tickets, classes, turf, stays, halls, gym, salon, clinic) | – | adds `paymentPending`: the bank is still confirming the last payment. `POST .../pay` answers `409 PAYMENT_PENDING` meanwhile | real | Order and booking screens: Pay is hidden and they look again every 8 seconds |
 | POST `/users/profile` | `{ userId }` | `Profile` or 404 | mocked | User profile |
 | GET / POST `/settings/notifications` | – / partial `NotificationPrefs` | `NotificationPrefs` | mocked | Notification preferences |
 | GET `/settings/blocked` | – | `BlockedUser[]` | mocked | Blocked users |

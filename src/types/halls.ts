@@ -281,6 +281,8 @@ interface HallBookingFields {
   reason: string | null;
   /** Unpaid, the hall goes back after this. */
   payBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   createdAt: string;
 }
 

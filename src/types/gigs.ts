@@ -265,6 +265,8 @@ export interface GigOrder {
   share: number | null;
   refunds: GigRefund[];
   payBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   paidAt: string | null;
   acceptBy: string | null;
   acceptedAt: string | null;

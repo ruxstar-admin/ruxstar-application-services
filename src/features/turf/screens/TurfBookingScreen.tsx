@@ -29,6 +29,7 @@ import type { TurfBooking } from '@/types/turf';
 import { OccurrenceRows } from '../components/OccurrenceRows';
 import { openTurfCheckout, turfReturn } from '../lib/checkout';
 import { BOOKING_STATUS, mapsUrl, refundFor, slotLengthText } from '../lib/turf';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 function CancelDatesSheet({ booking, visible, busy, onCancel, onConfirm }: { booking: TurfBooking; visible: boolean; busy: boolean; onCancel: () => void; onConfirm: (picked: number[]) => void }) {
   const open = booking.occurrences.filter((o) => o.status === 'booked' && o.canCancel).map((o) => o.n);
@@ -70,6 +71,8 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
   const opened = useRef(false);
   const status = BOOKING_STATUS[booking.status];
   const unpaid = booking.status === 'awaiting_payment';
+  const pending = unpaid && !!booking.paymentPending;
+  useWhilePending(pending, reload);
   const confirmed = booking.status === 'confirmed';
   const cancellable = booking.occurrences.filter((o) => o.status === 'booked' && o.canCancel);
   const weekly = booking.occurrences.length > 1;
@@ -89,11 +92,11 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
   }, [token, booking.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const cancel = async (picked?: number[]) => {
     setBusy(true);
@@ -113,7 +116,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
   };
 
   const back = refundFor(booking.occurrences, cancellable.map((o) => o.n));
-  const footer = unpaid ? <PrimaryButton label={`Pay ${money(booking.price.total)}`} loading={paying} onPress={pay} /> : null;
+  const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(booking.price.total)}`} loading={paying} onPress={pay} /> : null;
   const where = `${booking.ground.address}, ${booking.ground.city}`;
 
   return (
@@ -136,7 +139,8 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && booking.payBy ? <Notice tone="warning" text={`Pay by ${timeText(booking.payBy)} or the slots go back.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && booking.payBy ? <Notice tone="warning" text={`Pay by ${timeText(booking.payBy)} or the slots go back.`} /> : null}
       {booking.ground.removed ? <Notice tone="error" text="Ruxstar took this ground down. Dates that hadn’t been played are cancelled and refunded in full." /> : null}
       {booking.status === 'cancelled' && booking.reason ? <Notice text={booking.reason} /> : null}
       {booking.refunds.map((r) => (

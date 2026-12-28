@@ -234,6 +234,8 @@ interface AppointmentFields {
   reason: string | null;
   /** Unpaid, the time goes back after this. */
   payBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   createdAt: string;
 }
 

@@ -276,6 +276,8 @@ interface StoreOrderBase {
   timeline: { status: StoreOrderStatus; at: string; by: StoreActor }[];
   /** Unpaid: the checkout closes then. */
   payBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   paidAt: string | null;
   /** Paid: refunded if the shop hasn't accepted by then. */
   acceptBy: string | null;

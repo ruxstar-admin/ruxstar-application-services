@@ -34,6 +34,7 @@ import type { StayReservation } from '@/types/stays';
 import { StayTimeline } from '../components/StayTimeline';
 import { openStaysCheckout, staysReturn } from '../lib/checkout';
 import { STAY_STATUS, bedsText, cancelText, dayShort, depositLine, mapsUrl, momentText, noticeText, stayText, stayTimeline } from '../lib/stays';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 /** Days after the earliest move-out a notice can pick. */
 const NOTICE_SPAN_DAYS = 60;
@@ -73,6 +74,8 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
   const opened = useRef(false);
   const status = STAY_STATUS[stay.status];
   const unpaid = stay.status === 'awaiting_payment';
+  const pending = unpaid && !!stay.paymentPending;
+  useWhilePending(pending, reload);
   const cancelled = stay.status === 'cancelled';
 
   const pay = useCallback(async () => {
@@ -90,11 +93,11 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
   }, [token, stay.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const run = async (action: () => Promise<StayReservation>) => {
     setBusy(true);
@@ -118,7 +121,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
     setSheet(next);
   };
 
-  const footer = unpaid ? <PrimaryButton label={`Pay ${money(stay.price.total)}`} loading={paying} onPress={pay} /> : null;
+  const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(stay.price.total)}`} loading={paying} onPress={pay} /> : null;
   const objection = stay.objection;
   const back = stay.refundIfCancelled ?? 0;
 
@@ -142,7 +145,8 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && stay.payBy ? <Notice tone="warning" text={`Pay by ${timeText(stay.payBy)} or the bed goes back.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && stay.payBy ? <Notice tone="warning" text={`Pay by ${timeText(stay.payBy)} or the bed goes back.`} /> : null}
       {stay.property.removed ? <Notice tone="error" text="Ruxstar took this place down. Reservations not moved in yet are refunded in full." /> : null}
       {cancelled ? <Notice text={cancelText(stay, 'tenant') ?? 'Cancelled.'} /> : null}
       {stay.refund && !cancelled ? (

@@ -11,6 +11,7 @@ import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { DetailLine } from '@/components/ui/DetailLine';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
+import { PendingPayment } from '@/components/ui/PendingPayment';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { StatusTimeline } from '@/components/ui/StatusTimeline';
@@ -82,6 +83,7 @@ function News({ order }: { order: Order }) {
     );
   }
   if (order.status === 'awaiting_payment') {
+    if (order.paymentPending) return <PendingPayment />;
     return (
       <View style={styles.news}>
         <Text style={styles.strong}>Not paid yet</Text>
@@ -170,11 +172,11 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
 
   // Straight from placing the order, the checkout opens by itself once.
   useEffect(() => {
-    if (pay === '1' && order.status === 'awaiting_payment' && !autoOpened.current) {
+    if (pay === '1' && order.status === 'awaiting_payment' && !order.paymentPending && !autoOpened.current) {
       autoOpened.current = true;
       startPayment();
     }
-  }, [pay, order.status, startPayment]);
+  }, [pay, order.status, order.paymentPending, startPayment]);
 
   const cancel = async () => {
     setCancelling(true);
@@ -240,7 +242,7 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
       {order.delivery?.rider && order.delivery.status !== 'cancelled' && !isClosed(order.status) ? <RiderCard delivery={order.delivery} code={order.delivery.dropCode} /> : null}
       {error ? <ErrorBanner message={error} /> : null}
 
-      {order.status === 'awaiting_payment' ? <PrimaryButton label={`Pay ${money(order.price.total)}`} onPress={startPayment} loading={paying} /> : null}
+      {order.status === 'awaiting_payment' && !order.paymentPending ? <PrimaryButton label={`Pay ${money(order.price.total)}`} onPress={startPayment} loading={paying} /> : null}
 
       {order.problem ? (
         <>

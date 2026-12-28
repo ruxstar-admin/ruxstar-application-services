@@ -170,6 +170,8 @@ export interface Order {
   reason: string | null;
   /** While placed: cancelled and refunded if the shop hasn't accepted by then. */
   acceptBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   /** When the shop promised it ready: accepted plus the ready-in days. */
   readyBy: string | null;
   deliveredAt: string | null;

@@ -28,6 +28,7 @@ import { reviewsOf } from '@/services/review-service';
 import type { HallBooking } from '@/types/halls';
 import { hallReturn, openHallCheckout } from '../lib/checkout';
 import { balanceText, BOOKING_STATUS, bookingState, bookingWhen, cancelRefundText, FOOD, PAYMENT_KIND } from '../lib/halls';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 /** What the booking cost, what has been paid and what is left. */
 export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'package' | 'addOns' | 'coupon' | 'payment' | 'payments' | 'status'> }) {
@@ -66,6 +67,8 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
   const opened = useRef(false);
   const status = BOOKING_STATUS[booking.status];
   const unpaid = booking.status === 'awaiting_payment';
+  const pending = !!booking.paymentPending;
+  useWhilePending(pending, reload);
   const confirmed = booking.status === 'confirmed';
   const state = bookingState(booking, 'customer');
   const owing = balanceText(booking.payment);
@@ -101,11 +104,11 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
   };
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const cancel = async () => {
     setBusy(true);
@@ -124,7 +127,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
   };
 
   const back = booking.refundIfCancelled?.amount ?? 0;
-  const footer = unpaid ? (
+  const footer = pending ? null : unpaid ? (
     <PrimaryButton label={`Pay ${money(booking.payment.advance)}`} loading={paying} onPress={pay} />
   ) : booking.canPayBalance ? (
     <PrimaryButton label={`Pay the balance, ${money(booking.payment.due)}`} loading={paying} onPress={() => void payBalance()} />
@@ -151,7 +154,8 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && booking.payBy ? <Notice tone="warning" text={`Pay the advance by ${timeText(booking.payBy)} or the date goes back.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && booking.payBy ? <Notice tone="warning" text={`Pay the advance by ${timeText(booking.payBy)} or the date goes back.`} /> : null}
       {confirmed && owing ? <Notice tone={booking.payment.overdue ? 'error' : 'info'} text={booking.payment.overdue ? `${owing}. Pay it now or the venue may cancel.` : `${owing}.`} /> : null}
       {booking.venue.removed ? <Notice tone="error" text="Ruxstar took this venue down. Bookings still to come are cancelled and refunded in full." /> : null}
       {booking.status === 'cancelled' && booking.reason ? <Notice text={booking.reason} /> : null}

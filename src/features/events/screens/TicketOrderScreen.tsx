@@ -28,6 +28,7 @@ import { useFullBrightness } from '../hooks/use-full-brightness';
 import { openTicketCheckout, ticketReturn } from '../lib/checkout';
 import { ORDER_STATUS, dayText, hostName, linesText, timeText, whenLine } from '../lib/events';
 import { errorText } from '../lib/messages';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; reload: () => void; openPay: boolean; fresh: boolean }) {
   const router = useRouter();
@@ -39,6 +40,8 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
   const opened = useRef(false);
   const status = ORDER_STATUS[order.status];
   const unpaid = order.status === 'awaiting_payment';
+  const pending = unpaid && !!order.paymentPending;
+  useWhilePending(pending, reload);
 
   const pay = useCallback(async () => {
     setPaying(true);
@@ -55,11 +58,11 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
   }, [token, order.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const cancel = async () => {
     setBusy(true);
@@ -79,7 +82,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
   const valid = order.tickets.filter((t) => t.status === 'valid');
   const showsPasses = !(order.event.online && order.status === 'confirmed');
   useFullBrightness(showsPasses && valid.some((t) => t.qr));
-  const footer = unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
+  const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
 
   return (
     <ScreenContainer title="Your tickets" footer={footer}>
@@ -103,7 +106,8 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && order.payBy ? (
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && order.payBy ? (
         <View style={styles.note}>
           <Ionicons name="time-outline" size={18} color={Brand.warning} />
           <Text style={styles.noteText}>{`Pay by ${timeText(order.payBy)} or the tickets go back on sale.`}</Text>

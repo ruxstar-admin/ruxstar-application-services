@@ -32,6 +32,7 @@ import { BriefCard, DeliveryCard, useFileOpener } from '../components/OrderParts
 import { useFreelancerChat } from '../hooks/use-freelancer-chat';
 import { gigsReturn, openGigsCheckout } from '../lib/checkout';
 import { deadlineText, orderStatus, orderTimeline, packageLine } from '../lib/gigs';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 const POLL_MS = 8000;
 const finished = (o: GigOrder) => o.status === 'completed' || o.status === 'cancelled';
@@ -60,6 +61,8 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
   );
   const status = orderStatus(order);
   const unpaid = order.status === 'awaiting_payment';
+  const pending = unpaid && !!order.paymentPending;
+  useWhilePending(pending, reload);
   const cancelled = order.status === 'cancelled';
   const deadline = deadlineText(order, now);
   const latest = order.deliveries[order.deliveries.length - 1];
@@ -79,11 +82,11 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
   }, [token, order.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const run = async (action: () => Promise<GigOrder>) => {
     setBusy(true);
@@ -106,7 +109,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
 
   const full = order.refunds.find((r) => r.kind === 'full');
   const part = order.refunds.find((r) => r.kind === 'part');
-  const footer = unpaid ? (
+  const footer = pending ? null : unpaid ? (
     <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} />
   ) : order.can.approve ? (
     <PrimaryButton label="Approve and complete" onPress={() => open('approve')} />
@@ -133,7 +136,8 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
       </View>
       {deadline ? <Text style={[styles.muted, order.late && styles.late]}>{deadline}</Text> : null}
 
-      {unpaid && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the order is cancelled.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the order is cancelled.`} /> : null}
       {order.status === 'paid' && order.acceptBy ? <Notice text={`${order.freelancer.name} accepts it by ${formatDateTime(order.acceptBy)}, or you get everything back.`} /> : null}
       {order.status === 'delivered' && order.autoCompleteAt ? (
         <Notice text={`Check the delivery. If you don’t answer by ${formatDateTime(order.autoCompleteAt)}, it completes and the freelancer is paid.`} />

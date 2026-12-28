@@ -197,6 +197,8 @@ export interface CoachingOrder {
   cancelUntil: string | null;
   /** Unpaid places go back after this. */
   payBy: string | null;
+  /** The bank is still confirming the last payment: don't offer to pay again. */
+  paymentPending?: boolean;
   /** Every class of the batch, or the demo class. */
   classes: ClassView[];
   attendance: { attended: number; held: number; percent: number; needed: number };

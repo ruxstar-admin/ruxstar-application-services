@@ -36,6 +36,15 @@ Mocks:     none.
 Verified by user: no
 Next:      Scan the profile QR from a second phone. The screen for giving a college access again waits for its server route.
 
+## 2026-12-28 — A payment the bank is still confirming
+Prompt:    "expose a pending state (hide Pay, keep checking)" (SCRUM-115)
+Decision:  Orders and bookings carry `paymentPending`. While it is true, Pay and the "Pay by" line give way to one shared notice and the screen looks again every 8 seconds. The field is optional in the types, so the app also works against an API without it.
+Done:      `components/ui/PendingPayment.tsx` (`PendingPayment`, `useWhilePending`), used by the turf, stay, store, gig, gym, coaching, ticket, hall, appointment and print order screens. Types in `types/{turf,stays,store,gigs,gym,coaching,events,halls,appointments,order}.ts`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      Pay with a slow UPI approval on a phone and watch the order move on by itself.
+
 ---
 
 ## 2026-12-28 — Student Passport parts 2 to 4: records, college access, temporary sharing

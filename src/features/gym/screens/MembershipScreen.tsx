@@ -42,6 +42,7 @@ import {
   progressOf,
   renewFrom,
 } from '../lib/gym';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 const CHECKINS_SHOWN = 5;
 
@@ -91,6 +92,8 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
   const opened = useRef(false);
   const state = MEMBERSHIP_STATE[m.state];
   const unpaid = m.status === 'awaiting_payment';
+  const pending = unpaid && !!m.paymentPending;
+  useWhilePending(pending, reload);
   const confirmed = m.status === 'confirmed';
   const running = m.state === 'active' || m.state === 'frozen';
   const freeze = confirmed ? openFreeze(m.freezes, today) : null;
@@ -113,11 +116,11 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
   }, [token, m.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const act = async (run: () => Promise<unknown>, done: () => void, onFail: (text: string) => void = setFailure) => {
     setBusy(true);
@@ -158,7 +161,7 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
       params: { id: m.gym.id, ...(m.plan.kind !== 'trial' ? { plan: m.plan.kind } : {}), ...(m.endDate >= today ? { renew: renewFrom(m, today) } : {}) },
     });
 
-  const footer = unpaid ? (
+  const footer = pending ? null : unpaid ? (
     <PrimaryButton label={`Pay ${money(m.price.total)}`} loading={paying} onPress={pay} />
   ) : m.state === 'active' ? (
     <PrimaryButton label="Show my pass" onPress={() => router.push({ pathname: '/(customer)/gym/pass/[id]', params: { id: m.id } })} />
@@ -198,7 +201,8 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
         </View>
       ) : null}
 
-      {unpaid && m.payBy ? <Notice tone="warning" text={`Pay by ${timeText(m.payBy)} or this membership is dropped.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && m.payBy ? <Notice tone="warning" text={`Pay by ${timeText(m.payBy)} or this membership is dropped.`} /> : null}
       {m.gym.suspended ? <Notice tone="error" text="Ruxstar suspended this gym. Memberships not started yet are cancelled and refunded in full." /> : null}
       {m.status === 'cancelled' && m.reason ? <Notice text={m.reason} /> : null}
       {m.refunds.map((r) => (

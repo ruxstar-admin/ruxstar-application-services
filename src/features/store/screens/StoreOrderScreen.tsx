@@ -34,6 +34,7 @@ import { openStoreCheckout, storeReturn } from '../lib/checkout';
 import { lineRefunds, sentence, slotText } from '../lib/grocery';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { orderTimeline, returnReasonLabel, returnWindowText, statusOf } from '../lib/store';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 const POLL_MS = 8000;
 
@@ -96,6 +97,8 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
   const opened = useRef(false);
   const status = statusOf(order, words.place);
   const unpaid = order.status === 'awaiting_payment';
+  const pending = unpaid && !!order.paymentPending;
+  useWhilePending(pending, reload);
   const cancelled = order.status === 'cancelled';
   const pickup = order.method === 'pickup';
   const slot = slotText(order.slot, now);
@@ -116,11 +119,11 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
   }, [token, order.id, reload, module]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const run = async (action: () => Promise<StoreOrder>) => {
     setBusy(true);
@@ -143,7 +146,7 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
 
   const full = order.refunds.find((r) => r.kind === 'full');
   const windowLine = order.canReturn ? returnWindowText(order.returnUntil, now) : null;
-  const footer = unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
+  const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(order.price.total)}`} loading={paying} onPress={pay} /> : null;
   const lines = order.lines.map((l) => ({ ...l, price: l.unitPrice, stock: l.quantity }));
   const back = order.price.total - order.refunded;
 
@@ -166,7 +169,8 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the order is cancelled.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && order.payBy ? <Notice tone="warning" text={`Pay by ${timeText(order.payBy)} or the order is cancelled.`} /> : null}
       {order.status === 'paid' && order.acceptBy ? <Notice text={`The ${words.place} accepts it by ${formatDateTime(order.acceptBy)}, or you get everything back.`} /> : null}
       {cancelled ? (
         <Notice

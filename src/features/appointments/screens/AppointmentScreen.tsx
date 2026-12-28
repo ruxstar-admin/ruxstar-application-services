@@ -28,6 +28,7 @@ import { reviewsOf } from '@/services/review-service';
 import type { Appointment, ApptModule } from '@/types/appointments';
 import { WORDS, appointmentState, durationText, patientText, staffText } from '../lib/appointments';
 import { apptReturn, openApptCheckout } from '../lib/checkout';
+import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 const REVIEW_HINT: Record<ApptModule, string> = {
   salon: 'The service, the stylist, how clean and on time it was',
@@ -46,6 +47,8 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
   const opened = useRef(false);
   const status = BOOKING_STATUS[booking.status];
   const unpaid = booking.status === 'awaiting_payment';
+  const pending = unpaid && !!booking.paymentPending;
+  useWhilePending(pending, reload);
   const confirmed = booking.status === 'confirmed';
   const state = appointmentState(booking, 'customer', words);
 
@@ -64,11 +67,11 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
   }, [module, token, booking.id, reload]);
 
   useEffect(() => {
-    if (openPay && unpaid && !opened.current) {
+    if (openPay && unpaid && !pending && !opened.current) {
       opened.current = true;
       void pay();
     }
-  }, [openPay, unpaid, pay]);
+  }, [openPay, unpaid, pending, pay]);
 
   const cancel = async () => {
     setBusy(true);
@@ -87,7 +90,7 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
   };
 
   const back = booking.refundIfCancelled?.amount ?? 0;
-  const footer = unpaid ? <PrimaryButton label={`Pay ${money(booking.price.total)}`} loading={paying} onPress={pay} /> : null;
+  const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(booking.price.total)}`} loading={paying} onPress={pay} /> : null;
   const where = `${booking.place.address}, ${booking.place.city}`;
 
   return (
@@ -110,7 +113,8 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
         <Badge label={status.label} tone={status.tone} />
       </View>
 
-      {unpaid && booking.payBy ? <Notice tone="warning" text={`Pay by ${timeText(booking.payBy)} or the time goes back.`} /> : null}
+      {pending ? <PendingPayment /> : null}
+      {unpaid && !pending && booking.payBy ? <Notice tone="warning" text={`Pay by ${timeText(booking.payBy)} or the time goes back.`} /> : null}
       {booking.place.removed ? <Notice tone="error" text={`Ruxstar took this ${words.place} down. Appointments still to come are cancelled and refunded in full.`} /> : null}
       {booking.status === 'cancelled' && booking.reason ? <Notice text={booking.reason} /> : null}
       {booking.refunds.map((r) => (
