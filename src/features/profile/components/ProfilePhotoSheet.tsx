@@ -64,7 +64,7 @@ function PhotoBody({ name, avatarUrl, onChanged }: Omit<ProfilePhotoSheetProps, 
   );
 }
 
-/** Your photo at full width, with change and remove. Opened by tapping the avatar on your profile. */
+/** Your photo at full width, with change and remove. Opened from the camera mark or the menu on your profile. */
 export function ProfilePhotoSheet({ visible, onClose, name, avatarUrl, onChanged }: ProfilePhotoSheetProps) {
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Profile photo">

@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { ambassadorTitle } from '@/features/institutions/lib/ambassadors';
@@ -10,18 +9,17 @@ import { VerifiedTick } from '@/features/kyc/components/VerifiedTick';
 import { Feedback } from '@/lib/haptics';
 import { compactCount } from '@/lib/time';
 import type { Profile, ProfileBadge } from '@/types/profile';
+import { profileLink } from '../lib/profile-link';
+import { FlipAvatar } from './FlipAvatar';
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const SPRING = { damping: 16, stiffness: 260 } as const;
 const AVATAR = 80;
 
 interface ProfileHeaderProps {
   profile: Profile;
   /** Display name; the signed-in user's name lives in the auth store, not the profile payload. */
   name: string;
-  /** Makes the photo a button, with a camera mark when `editable`. */
-  onPressAvatar?: () => void;
-  editable?: boolean;
+  /** Your own profile: opens your photo from the camera mark. Tapping the photo itself turns it to your QR code. */
+  onEditPhoto?: () => void;
   /** Opens the followers or following list. */
   onOpenPeople?: (side: 'followers' | 'following') => void;
 }
@@ -65,45 +63,30 @@ function Stat({ value, label, onPress }: { value: string; label: string; onPress
   );
 }
 
-function ProfileAvatar({ name, uri, onPress, editable }: { name: string; uri?: string; onPress?: () => void; editable?: boolean }) {
-  const scale = useSharedValue(1);
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
-  if (!onPress) return <Avatar name={name} uri={uri} size={AVATAR} />;
-
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={uri ? 'View profile photo' : editable ? 'Add a profile photo' : name}
-      onPress={onPress}
-      onPressIn={() => {
-        scale.value = withSpring(0.94, SPRING);
-        Feedback.tap();
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, SPRING);
-      }}
-      style={pressStyle}
-    >
-      <Avatar name={name} uri={uri} size={AVATAR} />
-      {editable ? (
-        <View style={styles.cameraMark}>
-          <Ionicons name={uri ? 'camera' : 'add'} size={14} color={Brand.onAction} />
-        </View>
-      ) : null}
-    </AnimatedPressable>
-  );
-}
-
 /** Identity block shared by your profile and other people's: avatar, counts, handle, bio, city, role badges. */
-export function ProfileHeader({ profile, name, onPressAvatar, editable, onOpenPeople }: ProfileHeaderProps) {
+export function ProfileHeader({ profile, name, onEditPhoto, onOpenPeople }: ProfileHeaderProps) {
   const router = useRouter();
   const roleBadges = profile.badges.filter((b): b is Exclude<ProfileBadge, 'user'> => b !== 'user');
   const ambassador = profile.ambassador;
   return (
     <View style={styles.container}>
       <Animated.View entering={rise(0)} style={styles.topRow}>
-        <ProfileAvatar name={name} uri={profile.avatarUrl} onPress={onPressAvatar} editable={editable} />
+        <FlipAvatar name={name} uri={profile.avatarUrl} size={AVATAR} link={profileLink(profile.username)}>
+          {onEditPhoto ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={profile.avatarUrl ? 'Change profile photo' : 'Add a profile photo'}
+              hitSlop={10}
+              onPress={() => {
+                Feedback.tap();
+                onEditPhoto();
+              }}
+              style={({ pressed }) => [styles.cameraMark, pressed && styles.pressed]}
+            >
+              <Ionicons name={profile.avatarUrl ? 'camera' : 'add'} size={14} color={Brand.onAction} />
+            </Pressable>
+          ) : null}
+        </FlipAvatar>
         <View style={styles.stats}>
           <Stat value={compactCount(profile.posts)} label="Posts" />
           <Stat value={compactCount(profile.followers)} label="Followers" onPress={onOpenPeople && (() => onOpenPeople('followers'))} />
@@ -165,6 +148,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Brand.bg,
   },
+  pressed: { opacity: 0.7 },
   stats: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   stat: { alignItems: 'center', gap: 2 },
   statValue: { ...Typography.title, color: Brand.text },

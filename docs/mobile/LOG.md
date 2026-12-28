@@ -16,6 +16,17 @@ Next:      one line
 
 ---
 
+## 2026-12-28 — Profile menu and photo QR
+Prompt:    "(1) move Share profile on your own profile into a ••• overflow menu; (2) tapping the profile photo flips it to a QR of the public profile link and back" (SCRUM-195)
+Decision:  DECISIONS #51.
+Done:      `FlipAvatar`, `profile/lib/profile-link`, `ProfileHeader`, `ProfileScreen`. `SHEET_CLOSE_MS` moved to `constants/motion`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      Scan the profile QR from a second phone. The screen for giving a college access again waits for its server route.
+
+---
+
 ## 2026-12-28 — Student Passport parts 2 to 4: records, college access, temporary sharing
 Prompt:    "Now build Parts 2-4 in the app, same rules as before" (SCRUM-190, SCRUM-195)
 Decision:  DECISIONS #50. Real API at backend commits deb3984, ea7f6b2 and 6c18bd8. No new native dependency, so view-only PDFs can't be drawn in the app and screenshots can't be blocked. Bulk roster and bulk issue stay off the phone.

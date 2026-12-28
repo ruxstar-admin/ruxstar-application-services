@@ -5,13 +5,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { ListRow } from '@/components/ui/ListRow';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
-import { WEBSITE_URL } from '@/constants/config';
+import { SHEET_CLOSE_MS } from '@/constants/motion';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { ProfileCertificates } from '@/features/certificates/components/ProfileCertificates';
 import { PassportTab } from '@/features/passport/components/PassportTab';
 import { AREAS, type ProfileArea } from '@/features/profile/lib/areas';
+import { profileLink } from '@/features/profile/lib/profile-link';
 import { ProfileChecklist, type ProfileStep } from '@/features/profile/components/ProfileChecklist';
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
 import { ProfilePhotoSheet } from '@/features/profile/components/ProfilePhotoSheet';
@@ -51,6 +54,7 @@ export function ProfileScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('personal');
   const [area, setArea] = useState<ProfileArea>('feed');
   const [viewingPhoto, setViewingPhoto] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   // Only a pull shows the spinner; focus refetches stay silent.
   const [pulled, setPulled] = useState(false);
   if (pulled && !loading) setPulled(false);
@@ -64,11 +68,12 @@ export function ProfileScreen() {
     reload();
   };
 
-  const share = async () => {
+  const share = () => {
+    setMenuOpen(false);
     if (!data) return;
-    Feedback.tap();
-    const url = `${WEBSITE_URL}/u/${data.username}`;
-    await Share.share({ message: `${name} on Ruxstar: ${url}`, title: name }).catch(() => undefined);
+    const message = `${name} on Ruxstar: ${profileLink(data.username)}`;
+    // iOS won't open its share sheet while the menu is still closing.
+    setTimeout(() => Share.share({ message, title: name }).catch(() => undefined), SHEET_CLOSE_MS);
   };
 
   const openStep = (step: ProfileStep) => {
@@ -127,8 +132,7 @@ export function ProfileScreen() {
               <ProfileHeader
                 profile={data}
                 name={name}
-                editable
-                onPressAvatar={() => setViewingPhoto(true)}
+                onEditPhoto={() => setViewingPhoto(true)}
                 onOpenPeople={(side) => router.push({ pathname: '/(customer)/people/[id]', params: { id: data.id, side, title: `@${data.username}` } })}
               />
 
@@ -160,11 +164,14 @@ export function ProfileScreen() {
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Share profile"
-                  onPress={share}
+                  accessibilityLabel="Profile options"
+                  onPress={() => {
+                    Feedback.tap();
+                    setMenuOpen(true);
+                  }}
                   style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
                 >
-                  <Ionicons name="share-social-outline" size={22} color={Brand.text} />
+                  <Ionicons name="ellipsis-horizontal" size={22} color={Brand.text} />
                 </Pressable>
               </Animated.View>
 
@@ -211,6 +218,18 @@ export function ProfileScreen() {
                   />
                 )}
               </Animated.View>
+
+              <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)}>
+                <ListRow icon="share-social-outline" title="Share profile" onPress={share} />
+                <ListRow
+                  icon="camera-outline"
+                  title={data.avatarUrl ? 'Change profile photo' : 'Add a profile photo'}
+                  onPress={() => {
+                    setMenuOpen(false);
+                    setViewingPhoto(true);
+                  }}
+                />
+              </BottomSheet>
 
               <ProfilePhotoSheet
                 visible={viewingPhoto}

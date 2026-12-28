@@ -15,6 +15,9 @@ export const Motion = {
   },
 } as const;
 
+/** A BottomSheet has finished closing by then. iOS won't open its share sheet before. */
+export const SHEET_CLOSE_MS = 350;
+
 /**
  * Stack transition applied uniformly across every route group's _layout.tsx. `contentStyle`
  * paints react-native-screens' native Screen container itself (which otherwise defaults to

@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { WEBSITE_URL } from '@/constants/config';
+import { SHEET_CLOSE_MS } from '@/constants/motion';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { SharePostSheet } from '@/features/chat/components/SharePostSheet';
 import { VerifiedTick } from '@/features/kyc/components/VerifiedTick';
@@ -84,7 +85,6 @@ function Action({ icon, label, color = Brand.textMuted, accessibilityLabel, onPr
   );
 }
 
-const SHEET_CLOSE_MS = 350;
 
 /** One feed post: author row, text, photos, and like / comment / share / save actions. Memoised for long lists. */
 export const PostCard = memo(function PostCard({ post, onLike, onSave, onOpenComments, onOpenMenu, onOpenAuthor }: PostCardProps) {
