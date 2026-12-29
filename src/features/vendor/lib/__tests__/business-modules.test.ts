@@ -1,4 +1,4 @@
-import { betaLabel, betaModules, moduleState } from '../business-modules';
+import { betaLabel, betaModules, kindLine, moduleState } from '../business-modules';
 
 const categories = [
   { module: 'pod', live: true, beta: false, signupsOpen: true },
@@ -18,6 +18,14 @@ describe('moduleState', () => {
     expect(moduleState(categories, 'gigs')).toEqual({ live: false, beta: false, signupsOpen: false });
     expect(moduleState(categories, 'clinic')).toEqual({ live: false, beta: false, signupsOpen: false });
     expect(moduleState([{ module: 'turf', live: false, beta: true, signupsOpen: true }], 'turf')).toEqual({ live: false, beta: false, signupsOpen: false });
+  });
+});
+
+describe('kindLine', () => {
+  it('shows a category and type with the same name once, and different ones both', () => {
+    expect(kindLine('Print on demand', 'Print on demand')).toBe('Print on demand');
+    expect(kindLine('Coaching & classes', 'Coaching & classes')).toBe('Coaching & classes');
+    expect(kindLine('Events and tournaments', 'Sports events')).toBe('Events and tournaments · Sports events');
   });
 });
 

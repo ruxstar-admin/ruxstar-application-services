@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Business category shown once
+Prompt:    Show Print on demand and Coaching once when the category and type have the same name (SCRUM-135, 150)
+Decision:  One `kindLine` helper; different names still show both.
+Done:      `vendor/lib/business-modules`, `BusinessScreen`, `CreateBusinessScreen`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-28 — Print numbers, own-shop order, kept as typed
 Prompt:    Keep 1.5 and -5 on print copies, vendor prices and coupons, and show an error. Hide Order on the owner's own print shop and clear a quote when the account changes (SCRUM-129, 130, 132, 161, 134).
 Decision:  One `numberError` helper. The shop page's `yours` flag comes from GET /v1/pod/shops/{id}. A change of account drops the loaded shop, so the old quote cannot stay on screen.

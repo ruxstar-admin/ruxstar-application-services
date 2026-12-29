@@ -100,5 +100,8 @@ export function statusOf(b: Business): { label: string; tone: 'neutral' | 'succe
   return b.open ? { label: 'Open', tone: 'success' } : { label: 'Closed', tone: 'neutral' };
 }
 
+/** "Events and tournaments · Concerts & live shows"; a category and type with the same name show once. */
+export const kindLine = (category: string, type: string) => (category === type ? type : `${category} · ${type}`);
+
 /** "a, b and c" */
 export const listOf = (items: string[]) => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);

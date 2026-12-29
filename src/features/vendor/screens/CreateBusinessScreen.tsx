@@ -151,7 +151,7 @@ export function CreateBusinessScreen() {
           <>
             <View style={styles.chosen}>
               <View style={styles.chosenText}>
-                <Text style={styles.chosenLabel}>{category.label}</Text>
+                {category.label !== typeInfo.label ? <Text style={styles.chosenLabel}>{category.label}</Text> : null}
                 <Text style={styles.chosenType}>{typeInfo.label}</Text>
               </View>
               <TextLink
