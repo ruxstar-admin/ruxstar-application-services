@@ -13,7 +13,7 @@ export function OwnerDues({ deposit, extras = [] }: { deposit: Deposit; extras?:
       {extras.map((x) => (
         <PriceLine key={x.name} label={x.name} amount={x.amount} />
       ))}
-      {deposit.amount && deposit.note ? <Text style={styles.small}>{deposit.note}</Text> : null}
+      {deposit.amount && deposit.note ? <Text style={styles.small}>{`Deposit note: ${deposit.note}`}</Text> : null}
     </>
   );
 }
