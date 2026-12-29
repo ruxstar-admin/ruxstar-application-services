@@ -27,7 +27,7 @@ type Tab = 'failed' | 'pending' | 'unmatched';
 const TABS = [
   { key: 'failed', label: 'Failed' },
   { key: 'pending', label: 'On the way' },
-  { key: 'unmatched', label: 'Unmatched payments' },
+  { key: 'unmatched', label: 'Unmatched' },
 ] as const satisfies readonly { key: Tab; label: string }[];
 
 function Loading() {
