@@ -1,7 +1,7 @@
 import { apiGet } from '@/lib/api-client';
 import { ShopService } from '@/services/shop-service';
 
-jest.mock('@/lib/api-client', () => ({ ...jest.requireActual('@/lib/api-client'), apiGet: jest.fn() }));
+jest.mock('@/lib/api-client', () => ({ apiGet: jest.fn() }));
 
 describe('ShopService.nearest', () => {
   it('asks for the product near a rounded place, and passes on that no shop was found', async () => {
