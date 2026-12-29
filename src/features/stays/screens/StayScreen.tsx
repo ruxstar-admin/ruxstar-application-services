@@ -33,7 +33,7 @@ import { StaysService } from '@/services/stays-service';
 import type { StayReservation } from '@/types/stays';
 import { StayTimeline } from '../components/StayTimeline';
 import { openStaysCheckout, staysReturn } from '../lib/checkout';
-import { STAY_STATUS, bedsText, cancelText, dayShort, depositLine, mapsUrl, momentText, noticeText, stayText, stayTimeline } from '../lib/stays';
+import { STAY_STATUS, bedsText, cancelText, dayShort, depositLine, extrasLine, mapsUrl, momentText, noticeText, stayText, stayTimeline } from '../lib/stays';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 /** Days after the earliest move-out a notice can pick. */
@@ -194,7 +194,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
       <Section title="Where" />
       <Text style={styles.text}>{`${stay.property.address}, ${stay.property.city}`}</Text>
       <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: stay.property.address, city: stay.property.city, point: stay.property.point }))} />
-      <Notice text={depositLine(stay.deposit)} />
+      <Notice text={[depositLine(stay.deposit), extrasLine(stay.extras)].filter(Boolean).join('. ')} />
 
       <View style={styles.summary}>
         <Text style={styles.label}>{`Reservation #${stay.orderNo}`}</Text>

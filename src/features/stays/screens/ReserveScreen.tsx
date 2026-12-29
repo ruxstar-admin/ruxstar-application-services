@@ -27,9 +27,10 @@ import { StaysService } from '@/services/stays-service';
 import type { KycCaseStatus } from '@/types/kyc';
 import type { PropertyDetail, StayOffers, StayUnit, StaysRules } from '@/types/stays';
 import { BedDots } from '../components/BedDots';
+import { OwnerDues } from '../components/OwnerDues';
 import { staysReturn } from '../lib/checkout';
 import { canTakeWhole, clampUnits, freeBeds, maxUnits, spotFree, spotTotal, stayPickOf, stayPrice, unitsOf, type Spot } from '../lib/reserve';
-import { depositLine, dayShort, perText, plural, pricesText } from '../lib/stays';
+import { dayShort, perText, plural, pricesText } from '../lib/stays';
 
 const UNIT_LABEL: Record<StayUnit, string> = { month: 'By the month', night: 'By the night' };
 
@@ -296,13 +297,13 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
             owner="Property"
           />
           <Card>
-            <PriceLine label={unit === 'month' ? (n > 1 ? `Rent for ${plural(n, 'month')}` : 'First month’s rent') : `${plural(n, 'night')}`} amount={price.items} />
+            <PriceLine label={`Rent, ${plural(n, unit)}`} amount={price.items} />
             {price.discount && coupon.applied ? <PriceLine label={`Coupon ${coupon.applied.code}`} amount={price.discount} minus /> : null}
             {price.fee ? <PriceLine label="Platform fee" amount={price.fee} /> : null}
             <Divider />
-            <PriceLine label="Total" amount={price.total} strong />
+            <PriceLine label="Total due today" amount={price.total} strong />
+            <OwnerDues deposit={property.depositDetail} extras={property.extras} />
           </Card>
-          <Notice text={depositLine(property.depositDetail)} />
           <RefundLine text={property.refundRule} refundable />
           {price.total ? <Text style={styles.small}>{`You’ll pay on Cashfree’s secure page. The bed is held for ${rules.holdMinutes} minutes while you pay.`}</Text> : null}
         </>

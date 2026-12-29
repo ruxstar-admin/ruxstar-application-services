@@ -20,6 +20,8 @@ import { StaysService } from '@/services/stays-service';
 import type { Facility, PropertiesQuery, PropertyKind } from '@/types/stays';
 import { ALLOWS, BUDGETS, NOTICES, NO_FILTERS, filterCount, toQuery, withStay, type StayFilters } from '../lib/filters';
 import { KINDS, KIND_LABEL, MEALS, MEAL_LABEL } from '../lib/stays';
+import { useCampus, type Campus } from '../lib/campus';
+import { CampusPicker } from './CampusPicker';
 import { PropertyCardView } from './PropertyCardView';
 
 /** Waits this long after the last keystroke before filtering by city. */
@@ -27,10 +29,10 @@ const CITY_DELAY_MS = 350;
 
 const KIND_CHIPS = [{ key: 'all', label: 'All kinds' }, ...KINDS.map((k) => ({ key: k, label: KIND_LABEL[k] }))] as const;
 
-function Cards({ query, filtered }: { query: PropertiesQuery; filtered: boolean }) {
+function Cards({ query, filtered, campus }: { query: PropertiesQuery; filtered: boolean; campus: Campus | null }) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => StaysService.list(token, query, cursor));
+  const list = usePaginated((cursor) => StaysService.list(token, { ...query, ...(campus ? { campus: campus.id } : {}) }, cursor));
 
   if (list.loading) {
     return (
@@ -69,7 +71,7 @@ function Cards({ query, filtered }: { query: PropertiesQuery; filtered: boolean 
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
-      renderItem={({ item }) => <PropertyCardView property={item} onPress={() => router.push({ pathname: '/(customer)/stays/[id]', params: { id: item.id } })} />}
+      renderItem={({ item }) => <PropertyCardView property={item} campus={campus?.name} onPress={() => router.push({ pathname: '/(customer)/stays/[id]', params: { id: item.id } })} />}
     />
   );
 }
@@ -222,6 +224,7 @@ export function PropertyResults({ q }: { q: string }) {
   const [city, setCity] = useState('');
   const [applied, setApplied] = useState<Applied>({ filters: NO_FILTERS, area: '', near: '' });
   const [open, setOpen] = useState(false);
+  const campus = useCampus();
 
   useEffect(() => {
     const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
@@ -255,7 +258,10 @@ export function PropertyResults({ q }: { q: string }) {
           <Text style={[styles.filtersText, count > 0 && styles.filtersTextOn]}>{count ? `Filters · ${count}` : 'Filters'}</Text>
         </Pressable>
       </View>
-      <Cards key={key} query={query} filtered={Object.keys(query).length > 0} />
+      <View style={styles.campus}>
+        <CampusPicker />
+      </View>
+      <Cards key={`${campus?.id ?? ''}|${key}`} query={query} filtered={Object.keys(query).length > 0} campus={campus} />
       <FiltersSheet
         visible={open}
         applied={applied}
@@ -273,6 +279,7 @@ export function PropertyResults({ q }: { q: string }) {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   city: { flex: 1 },
+  campus: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   filters: {
     flexDirection: 'row',
     alignItems: 'center',

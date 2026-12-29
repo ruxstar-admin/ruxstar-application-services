@@ -1,4 +1,5 @@
 import { paiseOf } from '@/features/events/lib/events';
+import type { Point } from '@/types/turf';
 import type {
   FoodType,
   Meal,
@@ -21,6 +22,8 @@ const MAX_PRICE = 5_00_000_00;
 /** ₹10,00,000 deposit. */
 const MAX_DEPOSIT = 10_00_000_00;
 export const MAX_NEARBY = 15;
+/** Charges besides the deposit, each up to ₹10,00,000. */
+export const MAX_EXTRAS = 5;
 export const MAX_NOTICE_DAYS = 90;
 export const MAX_PHOTOS = 10;
 const PINCODE = /^[1-9][0-9]{5}$/;
@@ -40,6 +43,11 @@ export interface NearbyDraft {
   km: string;
 }
 
+export interface ExtraDraft {
+  name: string;
+  amount: string;
+}
+
 export interface PropertyDraft {
   name: string;
   kind: PropertyKind;
@@ -48,6 +56,7 @@ export interface PropertyDraft {
   area: string;
   city: string;
   pincode: string;
+  point: Point | null;
   for: StayFor;
   occupants: Occupant[];
   foodType: FoodType;
@@ -63,6 +72,7 @@ export interface PropertyDraft {
   noticeDays: number;
   deposit: string;
   depositNote: string;
+  extras: ExtraDraft[];
   nearby: NearbyDraft[];
   refundDays: number;
 }
@@ -75,6 +85,7 @@ export const emptyProperty = (rules: Pick<StaysRules, 'refundDays'>, city = ''):
   area: '',
   city,
   pincode: '',
+  point: null,
   for: 'any',
   occupants: [],
   foodType: 'none',
@@ -89,6 +100,7 @@ export const emptyProperty = (rules: Pick<StaysRules, 'refundDays'>, city = ''):
   noticeDays: 30,
   deposit: '',
   depositNote: '',
+  extras: [],
   nearby: [],
   refundDays: rules.refundDays,
 });
@@ -101,6 +113,7 @@ export const propertyDraftOf = (p: PropertyDetail): PropertyDraft => ({
   area: p.addressDetail.area ?? '',
   city: p.addressDetail.city,
   pincode: p.addressDetail.pincode ?? '',
+  point: p.addressDetail.point ?? null,
   for: p.for,
   occupants: [...p.occupants],
   foodType: p.food.type,
@@ -115,12 +128,13 @@ export const propertyDraftOf = (p: PropertyDetail): PropertyDraft => ({
   noticeDays: p.noticeDays,
   deposit: rupees(p.depositDetail.amount),
   depositNote: p.depositDetail.note ?? '',
+  extras: p.extras?.map((x) => ({ name: x.name, amount: rupees(x.amount) })) ?? [],
   nearby: p.nearby.map((n) => ({ kind: n.kind, name: n.name, km: String(n.km) })),
   refundDays: p.refundDays,
 });
 
 export type PropertyErrors = Partial<
-  Record<'name' | 'description' | 'line' | 'area' | 'city' | 'pincode' | 'curfew' | 'notes' | 'notice' | 'deposit' | 'depositNote' | 'refund' | 'nearby', string>
+  Record<'name' | 'description' | 'line' | 'area' | 'city' | 'pincode' | 'curfew' | 'notes' | 'notice' | 'deposit' | 'depositNote' | 'extras' | 'refund' | 'nearby', string>
 >;
 
 const kmOf = (text: string) => {
@@ -148,6 +162,13 @@ export function propertyErrors(d: PropertyDraft, refundLimits: { min: number; ma
     if (p === null || p > MAX_DEPOSIT) e.deposit = 'Enter the deposit in rupees, up to ₹10,00,000, or leave it empty.';
   }
   if (d.depositNote.trim().length > 200) e.depositNote = 'Keep it under 200 letters.';
+  d.extras.forEach((x, i) => {
+    if (e.extras) return;
+    const amount = paiseOf(x.amount);
+    if (x.name.trim().length < 2) e.extras = `Charge ${i + 1}: name the charge.`;
+    else if (d.extras.findIndex((y) => y.name.trim().toLowerCase() === x.name.trim().toLowerCase()) < i) e.extras = `Charge ${i + 1}: this charge is listed twice.`;
+    else if (amount === null || amount < 100 || amount > MAX_DEPOSIT) e.extras = `Charge ${i + 1}: from ₹1 to ₹10,00,000.`;
+  });
   if (d.refundDays < refundLimits.min || d.refundDays > refundLimits.max) e.refund = `Pick from ${refundLimits.min} to ${refundLimits.max} days.`;
   if (d.nearby.length > MAX_NEARBY) e.nearby = `Add up to ${MAX_NEARBY} places.`;
   else {
@@ -165,7 +186,7 @@ export function toPropertyInput(d: PropertyDraft): PropertyInput {
     name: d.name.trim(),
     kind: d.kind,
     description: d.description.trim() || null,
-    address: { line: d.line.trim(), area: d.area.trim() || null, city: d.city.trim(), pincode: d.pincode.trim() || null },
+    address: { line: d.line.trim(), area: d.area.trim() || null, city: d.city.trim(), pincode: d.pincode.trim() || null, point: d.point },
     for: d.for,
     occupants: d.occupants,
     food: { type: d.foodType, meals: d.foodType === 'none' ? [] : d.meals },
@@ -173,6 +194,7 @@ export function toPropertyInput(d: PropertyDraft): PropertyInput {
     rules: { curfew: d.curfew || null, guests: d.guests, smoking: d.smoking, alcohol: d.alcohol, pets: d.pets, notes: d.notes.trim() || null },
     noticeDays: d.noticeDays,
     deposit: { amount: d.deposit.trim() ? (paiseOf(d.deposit) ?? 0) : 0, note: d.depositNote.trim() || null },
+    extras: d.extras.map((x) => ({ name: x.name.trim(), amount: paiseOf(x.amount) ?? 0 })),
     nearby: d.nearby.map((n) => ({ kind: n.kind, name: n.name.trim(), km: kmOf(n.km) ?? 0 })),
     refundDays: d.refundDays,
   };

@@ -3,7 +3,7 @@ import { bedCell, bedLegend, bedMapModel, bedTotalsText, columnDay } from '../bo
 import { filterCount, NO_FILTERS, toQuery, withStay } from '../filters';
 import { emptyProperty, emptyRoom, priceErrors, propertyErrors, refundLimitsOf, roomErrors, toPrices, toPropertyInput, toRoomInput } from '../forms';
 import { canTakeWhole, clampUnits, freeBeds, spotFree, spotTotal, stayPickOf, stayPrice, unitsOf } from '../reserve';
-import { bedsText, foodText, forText, kmText, noticeText, priceFromText, rulesList, stayText, stayTimeline } from '../stays';
+import { distanceText, extrasLine, firstCost, bedsText, foodText, forText, kmText, noticeText, priceFromText, rulesList, stayText, stayTimeline } from '../stays';
 
 const rules = { maxMonths: 1, maxNights: 30 };
 
@@ -71,6 +71,26 @@ describe('reserving', () => {
     expect(stayPrice(800000, 2000, 50000).total).toBe(752000);
     expect(stayPrice(800000, 2000, 900000)).toMatchObject({ discount: 800000, total: 2000 });
     expect(stayPrice(0, 2000)).toMatchObject({ fee: 0, total: 0 });
+  });
+});
+
+describe('move-in cost and distance', () => {
+  it('adds rent and the platform fee for today, by the month first', () => {
+    expect(firstCost({ priceFrom: { month: 800000, night: 60000 }, platformFee: 2000 })).toEqual({ unit: 'month', rent: 800000, fee: 2000, total: 802000 });
+    expect(firstCost({ priceFrom: { month: null, night: 60000 }, platformFee: 0 })).toEqual({ unit: 'night', rent: 60000, fee: 0, total: 60000 });
+    expect(firstCost({ priceFrom: { month: null, night: null }, platformFee: 2000 })).toBeNull();
+  });
+
+  it('says how far the college is, or that it can’t tell', () => {
+    expect(distanceText(2.3, 'COEP')).toBe('About 2.3 km from COEP');
+    expect(distanceText(0, 'COEP')).toBe('About 100 m from COEP');
+    expect(distanceText(null, 'COEP')).toBe('Distance unavailable');
+  });
+
+  it('lists the owner’s other charges', () => {
+    expect(extrasLine([{ name: 'Maintenance', amount: 50000 }, { name: 'Laundry', amount: 20000 }])).toBe('Also paid to the owner at move-in: Maintenance ₹500 and Laundry ₹200');
+    expect(extrasLine([])).toBeNull();
+    expect(extrasLine(undefined)).toBeNull();
   });
 });
 
@@ -251,7 +271,17 @@ describe('owner forms', () => {
     const d = { ...emptyProperty({ refundDays: 3 }, 'Pune'), name: ' Sunrise PG ', line: '12 MG Road', deposit: '15,000', meals: ['dinner' as const], nearby: [{ kind: 'metro' as const, name: 'PCMC', km: '1.5' }] };
     const input = toPropertyInput(d);
     expect(input).toMatchObject({ name: 'Sunrise PG', deposit: { amount: 1500000, note: null }, food: { type: 'none', meals: [] }, nearby: [{ kind: 'metro', name: 'PCMC', km: 1.5 }] });
-    expect(input.address).toEqual({ line: '12 MG Road', area: null, city: 'Pune', pincode: null });
+    expect(input.address).toEqual({ line: '12 MG Road', area: null, city: 'Pune', pincode: null, point: null });
+    expect(input.extras).toEqual([]);
+  });
+
+  it('sends the map pin and the move-in charges, and checks each charge', () => {
+    const d = { ...emptyProperty({ refundDays: 3 }, 'Pune'), name: 'Sunrise PG', line: '12 MG Road', point: { lat: 18.5, lng: 73.8 }, extras: [{ name: ' Maintenance ', amount: '500' }] };
+    expect(propertyErrors(d, limits)).toEqual({});
+    expect(toPropertyInput(d)).toMatchObject({ address: { point: { lat: 18.5, lng: 73.8 } }, extras: [{ name: 'Maintenance', amount: 50000 }] });
+    expect(propertyErrors({ ...d, extras: [{ name: 'M', amount: '500' }] }, limits).extras).toBe('Charge 1: name the charge.');
+    expect(propertyErrors({ ...d, extras: [{ name: 'Laundry', amount: '' }] }, limits).extras).toBe('Charge 1: from ₹1 to ₹10,00,000.');
+    expect(propertyErrors({ ...d, extras: [...d.extras, { name: 'maintenance', amount: '20' }] }, limits).extras).toBe('Charge 2: this charge is listed twice.');
   });
 
   it('needs at least one room price, each from ₹1', () => {

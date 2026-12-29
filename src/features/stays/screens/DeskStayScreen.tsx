@@ -27,7 +27,7 @@ import { Feedback } from '@/lib/haptics';
 import { StaysDeskService } from '@/services/stays-service';
 import type { DeskProperty, DeskReservation } from '@/types/stays';
 import { StayTimeline } from '../components/StayTimeline';
-import { PAYOUT_LABEL, STAY_STATUS, bedsText, cancelText, dayShort, deskCan, momentText, stayText, stayTimeline } from '../lib/stays';
+import { PAYOUT_LABEL, STAY_STATUS, bedsText, cancelText, dayShort, extrasLine, deskCan, momentText, stayText, stayTimeline } from '../lib/stays';
 
 /** How far ahead a monthly stay's move-out can be set when it has no end yet. */
 const MOVE_OUT_SPAN_DAYS = 90;
@@ -152,6 +152,7 @@ function StayView({ stay, property, now, setStay, reload }: { stay: DeskReservat
         <Text style={styles.label}>{`${PAYOUT_LABEL[stay.payout]}${stay.payout === 'waiting' && stay.releaseAt ? `, around ${momentText(stay.releaseAt)}` : ''}.`}</Text>
       </View>
       {stay.deposit.amount ? <Text style={styles.muted}>{`Collect the ${money(stay.deposit.amount)} deposit yourself at move-in; it isn’t paid through Ruxstar.`}</Text> : null}
+      {extrasLine(stay.extras) ? <Text style={styles.muted}>{`${extrasLine(stay.extras)}.`}</Text> : null}
       {stay.reason ? <Notice text={`Tenant’s note: ${stay.reason}`} /> : null}
 
       {failure ? <ErrorBanner message={failure} onRetry={reload} /> : null}

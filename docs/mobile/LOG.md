@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-84 PG move-in cost and campus distance
+Prompt:    Show rent, deposit, mandatory extras and total due today separately; distance from the picked college
+Decision:  Extras and the deposit are paid to the owner, so payments are untouched. Distance is a straight line from the API.
+Done:      Move-in cost on the property and reserve screens, owner charges and a map pin in the property form, a college picker on search and property pages.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Print catalogue groups and pickup (SCRUM-89)
 Prompt:    Group print products by what the shop can do, and let customers collect from the shop
 Decision:  Pickup is off until a shop turns it on, because it shows the shop's street address. A pickup order keeps the shop's address in `address`, so older app versions still open it

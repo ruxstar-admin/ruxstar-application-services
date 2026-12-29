@@ -4,23 +4,25 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { Feedback } from '@/lib/haptics';
 import type { PropertyCard } from '@/types/stays';
-import { FOR_LABEL, KIND_LABEL, foodText, priceFromText } from '../lib/stays';
+import { FOR_LABEL, KIND_LABEL, distanceText, foodText, priceFromText } from '../lib/stays';
 
 /** Facilities shown on a card; the property page lists them all. */
 const CARD_FACILITIES = 3;
 
-/** A PG or hostel on Discover: the photo, then the name, who it's for, where, food, a few facilities and the lowest price. */
-export function PropertyCardView({ property, onPress }: { property: PropertyCard; onPress: () => void }) {
+/** A PG or hostel on Discover: the photo, then the name, who it's for, where, food, a few facilities the lowest price, and how far it is from the college picked. */
+export function PropertyCardView({ property, campus, onPress }: { property: PropertyCard; campus?: string; onPress: () => void }) {
   const { width } = useWindowDimensions();
   const price = priceFromText(property.priceFrom);
   const full = property.priceFrom.month === null && property.priceFrom.night === null;
   const where = [property.area, property.city].filter(Boolean).join(', ');
   const who = `${KIND_LABEL[property.kind]} · ${FOR_LABEL[property.for]}`;
 
+  const distance = campus && property.distanceKm !== undefined ? distanceText(property.distanceKm, campus) : null;
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[property.name, who, where, foodText(property.food), price].join(', ')}
+      accessibilityLabel={[property.name, who, distance, where, foodText(property.food), price].filter(Boolean).join(', ')}
       onPress={() => {
         Feedback.tap();
         onPress();
@@ -35,6 +37,7 @@ export function PropertyCardView({ property, onPress }: { property: PropertyCard
         <Text style={styles.meta} numberOfLines={1}>
           {who}
         </Text>
+        {distance ? <Text style={styles.meta}>{distance}</Text> : null}
         <View style={styles.facts}>
           <View style={styles.fact}>
             <Ionicons name="location-outline" size={14} color={Brand.textMuted} />

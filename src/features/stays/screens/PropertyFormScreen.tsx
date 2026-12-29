@@ -23,7 +23,8 @@ import { clockText } from '@/lib/booking/slots';
 import { Feedback } from '@/lib/haptics';
 import { StaysDeskService, StaysService, VendorStaysService } from '@/services/stays-service';
 import type { Facility, FoodType, Meal, NearbyKind, Occupant, PropertyDetail, PropertyKind, StayFor, StaysRules } from '@/types/stays';
-import { MAX_NEARBY, emptyProperty, propertyDraftOf, propertyErrors, refundLimitsOf, toPropertyInput, type NearbyDraft, type PropertyDraft } from '../lib/forms';
+import { MapPin } from '../components/MapPin';
+import { MAX_EXTRAS, MAX_NEARBY, emptyProperty, propertyDraftOf, propertyErrors, refundLimitsOf, toPropertyInput, type NearbyDraft, type PropertyDraft } from '../lib/forms';
 import { FOOD_LABEL, FOR_LABEL, KINDS, KIND_LABEL, MEALS, MEAL_LABEL, NEARBY, NEARBY_KINDS, OCCUPANT_LABEL } from '../lib/stays';
 
 const KIND_CHIPS = KINDS.map((k) => ({ key: k, label: KIND_LABEL[k] }));
@@ -77,6 +78,7 @@ function Form({ rules, facilities, target }: { rules: StaysRules; facilities: Fa
   const set = <K extends keyof PropertyDraft>(key: K, value: PropertyDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const facilityChips = facilities.map((f) => ({ key: f.key, label: f.name }));
   for (const key of draft.facilities) if (!facilities.some((f) => f.key === key)) facilityChips.push({ key, label: existing?.facilities.find((f) => f.key === key)?.name ?? key });
+  const setExtra = (i: number, patch: Partial<PropertyDraft['extras'][number]>) => set('extras', draft.extras.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const curfews = CURFEWS.includes(draft.curfew) ? CURFEWS : [...CURFEWS, draft.curfew];
   const notices = NOTICES.includes(draft.noticeDays) ? NOTICES : [...NOTICES, draft.noticeDays].sort((a, b) => a - b);
 
@@ -143,6 +145,8 @@ function Form({ rules, facilities, target }: { rules: StaysRules; facilities: Fa
         </View>
       </View>
 
+      <MapPin point={draft.point} onChange={(p) => set('point', p)} />
+
       <Section title="Who can stay" />
       <View style={styles.bleed}>
         <ChoiceChips options={FOR_CHIPS} value={draft.for} onChange={(v: StayFor) => set('for', v)} />
@@ -201,6 +205,23 @@ function Form({ rules, facilities, target }: { rules: StaysRules; facilities: Fa
         error={err('deposit')}
       />
       <InputField label="About the deposit (optional)" value={draft.depositNote} onChangeText={(v) => set('depositNote', v)} maxLength={200} placeholder="Like “Returned within 7 days of moving out”" error={err('depositNote')} />
+      <Text style={styles.label}>Other move-in charges (optional)</Text>
+      <Text style={styles.hint}>Charges every tenant must pay you once at move-in, like maintenance. Tenants see them before they reserve and pay them to you, not on Ruxstar.</Text>
+      {draft.extras.map((x, i) => (
+        <View key={i} style={styles.pair}>
+          <View style={styles.wide}>
+            <InputField label={`Charge ${i + 1}`} value={x.name} onChangeText={(name) => setExtra(i, { name })} maxLength={40} placeholder="Like “Maintenance”" />
+          </View>
+          <View style={styles.half}>
+            <InputField label="₹" accessibilityLabel={`Charge ${i + 1} in rupees`} value={x.amount} onChangeText={(amount) => setExtra(i, { amount })} keyboardType="decimal-pad" maxLength={10} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Remove charge ${i + 1}`} hitSlop={8} onPress={() => set('extras', draft.extras.filter((_, j) => j !== i))} style={styles.remove}>
+            <Ionicons name="close" size={18} color={Brand.textMuted} />
+          </Pressable>
+        </View>
+      ))}
+      {draft.extras.length < MAX_EXTRAS ? <TextLink label="Add a charge" onPress={() => set('extras', [...draft.extras, { name: '', amount: '' }])} /> : null}
+      {err('extras') ? <ErrorBanner message={err('extras')!} /> : null}
       <View style={styles.stepRow}>
         <Text style={styles.stepText}>Full refund up to this many days before move-in</Text>
         <Stepper label="Days before move-in for a full refund" value={draft.refundDays} min={limits.min} max={limits.max} onChange={(v) => set('refundDays', v)} />

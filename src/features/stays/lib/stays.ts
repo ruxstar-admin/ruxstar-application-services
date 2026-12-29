@@ -6,6 +6,7 @@ import { clockText } from '@/lib/booking/slots';
 import type {
   BoardBedState,
   Deposit,
+  Extra,
   Food,
   FoodType,
   HouseRules,
@@ -126,6 +127,20 @@ export const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `
 
 export const depositLine = (deposit: Deposit) =>
   deposit.amount > 0 ? `${money(deposit.amount)} deposit, paid to the owner at move-in, not through Ruxstar${deposit.note ? `. ${deposit.note}` : ''}` : 'No deposit';
+
+/** What the owner collects besides the deposit, or null for nothing. */
+export const extrasLine = (extras: readonly Extra[] | undefined) =>
+  extras?.length ? `Also paid to the owner at move-in: ${listText(extras.map((x) => `${x.name} ${money(x.amount)}`))}` : null;
+
+/** What reserving the lowest-priced room costs today: the first month or night and the platform fee. Null when it's full. */
+export function firstCost(p: { priceFrom: PropertyCard['priceFrom']; platformFee: number }): { unit: StayUnit; rent: number; fee: number; total: number } | null {
+  const unit = p.priceFrom.month !== null ? 'month' : 'night';
+  const rent = p.priceFrom[unit];
+  return rent === null ? null : { unit, rent, fee: p.platformFee, total: rent + p.platformFee };
+}
+
+/** "About 2.3 km from JNTU Hyderabad", in a straight line. */
+export const distanceText = (km: number | null, campus: string) => (km === null ? 'Distance unavailable' : `About ${kmText(Math.max(km, 0.1))} from ${campus}`);
 
 /** House rules as yes and no lines, the entry time first. */
 export function rulesList(rules: HouseRules): { text: string; ok: boolean }[] {

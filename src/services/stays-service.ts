@@ -37,7 +37,8 @@ export const StaysService = {
   rules: (token: string) => apiGet<StaysRules>('/v1/stays/rules', token),
   facilities: (token: string) => apiGetPage<Facility>('/v1/stays/facilities', token).then((p) => p.items),
   list: (token: string, query: PropertiesQuery, cursor?: string) => apiGetPage<PropertyCard>('/v1/stays', token, { ...query, cursor }),
-  get: (token: string, propertyId: string) => apiGet<PropertyDetail>(`/v1/stays/${id(propertyId)}`, token),
+  /** With `campus`, an institution's id, it says how far the property is from it. */
+  get: (token: string, propertyId: string, campus?: string) => apiGet<PropertyDetail>(`/v1/stays/${id(propertyId)}`, token, campus ? { campus } : undefined),
   /** Which beds are free for the whole stay. */
   availability: (token: string, propertyId: string, pick: Pick<StayPick, 'moveIn' | 'stay' | 'months' | 'nights'>) =>
     apiGet<Availability>(`/v1/stays/${id(propertyId)}/availability`, token, { ...pick }),

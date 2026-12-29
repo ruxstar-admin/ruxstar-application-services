@@ -8,7 +8,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
-import { Fact, Facts, Notice, Section } from '@/features/coaching/components/Parts';
+import { Card, Divider, Fact, Facts, Notice, PriceLine, Section } from '@/features/coaching/components/Parts';
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { money } from '@/features/vendor/lib/pod';
@@ -17,14 +17,17 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { StaysService } from '@/services/stays-service';
 import type { PropertyDetail } from '@/types/stays';
+import { CampusDistance } from '../components/CampusPicker';
+import { OwnerDues } from '../components/OwnerDues';
 import { RoomCard } from '../components/RoomCard';
-import { KIND_LABEL, NEARBY, depositLine, foodText, forText, kmText, mapsUrl, noticeText, rulesList } from '../lib/stays';
+import { KIND_LABEL, NEARBY, depositLine, firstCost, foodText, forText, kmText, mapsUrl, noticeText, rulesList } from '../lib/stays';
 
 function PropertyView({ property }: { property: PropertyDetail }) {
   const router = useRouter();
   const reserve = (roomId?: string) => router.push({ pathname: '/(customer)/stays/reserve/[id]', params: { id: property.id, ...(roomId ? { room: roomId } : {}) } });
   const live = property.rooms.filter((r) => r.status === 'live');
   const address = property.addressDetail;
+  const cost = firstCost(property);
 
   const footer =
     property.canReserve && live.length ? (
@@ -53,6 +56,22 @@ function PropertyView({ property }: { property: PropertyDetail }) {
         <Fact icon="shield-checkmark-outline" title="ID check before you reserve" detail="Owners see that you’re verified. It takes a few minutes, once." />
       </Facts>
       <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: address.line, city: address.city, point: address.point }))} />
+
+      <Section title="Move-in cost" />
+      <Card>
+        {cost ? (
+          <>
+            <PriceLine label={`Rent, 1 ${cost.unit}`} amount={cost.rent} />
+            {cost.fee ? <PriceLine label="Platform fee" amount={cost.fee} /> : null}
+            <Divider />
+            <PriceLine label="Total due today" amount={cost.total} strong />
+            <Text style={styles.small}>For the lowest-priced room, if you reserve now.</Text>
+          </>
+        ) : null}
+        <OwnerDues deposit={property.depositDetail} extras={property.extras} />
+      </Card>
+
+      {property.status === 'live' ? <CampusDistance propertyId={property.id} /> : null}
 
       {property.facilities.length ? (
         <>
