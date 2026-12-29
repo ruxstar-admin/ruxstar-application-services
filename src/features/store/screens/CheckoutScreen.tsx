@@ -14,7 +14,8 @@ import { Card, Divider, Notice, PickCard, PriceLine, Section } from '@/features/
 import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
 import { couponState } from '@/features/coupons/lib/coupons';
 import { errorText } from '@/features/events/lib/messages';
-import { AddressFields, addressErrors, cleanAddress, usePrefilledAddress } from '@/features/pod/components/AddressFields';
+import { AddressFields, addressErrors, usePrefilledAddress } from '@/features/pod/components/AddressFields';
+import { cleanAddress } from '@/features/pod/lib/address';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -74,7 +75,8 @@ function Checkout({ cart, store, module }: { cart: Cart; store: StoreDetail; mod
   const delivery = method === 'delivery';
   const needsSlot = module === 'grocery' && delivery;
   const lines = linesOf(cart);
-  const drop = delivery && findable(address) ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
+  const gate = address.landmark?.trim();
+  const drop = delivery && findable(address) ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, ...(gate ? { landmark: gate } : {}), point: address.point ?? null } : undefined;
   const body: QuoteBody = { lines, method, ...(drop ? { address: drop } : {}), ...(code ? { code } : {}) };
   const inputKey = JSON.stringify(body);
   const [quoteKey, setQuoteKey] = useState(inputKey);

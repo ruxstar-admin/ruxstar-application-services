@@ -149,7 +149,7 @@ export function StoreOrderCaseScreen({ id, module = 'shop' }: { id: string; modu
                 <Fact label={`${words.Place}’s share`} value={money(order.vendorShare)} />
                 <Fact label="Refunded" value={money(order.refunded)} warn={order.refunded > 0} />
                 <Fact label="Payout" value={order.releasedAt ? `Released ${formatDateTime(order.releasedAt)}` : order.releaseAt ? `Due ${formatDateTime(order.releaseAt)}` : order.payout} />
-                {order.address ? <Fact label="Deliver to" value={`${order.address.line}, ${order.address.city} ${order.address.pincode}`} /> : null}
+                {order.address ? <Fact label="Deliver to" value={[order.address.line, order.address.landmark, `${order.address.city} ${order.address.pincode}`].filter(Boolean).join(', ')} /> : null}
                 {slot ? <Fact label="Delivery time" value={slot} /> : null}
                 {order.delivery ? <Fact label="Rider" value={`${order.delivery.carrier === 'partner' ? 'Ruxstar partner' : `${words.Place} team`} · ${order.delivery.status}`} /> : null}
                 <Fact label="Order id" value={order.id} />

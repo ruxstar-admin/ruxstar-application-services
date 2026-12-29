@@ -3,11 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { InputField } from '@/components/ui/InputField';
 import { Spacing } from '@/constants/theme';
 import { DropLocation } from '@/features/pod/components/DropLocation';
+import { editAddress } from '@/features/pod/lib/address';
 import { OrderService } from '@/services/order-service';
 import { ProfileService } from '@/services/profile-service';
 import type { OrderAddress } from '@/types/order';
-
-const digits = (text: string, max: number) => text.replace(/\D/g, '').slice(0, max);
 
 export type AddressErrors = Partial<Record<keyof OrderAddress, string>>;
 
@@ -27,9 +26,6 @@ export const contactErrors = (address: OrderAddress): AddressErrors => {
   const { name, phone } = addressErrors(address);
   return { ...(name ? { name: 'Enter the name of who will collect it' } : {}), ...(phone ? { phone } : {}) };
 };
-
-/** The address with its text fields trimmed, as the API takes it. */
-export const cleanAddress = (a: OrderAddress): OrderAddress => ({ ...a, name: a.name.trim(), line: a.line.trim(), city: a.city.trim() });
 
 /**
  * The delivery address, filled in from `earlier` (such as the last order of this kind), then the last print order, then the
@@ -72,8 +68,8 @@ interface AddressFieldsProps {
 
 /** Name, phone, house and street, "Use my location", city and pincode, for delivering an order. */
 export function AddressFields({ address, onChange, errors, cityError, contactOnly }: AddressFieldsProps) {
-  const set = (field: keyof OrderAddress) => (text: string) =>
-    onChange((now) => ({ ...now, [field]: field === 'phone' ? digits(text, 10) : field === 'pincode' ? digits(text, 6) : text }));
+  const [pinned, setPinned] = useState(false);
+  const set = (field: keyof OrderAddress) => (text: string) => onChange((now) => editAddress(now, field, text, pinned));
   return (
     <>
       <InputField label="Name" value={address.name} onChangeText={set('name')} maxLength={80} autoComplete="name" error={errors.name} />
@@ -81,17 +77,25 @@ export function AddressFields({ address, onChange, errors, cityError, contactOnl
       {contactOnly ? null : (
         <>
           <InputField label="House, street and area" value={address.line} onChangeText={set('line')} maxLength={300} multiline error={errors.line} />
+          <InputField
+            label="Gate or landmark"
+            value={address.landmark ?? ''}
+            onChangeText={set('landmark')}
+            maxLength={120}
+            placeholder="Optional: north gate, block C"
+          />
           <DropLocation
             point={address.point ?? null}
-            onLocated={(point, found) =>
+            onLocated={(point, found) => {
+              setPinned(true);
               onChange((now) => ({
                 ...now,
                 point,
                 line: now.line.trim() ? now.line : (found.line ?? now.line),
                 city: found.city && !now.city.trim() ? found.city : now.city,
                 pincode: now.pincode || found.pincode || '',
-              }))
-            }
+              }));
+            }}
             onClear={() => onChange((now) => ({ ...now, point: null }))}
           />
           <View style={styles.pair}>

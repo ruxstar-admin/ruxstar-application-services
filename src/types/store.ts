@@ -164,7 +164,7 @@ export interface CartLineInput {
 export interface QuoteBody {
   lines: CartLineInput[];
   method: StoreMethod;
-  address?: Partial<Pick<OrderAddress, 'line' | 'city' | 'pincode' | 'point'>>;
+  address?: Partial<Pick<OrderAddress, 'line' | 'city' | 'pincode' | 'landmark' | 'point'>>;
   code?: string;
 }
 

@@ -181,7 +181,7 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
         <>
           <Section title="Deliver to" />
           <Text style={styles.text}>{`${order.address.name} · ${order.address.phone}`}</Text>
-          <Text style={styles.muted}>{`${order.address.line}, ${order.address.city} ${order.address.pincode}`}</Text>
+          <Text style={styles.muted}>{[order.address.line, order.address.landmark, `${order.address.city} ${order.address.pincode}`].filter(Boolean).join(', ')}</Text>
         </>
       ) : null}
 

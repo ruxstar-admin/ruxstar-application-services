@@ -244,7 +244,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
       <Text style={styles.section}>{order.method === 'pickup' ? 'Customer collects' : 'Deliver to'}</Text>
       <View style={styles.card}>
         <Text style={styles.strong}>{address.name}</Text>
-        <Text style={styles.muted}>{order.method === 'pickup' ? 'Collecting from your shop. Check the order number before you hand it over.' : `${address.line}, ${address.city} ${address.pincode}`}</Text>
+        <Text style={styles.muted}>{order.method === 'pickup' ? 'Collecting from your shop. Check the order number before you hand it over.' : [address.line, address.landmark, `${address.city} ${address.pincode}`].filter(Boolean).join(', ')}</Text>
         <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:+91${address.phone}`)} style={styles.call} hitSlop={6}>
           <Ionicons name="call-outline" size={16} color={Brand.primarySoft} />
           <Text style={styles.link}>{address.phone}</Text>

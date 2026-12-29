@@ -242,7 +242,7 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
         <>
           <Section title="Deliver to" />
           <Text style={styles.text}>{`${order.address.name} · ${order.address.phone}`}</Text>
-          <Text style={styles.muted}>{`${order.address.line}, ${order.address.city} ${order.address.pincode}`}</Text>
+          <Text style={styles.muted}>{[order.address.line, order.address.landmark, `${order.address.city} ${order.address.pincode}`].filter(Boolean).join(', ')}</Text>
         </>
       ) : null}
       {order.note ? <Notice text={`Your note: ${order.note}`} /> : null}

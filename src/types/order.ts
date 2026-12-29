@@ -64,14 +64,16 @@ export interface OrderAddress {
   /** 10 digits. */
   phone: string;
   line: string;
+  /** Gate, block or landmark. Optional, up to 120 characters. */
+  landmark?: string | null;
   city: string;
   pincode: string;
-  /** From the phone's location. Without it the API looks the address up on the map, which is less exact. */
+  /** A pin from the phone. Without it the API looks the address up on the map. */
   point?: GeoPoint | null;
 }
 
 /** As much of the address as the customer filled in, so the quote can price delivery by distance. */
-export type QuoteAddress = Partial<Pick<OrderAddress, 'line' | 'city' | 'pincode' | 'point'>>;
+export type QuoteAddress = Partial<Pick<OrderAddress, 'line' | 'city' | 'pincode' | 'landmark' | 'point'>>;
 
 /** What the customer picks. `options` is option → value; documents also need `colour`. */
 export interface OrderChoice {

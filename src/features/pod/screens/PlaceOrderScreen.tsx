@@ -14,7 +14,8 @@ import { TextLink } from '@/components/ui/TextLink';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
-import { AddressFields, addressErrors, cleanAddress, contactErrors, usePrefilledAddress } from '@/features/pod/components/AddressFields';
+import { AddressFields, addressErrors, contactErrors, usePrefilledAddress } from '@/features/pod/components/AddressFields';
+import { cleanAddress } from '@/features/pod/lib/address';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
 import { checkoutReturn, customSizeHint, customSizeOf, fileLine, isCustomSize, pagesLine, pickedPages, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
@@ -145,7 +146,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   // Only a per-km fee depends on where it goes; then the address counts once it can be found on the map.
   const byDistance = !pickup && shop.deliveryFee.perKm > 0;
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
-  const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
+  const gate = address.landmark?.trim();
+  const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, ...(gate ? { landmark: gate } : {}), point: address.point ?? null } : undefined;
   const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pageRanges, pages, couponCode, drop, method]);
   const priceable = !rangeError && !missing && !sizeMissing && !pagesError && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
@@ -438,7 +440,9 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
           <View style={styles.flex}>
             <Text style={styles.fileName}>{uploading ? 'Uploading…' : files.length ? 'Add another file' : 'Add a file'}</Text>
             <Text style={checked && !files.length ? styles.invalidSmall : styles.faint}>
-              {checked && !files.length ? 'Add the file you want printed.' : 'PDF, JPG or PNG, up to 25 MB. Only this shop can open it.'}
+              {checked && !files.length
+                ? 'Add the file you want printed.'
+                : 'PDF, JPG or PNG, up to 25 MB. Only this shop can open it.'}
             </Text>
           </View>
         </Pressable>

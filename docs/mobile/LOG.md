@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-127 gate or landmark and a confirmed place
+Prompt:    Take a gate or landmark, need a place on the map before delivery, and price again after an address edit.
+Decision:  A pin from an earlier order is dropped when the address is edited; a pin set at checkout stays.
+Done:      AddressFields has Gate or landmark; helpers moved to pod/lib/address.ts with tests; order screens show the gate.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — SCRUM-10 profile icons only with access
 Prompt:    Show the shop and delivery icons on the profile only for people who have that access.
 Decision:  Applying to deliver moved to Settings; the vendor application was already under Verification.

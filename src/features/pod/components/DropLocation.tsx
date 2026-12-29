@@ -64,6 +64,7 @@ export function DropLocation({ point, onLocated, onClear }: DropLocationProps) {
         </Pressable>
       )}
       {note ? <Text style={styles.note}>{note}</Text> : null}
+      {!point ? <Text style={styles.note}>Pin your location, or we look the address up. Delivery needs one of those so a rider can reach you.</Text> : null}
     </View>
   );
 }
