@@ -9,7 +9,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
-import { vendorTerms } from '@/features/pod/lib/terms';
+import { vendorSummary, vendorTerms } from '@/features/pod/lib/terms';
 import { BusinessProfileFields } from '@/features/vendor/components/BusinessProfileFields';
 import { OptionCard } from '@/features/vendor/components/OptionCard';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
@@ -43,6 +43,7 @@ export function CreateBusinessScreen() {
   const attempt = useRef(newIdempotencyKey());
   const terms = useAsyncResource(() => ShopService.terms(token));
   const [agreed, setAgreed] = useState(false);
+  const [fullTerms, setFullTerms] = useState(false);
 
   const category = data?.categories.find((c) => c.module === module) ?? null;
   const typeInfo = category?.types.find((t) => t.id === type) ?? null;
@@ -198,7 +199,16 @@ export function CreateBusinessScreen() {
                 <Text style={styles.termsTitle}>Payment terms</Text>
                 {terms.data ? (
                   <>
-                    <PaymentTerms terms={vendorTerms(terms.data)} />
+                    <View style={styles.summary}>
+                      {vendorSummary(terms.data).map((row) => (
+                        <View key={row.label} style={styles.summaryRow}>
+                          <Text style={styles.summaryLabel}>{row.label}</Text>
+                          <Text style={styles.summaryValue}>{row.value}</Text>
+                        </View>
+                      ))}
+                    </View>
+                    <TextLink label={fullTerms ? 'Hide the full terms' : 'Read the full terms'} onPress={() => setFullTerms((on) => !on)} />
+                    {fullTerms ? <PaymentTerms terms={vendorTerms(terms.data)} /> : null}
                     <Checkbox checked={agreed} onChange={setAgreed} accessibilityLabel="I agree to these payment terms">
                       <Text style={styles.agree}>I agree to these payment terms</Text>
                     </Checkbox>
@@ -235,6 +245,10 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surface,
     marginBottom: Spacing.two,
   },
+  summary: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: Brand.border, backgroundColor: Brand.surface },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
+  summaryLabel: { ...Typography.caption, color: Brand.textMuted, flexShrink: 1 },
+  summaryValue: { ...Typography.caption, color: Brand.text, fontWeight: '600', textAlign: 'right', maxWidth: '60%' },
   chosenText: { flex: 1, gap: 2 },
   chosenLabel: { ...Typography.caption, color: Brand.textMuted },
   chosenType: { ...Typography.bodyStrong, color: Brand.text },

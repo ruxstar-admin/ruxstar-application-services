@@ -1,4 +1,4 @@
-import { customerTerms, percentOf, vendorTerms } from '../terms';
+import { customerTerms, percentOf, vendorSummary, vendorTerms } from '../terms';
 
 const terms = { commissionBps: 1000, platformFee: 500, acceptHours: 6, reportHours: 48, filesDays: 30, refundDays: 7, payoutFee: 590, minPayout: 10_000 };
 
@@ -19,6 +19,19 @@ describe('payment terms', () => {
   it('leaves the fee out when Ruxstar charges none', () => {
     expect(customerTerms({ ...terms, platformFee: 0 })[0]!.text).toBe('You pay the full amount now.');
     expect(vendorTerms({ ...terms, platformFee: 0 }).some((t) => t.text.includes('platform fee'))).toBe(false);
+  });
+
+  it("sums up the vendor's terms from the same numbers", () => {
+    const rows = Object.fromEntries(vendorSummary(terms).map((r) => [r.label, r.value]));
+    expect(rows).toMatchObject({
+      "Ruxstar's commission": '10% of the item price',
+      'Platform fee': '₹5 an order, paid by the customer',
+      'Accept an order within': '6 hours',
+      "You're paid": '48 hours after delivery',
+      Withdrawals: 'From ₹100, ₹5.90 each',
+      'Print files': 'Kept 30 days after delivery',
+    });
+    expect(vendorSummary({ ...terms, platformFee: 0 }).find((r) => r.label === 'Platform fee')?.value).toBe('None');
   });
 
   it("tells the vendor the commission, payout rules and Ruxstar's current numbers", () => {

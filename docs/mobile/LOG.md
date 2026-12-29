@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Print payment terms summary
+Prompt:    Make print payment terms easier to scan before consent (SCRUM-147)
+Decision:  `vendorSummary` reads the same live terms as the full list, which opens under "Read the full terms".
+Done:      `pod/lib/terms`, `CreateBusinessScreen`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Business category shown once
 Prompt:    Show Print on demand and Coaching once when the category and type have the same name (SCRUM-135, 150)
 Decision:  One `kindLine` helper; different names still show both.
