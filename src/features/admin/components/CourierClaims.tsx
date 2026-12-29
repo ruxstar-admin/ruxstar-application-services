@@ -10,6 +10,7 @@ import { Note, ReasonSheet, Section } from './parts';
 export function CourierClaims({ d, canManage, busy, act }: { d: StaffDeliveryDetail; canManage: boolean; busy: boolean; act: (what: DeliveryAct) => Promise<void> }) {
   const [kind, setKind] = useState<CourierClaim['kind'] | null>(null);
   const [closing, setClosing] = useState<{ id: string; result: 'paid' | 'refused' } | null>(null);
+  const [open, setOpen] = useState<'claim' | 'close' | null>(null);
   const [rupees, setRupees] = useState('');
   const [note, setNote] = useState('');
   const claims = d.claims ?? [];
@@ -21,12 +22,13 @@ export function CourierClaims({ d, canManage, busy, act }: { d: StaffDeliveryDet
   const close = async () => {
     if (!closing) return;
     await act({ do: 'claim-close', claimId: closing.id, result: closing.result, note: note.trim(), ...(paid ? { amount } : {}) });
-    setClosing(null);
+    setOpen(null);
   };
   const start = (id: string, result: 'paid' | 'refused') => {
     setNote('');
     setRupees('');
     setClosing({ id, result });
+    setOpen('close');
   };
 
   return (
@@ -44,18 +46,18 @@ export function CourierClaims({ d, canManage, busy, act }: { d: StaffDeliveryDet
               <PrimaryButton key={`${c.id}-refused`} label={`Courier refused: ${CLAIM_KIND[c.kind].toLowerCase()}`} variant="outline" disabled={busy} onPress={() => start(c.id, 'refused')} />,
             ])
         : null}
-      {canManage && d.canClaim ? kinds.map((k) => <PrimaryButton key={k} label={`Claim: ${CLAIM_KIND[k].toLowerCase()}`} variant="outline" disabled={busy} onPress={() => setKind(k)} />) : null}
+      {canManage && d.canClaim ? kinds.map((k) => <PrimaryButton key={k} label={`Claim: ${CLAIM_KIND[k].toLowerCase()}`} variant="outline" disabled={busy} onPress={() => { setKind(k); setOpen('claim'); }} />) : null}
       <ReasonSheet
-        visible={kind !== null}
+        visible={open === 'claim'}
         title={kind ? CLAIM_KIND[kind] : ''}
         prompt="What happened, and what shows it?"
         placeholder="For example: the box was open at the door. The customer’s photos are in their report."
         confirmLabel="Save the claim"
         loading={busy}
-        onConfirm={(text) => kind && void act({ do: 'claim', kind, note: text }).then(() => setKind(null))}
-        onCancel={() => setKind(null)}
+        onConfirm={(text) => kind && void act({ do: 'claim', kind, note: text }).then(() => setOpen(null))}
+        onCancel={() => setOpen(null)}
       />
-      <BottomSheet visible={closing !== null} onClose={() => setClosing(null)} title={paid ? 'Courier paid' : 'Courier refused'}>
+      <BottomSheet visible={open === 'close'} onClose={() => setOpen(null)} title={paid ? 'Courier paid' : 'Courier refused'}>
         {paid ? <InputField label="Amount paid (₹)" keyboardType="decimal-pad" value={rupees} onChangeText={(v) => setRupees(v.replace(/[^\d.]/g, ''))} error={rupees && !(amount > 0) ? 'Enter the amount' : undefined} /> : null}
         <InputField label="What did the courier answer?" value={note} onChangeText={setNote} placeholder="For example: their email, and the date." multiline maxLength={300} showCount />
         <PrimaryButton label="Close the claim" loading={busy} disabled={note.trim().length < 5 || (paid && !(amount > 0))} onPress={() => void close()} />

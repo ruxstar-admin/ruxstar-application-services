@@ -7,7 +7,6 @@ import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InputField } from '@/components/ui/InputField';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -173,7 +172,7 @@ export function DeliveriesScreen() {
       </View>
       <View style={styles.controls}>
         {!listed ? null : <InputField value={text} onChangeText={setText} placeholder="Shop, city or order number" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Find an order" />}
-        <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
+        <ChoiceChips options={TABS} value={tab} onChange={setTab} />
         {!listed ? null : <ChoiceChips options={KINDS} value={kind} onChange={setKind} secondary />}
       </View>
       {tab === 'charges' ? <Charges /> : tab === 'report' ? <Report /> : <Deliveries key={`${tab}|${kind}|${q}`} status={tab} kind={kind} q={q} />}
