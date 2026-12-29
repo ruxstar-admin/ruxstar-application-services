@@ -610,7 +610,7 @@ export interface CourierCharge {
 }
 
 export interface DeliveryFilter {
-  status: 'new' | 'waiting' | 'stopped' | 'moving';
+  status: 'new' | 'waiting' | 'stopped' | 'moving' | 'delivered';
   kind?: DeliveryKind;
   /** A shop, a city or an order number. */
   q?: string;
