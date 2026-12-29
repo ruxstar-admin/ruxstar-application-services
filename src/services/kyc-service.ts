@@ -21,6 +21,9 @@ export const KycService = {
   /** Replaces the photo before. Kept privately for the Ruxstar team. */
   sendDeliveryPhoto: (token: string, kind: DeliveryPhotoKind, jpeg: Uint8Array<ArrayBuffer>) =>
     apiPutBytes<KycOverview>(`/v1/kyc/delivery/photos/${kind}`, { data: jpeg, type: 'image/jpeg' }, token),
+  /** Whether Ruxstar partners deliver there; `updates` asks to be told when they start. */
+  checkArea: (token: string, body: { city: string; pincode: string; updates?: boolean }) =>
+    apiPost<{ covered: boolean; updates: boolean }>('/v1/kyc/delivery/area', body, token),
   submitDelivery: (token: string) => apiPost<KycOverview>('/v1/kyc/delivery/submit', undefined, token),
 
   getCard: (token: string) => apiGet<RuxstarCard>('/v1/kyc/card', token),

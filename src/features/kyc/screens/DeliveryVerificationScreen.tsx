@@ -13,6 +13,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { ROLES } from '@/constants/roles';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { AreaCheck, Progress } from '@/features/kyc/components/DeliveryApplication';
 import { isValidDrivingLicence, isValidPlate, tidyNumber } from '@/features/kyc/lib/validators';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { contactSupport } from '@/features/support/lib/support';
@@ -162,10 +163,14 @@ export function DeliveryVerificationScreen() {
       <AsyncBoundary loading={loading} error={error} hasData={!!data} onRetry={reload} skeletonRows={4}>
         {c ? (
           !c.identityVerified ? (
-            <View style={styles.section}>
-              <Note icon="shield-checkmark-outline" tone={Brand.primarySoft}>Verify your identity first. It takes a few minutes with DigiLocker, your PAN and a selfie.</Note>
-              <PrimaryButton label="Verify identity" onPress={() => router.push('/(customer)/settings/verification')} />
-            </View>
+            <>
+              <AreaCheck waitingFor={c.waitingFor} messageOf={messageOf} />
+              <Progress c={c} />
+              <View style={styles.section}>
+                <Note icon="shield-checkmark-outline" tone={Brand.primarySoft}>Verify your identity first. It takes a few minutes with DigiLocker, your PAN and a selfie.</Note>
+                <PrimaryButton label="Verify identity" onPress={() => router.push('/(customer)/settings/verification')} />
+              </View>
+            </>
           ) : approved ? (
             <View style={styles.section}>
               <View style={styles.sectionHead}>
@@ -175,6 +180,7 @@ export function DeliveryVerificationScreen() {
               </View>
               <Text style={styles.muted}>
                 {c.vehicle.type === 'scooter' ? 'Scooter' : 'Bike'} {c.vehicle.number}
+                {c.reference ? ` · Application ${c.reference}` : ''}
               </Text>
               <Note icon="phone-portrait-outline" tone={Brand.primarySoft}>
                 Open the Ruxstar Delivery app and sign in with this same account. Go online there to get deliveries, and shops you work for can send you theirs.
@@ -183,6 +189,8 @@ export function DeliveryVerificationScreen() {
           ) : (
             <>
               <StatusNote c={c} />
+              {editable ? <AreaCheck waitingFor={c.waitingFor} messageOf={messageOf} /> : null}
+              <Progress c={c} />
               <View style={styles.section}>
                 <View style={styles.sectionHead}>
                   <Ionicons name="card-outline" size={22} color={Brand.text} />

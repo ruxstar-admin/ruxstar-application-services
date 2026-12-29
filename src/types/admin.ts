@@ -121,6 +121,8 @@ export type ReviewTrack = 'base' | 'delivery';
 
 export interface ReviewCase {
   id: string;
+  /** A delivery application's number, as the applicant sees it. */
+  reference: string | null;
   track: ReviewTrack;
   status: CaseStatus;
   rejections: number;

@@ -67,11 +67,12 @@ function Photo({ label, url }: { label: string; url: string | null }) {
   );
 }
 
-function DeliveryFacts({ d }: { d: NonNullable<ReviewCase['delivery']> }) {
+function DeliveryFacts({ d, reference }: { d: NonNullable<ReviewCase['delivery']>; reference: string | null }) {
   return (
     <>
       <Section>Licence and vehicle</Section>
       <Facts>
+        {reference ? <Fact label="Application" value={reference} /> : null}
         <Fact label="Licence number" value={d.licenceNumber ?? '—'} />
         <Fact label="Vehicle" value={d.vehicleType ? `${d.vehicleType === 'bike' ? 'Bike' : 'Scooter'} · ${d.vehicleNumber ?? '—'}` : '—'} />
       </Facts>
@@ -113,7 +114,7 @@ function CaseDetail({ c, onDecided }: { c: ReviewCase; onDecided: (done: ReviewC
 
   return (
     <View style={styles.detail}>
-      {c.delivery ? <DeliveryFacts d={c.delivery} /> : null}
+      {c.delivery ? <DeliveryFacts d={c.delivery} reference={c.reference} /> : null}
       <Facts>
         <Fact label="Phone" value={c.user.phone} />
         <Fact label="Member since" value={shortDate(c.user.memberSince)} />

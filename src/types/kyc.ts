@@ -30,6 +30,10 @@ export type DeliveryPhotoKind = 'licence' | 'vehicle';
 
 /** Delivery partner: the driving licence and the bike or scooter, on top of approved identity. The Ruxstar team checks the photos. */
 export interface DeliveryCase extends Decision {
+  /** The application's number, like DP-1A2B3C4D. Null until it is started. */
+  reference: string | null;
+  /** The city they asked to be told about when Ruxstar partners start there. */
+  waitingFor: string | null;
   identityVerified: boolean;
   licence: { number: string | null; photo: boolean };
   vehicle: { type: VehicleType | null; number: string | null; photo: boolean };

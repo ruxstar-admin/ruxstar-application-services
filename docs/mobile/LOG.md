@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Delivery partner application (SCRUM-113)
+Prompt:    Give the application a number and steps, and check the applicant's area.
+Decision:  One application per person, as before; the number comes from it. An area without partners can still apply, and can ask to be told when they start.
+Done:      AreaCheck and Progress on the Delivery partner screen, the number in the console's review, matching the website.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — New order alert in the vendor portal (SCRUM-16)
 Prompt:    Ring, vibrate and flash for a new order with the time left to accept it.
 Decision:  Same alert as the website's vendor portal; once per order, up to 30 seconds, while a portal tab is open. Phone notifications already cover a closed app.
