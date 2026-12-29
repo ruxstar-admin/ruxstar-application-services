@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, apiPut, apiPutBytes, type WriteOptions } from '@/lib/api-client';
-import type { AssignChoice, DeliveryOptions } from '@/types/order';
+import type { AssignChoice, DeliveryOptions, Parcel } from '@/types/order';
 import type { MyReview, Review } from '@/types/review';
 import type {
   BannedCategory,
@@ -124,8 +124,8 @@ export const storeDeskApi = (module: StoreModule) => {
       apiGetPage<DeskStoreOrder>(`${base}/stores/${id(storeId)}/orders`, token, { view, cursor }),
     order: (token: string, orderId: string) => apiGet<DeskStoreOrder>(`${base}/orders/${id(orderId)}`, token),
     /** One step at a time; a rider's trip moves it by itself. */
-    move: (token: string, orderId: string, status: MoveStatus, options: WriteOptions) =>
-      apiPost<DeskStoreOrder>(`${base}/orders/${id(orderId)}/move`, { status }, token, options),
+    move: (token: string, orderId: string, status: MoveStatus, options: WriteOptions, parcel?: Parcel) =>
+      apiPost<DeskStoreOrder>(`${base}/orders/${id(orderId)}/move`, { status, ...(parcel ? { parcel } : {}) }, token, options),
     /** Always a full refund; the customer is told the reason. */
     cancel: (token: string, orderId: string, reason: string, options: WriteOptions) =>
       apiPost<DeskStoreOrder>(`${base}/orders/${id(orderId)}/cancel`, { reason }, token, options),

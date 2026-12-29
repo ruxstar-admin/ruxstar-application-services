@@ -9,14 +9,15 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { RiderCard } from '@/features/pod/components/RiderCard';
 import { tripActive, vehicleLine } from '@/features/pod/lib/order';
+import { SendingCard } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { IdempotentAttempt, type WriteOptions } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
-import type { AssignChoice, DeliveryOptions, ShopDelivery } from '@/types/order';
+import type { AssignChoice, DeliveryOptions, Sending, ShopDelivery } from '@/types/order';
 
-type Deliverable = { id: string; status: string; delivery: ShopDelivery | null };
+type Deliverable = { id: string; status: string; delivery: ShopDelivery | null; sending?: Sending | null };
 
 /** The delivery calls of the owner's `ShopOrderService`, the team's `TeamOrderService` or the shop desk's. */
 export interface DeliveryDesk<T extends Deliverable> {
@@ -96,7 +97,8 @@ export function DeliverySection<T extends Deliverable>({ order, desk, canManage,
     }
   };
 
-  if (!live && !ready) return null;
+  const { sending: auto } = order;
+  if (!live && !ready && !auto) return null;
 
   const note = !delivery
     ? undefined
@@ -111,6 +113,7 @@ export function DeliverySection<T extends Deliverable>({ order, desk, canManage,
   return (
     <View style={styles.container}>
       <Text style={styles.section}>Delivery</Text>
+      {auto && !live ? <SendingCard sending={auto} /> : null}
       {live && delivery ? (
         <>
           <RiderCard delivery={delivery} note={note} />
@@ -122,7 +125,7 @@ export function DeliverySection<T extends Deliverable>({ order, desk, canManage,
             )
           ) : null}
         </>
-      ) : (
+      ) : (auto && auto.state !== 'stuck') || !ready ? null : (
         <View style={styles.card}>
           <Text style={styles.strong}>Who delivers?</Text>
           <Text style={styles.muted}>

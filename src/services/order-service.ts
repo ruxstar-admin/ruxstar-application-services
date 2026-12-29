@@ -3,7 +3,7 @@ import { apiDelete, apiGet, apiGetPage, apiPost, apiPostBytes, type WriteOptions
 import type {
   AssignChoice,
   DeliveryOptions,
-  Order,
+  Order, Parcel,
   OrderAddress,
   OrderChoice,
   PrintFile,
@@ -62,8 +62,8 @@ export const ShopOrderService = {
   /** Paid orders not accepted yet, in print, shops and groceries, the soonest to run out first. */
   waiting: async (token: string) => (await apiGetPage<WaitingOrder>('/v1/vendor/orders/waiting', token)).items,
   get: (token: string, orderId: string) => apiGet<ShopOrder>(`/v1/vendor/orders/${id(orderId)}`, token),
-  move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions) =>
-    apiPost<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/status`, { status, ...(reason ? { reason } : {}) }, token, options),
+  move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions, parcel?: Parcel) =>
+    apiPost<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/status`, { status, ...(reason ? { reason } : {}), ...(parcel ? { parcel } : {}) }, token, options),
   fileLink: (token: string, orderId: string, fileId: string) =>
     apiGet<{ url: string; expiresAt: string }>(`/v1/vendor/orders/${id(orderId)}/files/${id(fileId)}`, token),
   /** Paise, out of the shop's share, up to `refundable`. The order carries on. */
@@ -84,8 +84,8 @@ export const TeamOrderService = {
     apiGetPage<TeamOrder>(`/v1/employment/${id(placeId)}/orders`, token, { ...filters, cursor }),
   get: (token: string, orderId: string) => apiGet<TeamOrder>(`/v1/employment/orders/${id(orderId)}`, token),
   /** `orders.move`, or `orders.reject` to turn it down. */
-  move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions) =>
-    apiPost<TeamOrder>(`/v1/employment/orders/${id(orderId)}/status`, { status, ...(reason ? { reason } : {}) }, token, options),
+  move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions, parcel?: Parcel) =>
+    apiPost<TeamOrder>(`/v1/employment/orders/${id(orderId)}/status`, { status, ...(reason ? { reason } : {}), ...(parcel ? { parcel } : {}) }, token, options),
   fileLink: (token: string, orderId: string, fileId: string) =>
     apiGet<{ url: string; expiresAt: string }>(`/v1/employment/orders/${id(orderId)}/files/${id(fileId)}`, token),
   refund: (token: string, orderId: string, amount: number, reason: string, options: WriteOptions) =>

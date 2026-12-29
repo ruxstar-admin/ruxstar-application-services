@@ -6,7 +6,7 @@
 import type { AppliedCoupon, CouponCheck } from './coupon';
 import type { GroceryDelivery, GroceryInfo, GroceryPack, OrderSlot, SlotPick } from './grocery';
 import type { InvoiceRef } from './invoice';
-import type { CustomerDelivery, GeoPoint, OrderAddress, ShopDelivery, OrderCourier } from './order';
+import type { CustomerDelivery, GeoPoint, OrderAddress, ShopDelivery, OrderCourier, Sending } from './order';
 import type { Rating } from './review';
 
 /** The two businesses on the store engine: local shops and groceries. */
@@ -325,6 +325,7 @@ export type StorePayout = 'none' | 'waiting' | 'return' | 'released';
 export interface DeskStoreOrder extends StoreOrderBase {
   customer: { name: string; phone: string | null };
   delivery: ShopDelivery | null;
+  sending?: Sending | null;
   commission: number;
   /** Items and delivery, less the shop's coupon, Ruxstar's commission, a partner's pay and returns. */
   vendorShare: number;

@@ -114,6 +114,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const [shopPerKm, setShopPerKm] = useState(rupeesOf(d.shopFeeMax.perKm));
   const [minutes, setMinutes] = useState(String(d.offerMinutes));
   const [areas, setAreas] = useState(d.areas.map(titleCase).join(', '));
+  const [couriers, setCouriers] = useState(!!d.couriers);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
@@ -139,13 +140,14 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
     shopFeeMax.base !== d.shopFeeMax.base ||
     shopFeeMax.perKm !== d.shopFeeMax.perKm ||
     offerMinutes !== d.offerMinutes ||
+    couriers !== !!d.couriers ||
     areaList.join() !== d.areas.join();
 
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      const done = await AdminService.updateModule(token, m.module, { riderRate, shopFeeMax, offerMinutes, areas: areaList }, key.current);
+      const done = await AdminService.updateModule(token, m.module, { riderRate, shopFeeMax, offerMinutes, areas: areaList, couriers }, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();
       onSaved(done);
@@ -165,6 +167,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
         <Fact label="Most a shop charges" value={`₹${rupeesOf(d.shopFeeMax.base)}, plus ₹${rupeesOf(d.shopFeeMax.perKm)} a km`} />
         <Fact label="Where Ruxstar delivers" value={d.areas.map(titleCase).join(', ') || 'Nowhere'} />
         <Fact label="Offer waits" value={`${d.offerMinutes} min`} />
+        <Fact label="Send parcels by courier" value={d.couriers ? 'On' : 'Off'} />
       </Facts>
     );
   }
@@ -179,6 +182,12 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
         placeholder="Hyderabad, 500081"
         hint="Cities or 6-digit pincodes, separated by commas. Shops that deliver themselves aren’t limited to these."
         error={errors.areas}
+      />
+      <ToggleRow
+        title="Send parcels by courier"
+        subtitle={d.couriersReady ? "Shops on Automatic get a courier when nobody else can take a print or local shop order. Ruxstar's Shiprocket wallet pays, and the shop's share gives it back." : 'Add the Shiprocket login on the server first.'}
+        value={couriers}
+        onValueChange={(on) => (d.couriersReady || !on) && setCouriers(on)}
       />
       <Text style={styles.group}>Ruxstar partner pay, per trip</Text>
       <Text style={consoleStyles.muted}>Paid to the partner out of the shop&apos;s share. The partner keeps all of it.</Text>

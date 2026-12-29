@@ -22,6 +22,7 @@ import { saveFile } from '@/features/pod/lib/save-file';
 import { FileRow } from '@/features/pod/components/FileRow';
 import { contactSupport } from '@/features/support/lib/support';
 import { DeliverySection, type DeliveryDesk } from '@/features/vendor/components/DeliverySection';
+import { ParcelSheet } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { CourierCard } from '@/features/pod/components/CourierCard';
@@ -32,12 +33,12 @@ import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
 import { ShopOrderService } from '@/services/order-service';
-import type { PrintFile, ShopOrder, ShopStatus, TeamOrder } from '@/types/order';
+import type { Parcel, PrintFile, ShopOrder, ShopStatus, TeamOrder } from '@/types/order';
 import type { TeamPermission } from '@/types/team';
 
 /** The owner's `ShopOrderService` or the team's `TeamOrderService`. */
 export interface OrderDesk<T extends ShopOrder | TeamOrder> extends DeliveryDesk<T> {
-  move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions) => Promise<T>;
+  move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions, parcel?: Parcel) => Promise<T>;
   fileLink: (token: string, orderId: string, fileId: string) => Promise<{ url: string }>;
   refund: (token: string, orderId: string, amount: number, reason: string, options: WriteOptions) => Promise<T>;
 }
@@ -53,6 +54,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
   const { price } = order;
   const [moving, setMoving] = useState<ShopStatus | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  const [measuring, setMeasuring] = useState(false);
   const [reason, setReason] = useState('');
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundAmount, setRefundAmount] = useState('');
@@ -63,14 +65,33 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
   const keys = useRef<Partial<Record<ShopStatus, string>>>({});
   const refundKey = useRef(new IdempotentAttempt());
 
-  const move = async (status: ShopStatus) => {
+  /** Marking it ready asks for the parcel first when a courier may take it. */
+  const markReady = async () => {
+    if (order.method === 'pickup') return move('ready');
+    setMoving('ready');
+    setError(null);
+    try {
+      if ((await desk.deliveryOptions(token, order.id)).askParcel) {
+        setMoving(null);
+        return setMeasuring(true);
+      }
+    } catch (err) {
+      setMoving(null);
+      Feedback.error();
+      return setError(err instanceof Error ? err.message : 'Could not update the order. Try again.');
+    }
+    return move('ready');
+  };
+
+  const move = async (status: ShopStatus, parcel?: Parcel) => {
     setMoving(status);
     setError(null);
     keys.current[status] ??= newIdempotencyKey();
     try {
-      const next = await desk.move(token, order.id, status, status === 'rejected' ? reason.trim() : undefined, { idempotencyKey: keys.current[status] });
+      const next = await desk.move(token, order.id, status, status === 'rejected' ? reason.trim() : undefined, { idempotencyKey: keys.current[status] }, parcel);
       Feedback.success();
       setRejecting(false);
+      setMeasuring(false);
       keys.current = {};
       onChanged(next);
     } catch (err) {
@@ -210,7 +231,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
             status === 'rejected' ? (
               <PrimaryButton key={status} label={stepAction(order, status)} variant="outline" onPress={() => setRejecting(true)} disabled={!!moving} />
             ) : (
-              <PrimaryButton key={status} label={stepAction(order, status)} onPress={() => move(status)} loading={moving === status} disabled={!!moving && moving !== status} />
+              <PrimaryButton key={status} label={stepAction(order, status)} onPress={() => (status === 'ready' ? markReady() : move(status))} loading={moving === status} disabled={!!moving && moving !== status} />
             ),
           )}
         </View>
@@ -297,6 +318,15 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
         <PrimaryButton label="Cancel" variant="outline" onPress={() => setRefundOpen(false)} disabled={refunding} />
       </BottomSheet>
 
+      <ParcelSheet
+        visible={measuring}
+        busy={moving === 'ready'}
+        submit="Mark ready"
+        skip={{ label: 'Mark ready without it', onSkip: () => void move('ready') }}
+        failure={error}
+        onSubmit={(parcel) => void move('ready', parcel)}
+        onClose={() => setMeasuring(false)}
+      />
       <BottomSheet visible={rejecting} onClose={() => setRejecting(false)} title="Turn down this order?">
         <Text style={styles.muted}>{`The customer gets ${money(order.price.total)} back and sees your reason.`}</Text>
         <InputField label="Reason" value={reason} onChangeText={setReason} maxLength={300} multiline placeholder="For example: out of XXL white shirts" />

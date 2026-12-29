@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { WhoDelivers } from '@/features/vendor/components/Sending';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
@@ -110,13 +111,8 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
           <Text style={styles.section}>Where you deliver</Text>
           <View style={styles.card}>
             <ToggleRow title="Anywhere in your city" subtitle="Turn off to deliver only nearby" value={anywhere} onValueChange={setAnywhere} />
-            <ToggleRow
-              title="We deliver ourselves"
-              subtitle="Your own people deliver. Turn off to use only Ruxstar partners, in the areas Ruxstar covers."
-              value={own}
-              onValueChange={setOwn}
-            />
           </View>
+          <WhoDelivers own={own} onChange={setOwn} grocery={module === 'grocery'} />
           {!anywhere ? (
             <View style={styles.row}>
               <View style={styles.flex}>

@@ -13,6 +13,7 @@ import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { byGroup } from '@/features/pod/lib/shop';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
+import { WhoDelivers } from '@/features/vendor/components/Sending';
 import { paiseOf, rupeeInput, rupeesText, titleCase } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -126,13 +127,8 @@ function Form({ id, team, business, catalog, onSaved }: { id: string; team: bool
       {dropped.length ? <Text style={styles.warn}>Prices you set for products you turn off are removed when you save.</Text> : null}
 
       <Text style={styles.section}>Where you deliver</Text>
+      <WhoDelivers own={own} onChange={setOwn} />
       <View style={styles.card}>
-        <ToggleRow
-          title="We deliver ourselves"
-          subtitle="Your own people deliver. Turn off to use only Ruxstar partners, in the areas Ruxstar covers."
-          value={own}
-          onValueChange={setOwn}
-        />
         <ToggleRow title="Every city" subtitle="Ship anywhere in India" value={serveAll} onValueChange={setServeAll} />
       </View>
       {!serveAll ? (

@@ -9,7 +9,7 @@ import type { HallsRuleSettings } from './halls';
 import type { StaysRuleSettings } from './stays';
 import type { GigsRuleSettings } from './gigs';
 import type { ShopRuleSettings } from './store';
-import type { DeliveryOptions, OrderCourier } from './order';
+import type { DeliveryOptions, OrderCourier, Parcel, Sending } from './order';
 import type { TurfRuleSettings } from './turf';
 
 export type Permission =
@@ -349,10 +349,13 @@ export interface DeliverySettings {
   offerMinutes: number;
   /** Lower-case cities and pincodes Ruxstar delivers in. */
   areas: string[];
+  /** Shops on Automatic may be sent couriers; `couriersReady` once the server has a Shiprocket login. */
+  couriers?: boolean;
+  couriersReady?: boolean;
 }
 
 export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 'commissionBps' | 'platformFee' | 'deliveryEnabled'>> &
-  Partial<Pick<DeliverySettings, 'riderRate' | 'shopFeeMax' | 'offerMinutes' | 'areas'>> & {
+  Partial<Pick<DeliverySettings, 'riderRate' | 'shopFeeMax' | 'offerMinutes' | 'areas' | 'couriers'>> & {
     /** Ledger only, paise. The minimum must be at least ₹1 more than the fee. */
     payoutFee?: number;
     minPayout?: number;
@@ -495,6 +498,9 @@ export interface StaffDelivery {
   late: boolean;
   /** The courier company that has it, when the team booked one. */
   courier: OrderCourier | null;
+  /** Automatic delivery, while it is at work. */
+  sending?: Sending | null;
+  hasParcel?: boolean;
   /** Who on the Ruxstar team is looking after it. */
   handler: { id: string; name: string; at: string } | null;
 }
@@ -507,7 +513,7 @@ export interface StaffDeliveryDetail extends StaffDelivery {
   options: DeliveryOptions;
 }
 
-export type DeliveryAct = { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
+export type DeliveryAct = { do: 'automatic'; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
 
 export type CourierSlip = {
   name: string;

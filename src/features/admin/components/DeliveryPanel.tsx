@@ -6,6 +6,8 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Spacing } from '@/constants/theme';
+import { sendingText } from '@/features/pod/lib/sending';
+import { ParcelSheet } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -26,6 +28,8 @@ const DONE: Record<DeliveryAct['do'], string> = {
   courier: 'Saved. The shop and the customer can see the tracking number.',
   'courier-delivered': 'Marked delivered. The shop and the customer have been told.',
   'courier-back': 'Taken back. Send it another way now.',
+  automatic: 'Started. It goes to whoever can take it first.',
+  'courier-cancel': "Courier cancelled. The charge is back in the shop's share.",
   handle: 'Saved. The rest of the team can see it.',
 };
 
@@ -61,7 +65,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
   const { data: d, loading, error, reload, setData } = useAsyncResource(() => AdminService.delivery(token, kind, id), id);
   const [busy, setBusy] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
-  const [form, setForm] = useState<'courier' | 'back' | null>(null);
+  const [form, setForm] = useState<'courier' | 'back' | 'parcel' | 'cancel' | null>(null);
   const me = useAuthStore((s) => s.userId);
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -105,6 +109,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
           {d.trips.map((t) => (
             <Note key={t.id}>{[tripWho(t), cancelText(t) ?? tripStatusText(t), formatDateTime(t.cancel?.at ?? t.timeline[t.timeline.length - 1]!.at)].join(' · ')}</Note>
           ))}
+          {d.sending ? <Note>{`${sendingText(d.sending).title}. ${sendingText(d.sending).line}`}</Note> : null}
           <Note>{`Next: ${d.next}`}</Note>
           {done ? <Note>{done}</Note> : null}
           {failure ? <ErrorBanner message={failure} /> : null}
@@ -129,6 +134,13 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
                     onPress={() => void act(t.placeId, { do: 'assign', body: { carrier: 'team', placeId: t.placeId } })}
                   />
                 ))}
+              <PrimaryButton
+                label="Send automatically"
+                variant="outline"
+                loading={busy === 'automatic'}
+                disabled={busy !== null}
+                onPress={() => (d.hasParcel || kind === 'grocery' ? void act('automatic', { do: 'automatic' }) : setForm('parcel'))}
+              />
               <PrimaryButton label="Ask the shop to deliver" variant="outline" loading={busy === 'shop'} disabled={busy !== null} onPress={() => void act('shop', { do: 'ask-shop' })} />
               <PrimaryButton label="Send by courier" variant="outline" disabled={busy !== null} onPress={() => setForm('courier')} />
               <Note>
@@ -141,10 +153,15 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
           {canManage && courierHasIt(d) ? (
             <>
               <PrimaryButton label="Mark delivered" loading={busy === 'delivered'} disabled={busy !== null} onPress={() => void act('delivered', { do: 'courier-delivered' })} />
-              <PrimaryButton label="Change tracking" variant="outline" disabled={busy !== null} onPress={() => setForm('courier')} />
-              <PrimaryButton label="Take it back" variant="outline" disabled={busy !== null} onPress={() => setForm('back')} />
+              {!d.sending?.courier ? (
+                <>
+                  <PrimaryButton label="Change tracking" variant="outline" disabled={busy !== null} onPress={() => setForm('courier')} />
+                  <PrimaryButton label="Take it back" variant="outline" disabled={busy !== null} onPress={() => setForm('back')} />
+                </>
+              ) : null}
             </>
           ) : null}
+          {canManage && d.sending?.courier?.canCancel ? <PrimaryButton label="Cancel the courier" variant="outline" disabled={busy !== null} onPress={() => setForm('cancel')} /> : null}
           {canManage ? (
             <PrimaryButton
               label={d.handler && d.handler.id === me ? 'Stop looking after it' : 'I’m looking after this'}
@@ -157,6 +174,18 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
           <BottomSheet visible={form === 'courier'} onClose={() => setForm(null)} title="Send by courier">
             <CourierForm start={courierHasIt(d) ? d.courier : null} busy={busy === 'courier'} onSubmit={(body) => void act('courier', { do: 'courier', body })} />
           </BottomSheet>
+          <ParcelSheet visible={form === 'parcel'} busy={busy === 'automatic'} submit="Send automatically" onSubmit={(parcel) => void act('automatic', { do: 'automatic', parcel })} onClose={() => setForm(null)} />
+          <ReasonSheet
+            visible={form === 'cancel'}
+            title="Cancel the courier?"
+            message="The shop reads your reason and gets the charge back."
+            prompt="Reason"
+            placeholder="For example: the customer changed the address."
+            confirmLabel="Cancel the courier"
+            loading={busy === 'cancel'}
+            onConfirm={(reason) => void act('cancel', { do: 'courier-cancel', reason })}
+            onCancel={() => setForm(null)}
+          />
           <ReasonSheet
             visible={form === 'back'}
             title="Take it back from the courier?"

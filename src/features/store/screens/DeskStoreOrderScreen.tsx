@@ -16,6 +16,7 @@ import { discountLine } from '@/features/coupons/lib/coupons';
 import { errorText } from '@/features/events/lib/messages';
 import { OrderInvoices } from '@/features/invoices/components/OrderInvoices';
 import { DeliverySection } from '@/features/vendor/components/DeliverySection';
+import { ParcelSheet } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { CourierCard } from '@/features/pod/components/CourierCard';
@@ -27,7 +28,8 @@ import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { GroceryDeskService } from '@/services/grocery-service';
 import { storeDeskApi } from '@/services/store-service';
-import type { DeskStoreOrder, StoreModule, StorePayout } from '@/types/store';
+import type { Parcel } from '@/types/order';
+import type { DeskStoreOrder, MoveStatus, StoreModule, StorePayout } from '@/types/store';
 import { CartLines } from '../components/CartLines';
 import { MarkUnavailableSheet } from '../components/MarkUnavailableSheet';
 import { useDeskStore } from '../hooks/use-desk-store';
@@ -42,7 +44,7 @@ const PAYOUT_LINE: Record<StorePayout, string> = {
   released: 'Released to your balance',
 };
 
-type Sheet = 'cancel' | 'reject' | 'approve' | 'received' | 'unavailable' | null;
+type Sheet = 'cancel' | 'reject' | 'approve' | 'received' | 'unavailable' | 'parcel' | null;
 
 interface DeskOrderProps {
   order: DeskStoreOrder;
@@ -87,6 +89,23 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
       setBusy(null);
     }
   };
+  const move = (to: MoveStatus, parcel?: Parcel) =>
+    run(to, () => withActionKey('store-move', { id: order.id, to, ...(parcel ? { parcel } : {}) }, (idempotencyKey) => desk.move(token, order.id, to, { idempotencyKey }, parcel)), sheet === 'parcel');
+  /** Packing it asks for the parcel first when a courier may take it. */
+  const pack = async () => {
+    if (pickup || module === 'grocery') return move('packed');
+    setBusy('packed');
+    setFailure(null);
+    try {
+      if ((await desk.deliveryOptions(token, order.id)).askParcel) return open('parcel');
+    } catch (err) {
+      Feedback.error();
+      return setFailure(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+    return move('packed');
+  };
   const open = (next: Sheet) => {
     setSheetFailure(null);
     setSheet(next);
@@ -106,7 +125,7 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
           variant={i === 0 ? 'primary' : 'outline'}
           loading={busy === m}
           disabled={!!busy}
-          onPress={() => void run(m, () => withActionKey('store-move', { id: order.id, to: m }, (idempotencyKey) => desk.move(token, order.id, m, { idempotencyKey })))}
+          onPress={() => void (m === 'packed' ? pack() : move(m))}
         />
       ))}
     </>
@@ -175,6 +194,16 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
 
       {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
       {!pickup ? <DeliverySection order={order} desk={desk} canManage={can('move')} onChanged={setOrder} ready={order.status === 'packed'} /> : null}
+
+      <ParcelSheet
+        visible={sheet === 'parcel'}
+        busy={busy === 'packed'}
+        submit={moveLabel('packed', order.method)}
+        skip={{ label: `${moveLabel('packed', order.method)} without it`, onSkip: () => void move('packed') }}
+        failure={sheetFailure}
+        onSubmit={(parcel) => void move('packed', parcel)}
+        onClose={() => setSheet(null)}
+      />
 
       <Section title="Items" />
       <CartLines lines={lines} />

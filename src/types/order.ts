@@ -158,10 +158,30 @@ export interface WaitingOrder {
   acceptBy: string;
 }
 
+/** The packed parcel, for a courier's price: grams and whole centimetres. */
+export interface Parcel {
+  grams: number;
+  length: number;
+  breadth: number;
+  height: number;
+}
+
+/** Automatic delivery, while it is at work. `stuck`: nobody could take it, and `why`. */
+export interface Sending {
+  state: 'finding' | 'courier' | 'returning' | 'stuck';
+  turn: 'team' | 'partner' | 'courier' | null;
+  why: string | null;
+  hasParcel: boolean;
+  /** `charge` in paise, out of the shop's share. */
+  courier: { name: string; charge: number; status: string | null; labelUrl: string | null; canCancel: boolean } | null;
+}
+
 export interface DeliveryOptions {
   orderStatus: OrderStatus;
   canAssign: boolean;
   reason: string | null;
+  /** A courier may take it, so ask for the parcel's weight and size when it is marked ready. */
+  askParcel?: boolean;
   /** People on the team with "Deliver orders"; `ready` once they are delivery verified. */
   team: { placeId: string; name: string; avatarUrl: string | null; vehicle: { type: VehicleType; number: string } | null; ready: boolean }[];
   partner: { available: boolean; reason: string | null; pay: number; distanceKm: number | null; online: number };
@@ -232,6 +252,7 @@ export interface Order {
 /** The same order as the shop sees it, with Ruxstar's commission and the shop's payout. */
 export interface ShopOrder extends Omit<Order, 'price' | 'delivery'> {
   delivery: ShopDelivery | null;
+  sending?: Sending | null;
   /**
    * `payoutLeft` is the payout less partial refunds. With the shop's own coupon, commission is on the items
    * less the discount and the discount comes out of the payout; with Ruxstar's, the payout is as if there were none.

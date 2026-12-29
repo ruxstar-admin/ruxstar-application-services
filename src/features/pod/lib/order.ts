@@ -191,8 +191,8 @@ export function pickedPages(range: string, total: number): { count: number; erro
 export const fileLine = (file: PrintFile) => `${file.pages} ${file.pages === 1 ? 'page' : 'pages'}${file.pageRange ? ` (${file.pageRange})` : ''} · ${fileSize(file.bytes)}`;
 
 /** What the shop can move a paid order to next. Turning down is only before accepting; a rider's trip is theirs to move. */
-export function nextSteps(order: Pick<ShopOrder, 'status'> & { method?: Order['method']; delivery?: ShopOrder['delivery'] }): ShopStatus[] {
-  if (tripActive(order.delivery)) return [];
+export function nextSteps(order: Pick<ShopOrder, 'status'> & { method?: Order['method']; delivery?: ShopOrder['delivery']; sending?: ShopOrder['sending'] }): ShopStatus[] {
+  if (tripActive(order.delivery) || (order.sending && order.sending.state !== 'stuck')) return [];
   switch (order.status) {
     case 'placed':
       return ['accepted', 'rejected'];

@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Shops choose Self staff or Automatic delivery (SCRUM-183, 214, 216, 220)
+Prompt:    Shop owners choose their own staff or automatic delivery; automatic gives the order to whoever is ready: own person, Ruxstar partner, then Shiprocket.
+Decision:  The old 'We deliver ourselves' switch became Self staff / Automatic with the same stored value. A shop on Automatic gives the parcel's weight and size when it marks an order ready; without it no courier is booked. Groceries never go by courier. Couriers stay off until the Ruxstar team turns them on.
+Done:      WhoDelivers, ParcelSheet and SendingCard in features/vendor/components/Sending.tsx, words and limits in features/pod/lib/sending.ts with tests, staff actions in the delivery panel, and the courier switch in the delivery module. Same as the website.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Shop and delivery in one grid button
 Prompt:    SCRUM-10: put both profile icons inside one small grid icon
 Decision:  The grid shows only with vendor or delivery access and lists only what the person has. Same on the website.
