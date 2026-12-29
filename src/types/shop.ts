@@ -33,6 +33,8 @@ export interface ShopCard {
 
 export interface ShopProduct {
   id: PodProduct;
+  /** The heading it goes under, such as "Merchandise". */
+  group?: string;
   label: string;
   description: string;
   pricing: 'per_unit' | 'per_page';
@@ -46,7 +48,7 @@ export interface ShopProduct {
   options: { option: string; values: string[] }[];
 }
 
-/** GET /v1/pod/shops/{id}: the public shop page. No street address or phone. */
+/** GET /v1/pod/shops/{id}: the public shop page. No phone, and a street address only when it offers pickup. */
 export interface Shop extends ShopCard {
   description: string | null;
   photos: ShopPhoto[];
@@ -57,6 +59,8 @@ export interface Shop extends ShopCard {
   notes: string | null;
   catalog: ShopProduct[];
   deliveryFee: DeliveryFee;
+  /** Where customers can collect an order; null when the shop only delivers. */
+  pickup?: { line: string; city: string; pincode: string; point: { lat: number; lng: number } | null } | null;
   /** True when the signed-in person owns this shop. */
   yours: boolean;
 }

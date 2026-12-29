@@ -22,6 +22,12 @@ export function addressErrors(address: OrderAddress): AddressErrors {
   };
 }
 
+/** Who collects a pickup order: only a name and phone. */
+export const contactErrors = (address: OrderAddress): AddressErrors => {
+  const { name, phone } = addressErrors(address);
+  return { ...(name ? { name: 'Enter the name of who will collect it' } : {}), ...(phone ? { phone } : {}) };
+};
+
 /** The address with its text fields trimmed, as the API takes it. */
 export const cleanAddress = (a: OrderAddress): OrderAddress => ({ ...a, name: a.name.trim(), line: a.line.trim(), city: a.city.trim() });
 
@@ -39,7 +45,7 @@ export function usePrefilledAddress(token: string, city: string, earlier?: (toke
       ProfileService.account(token).catch(() => null),
     ]).then(([mine, orders, me]) => {
       if (!live) return;
-      const last = mine ?? orders?.items[0]?.address;
+      const last = mine ?? orders?.items.find((o) => o.method !== 'pickup')?.address;
       setAddress((now) =>
         now.name || now.phone || now.line
           ? now
@@ -60,38 +66,44 @@ interface AddressFieldsProps {
   errors: AddressErrors;
   /** Shown under City whatever `errors` says, such as the cities a shop delivers to. */
   cityError?: string;
+  /** Only the name and phone, for an order the customer collects. */
+  contactOnly?: boolean;
 }
 
 /** Name, phone, house and street, "Use my location", city and pincode, for delivering an order. */
-export function AddressFields({ address, onChange, errors, cityError }: AddressFieldsProps) {
+export function AddressFields({ address, onChange, errors, cityError, contactOnly }: AddressFieldsProps) {
   const set = (field: keyof OrderAddress) => (text: string) =>
     onChange((now) => ({ ...now, [field]: field === 'phone' ? digits(text, 10) : field === 'pincode' ? digits(text, 6) : text }));
   return (
     <>
       <InputField label="Name" value={address.name} onChangeText={set('name')} maxLength={80} autoComplete="name" error={errors.name} />
       <InputField label="Phone" value={address.phone} onChangeText={set('phone')} keyboardType="phone-pad" maxLength={10} autoComplete="tel" error={errors.phone} />
-      <InputField label="House, street and area" value={address.line} onChangeText={set('line')} maxLength={300} multiline error={errors.line} />
-      <DropLocation
-        point={address.point ?? null}
-        onLocated={(point, found) =>
-          onChange((now) => ({
-            ...now,
-            point,
-            line: now.line.trim() ? now.line : (found.line ?? now.line),
-            city: found.city && !now.city.trim() ? found.city : now.city,
-            pincode: now.pincode || found.pincode || '',
-          }))
-        }
-        onClear={() => onChange((now) => ({ ...now, point: null }))}
-      />
-      <View style={styles.pair}>
-        <View style={styles.flex}>
-          <InputField label="City" value={address.city} onChangeText={set('city')} maxLength={60} error={cityError ?? errors.city} />
-        </View>
-        <View style={styles.pin}>
-          <InputField label="Pincode" value={address.pincode} onChangeText={set('pincode')} keyboardType="number-pad" maxLength={6} error={errors.pincode} />
-        </View>
-      </View>
+      {contactOnly ? null : (
+        <>
+          <InputField label="House, street and area" value={address.line} onChangeText={set('line')} maxLength={300} multiline error={errors.line} />
+          <DropLocation
+            point={address.point ?? null}
+            onLocated={(point, found) =>
+              onChange((now) => ({
+                ...now,
+                point,
+                line: now.line.trim() ? now.line : (found.line ?? now.line),
+                city: found.city && !now.city.trim() ? found.city : now.city,
+                pincode: now.pincode || found.pincode || '',
+              }))
+            }
+            onClear={() => onChange((now) => ({ ...now, point: null }))}
+          />
+          <View style={styles.pair}>
+            <View style={styles.flex}>
+              <InputField label="City" value={address.city} onChangeText={set('city')} maxLength={60} error={cityError ?? errors.city} />
+            </View>
+            <View style={styles.pin}>
+              <InputField label="Pincode" value={address.pincode} onChangeText={set('pincode')} keyboardType="number-pad" maxLength={6} error={errors.pincode} />
+            </View>
+          </View>
+        </>
+      )}
     </>
   );
 }

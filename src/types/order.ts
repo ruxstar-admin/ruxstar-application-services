@@ -90,6 +90,8 @@ export interface OrderChoice {
   /** Any case. The API checks it and takes it off the items. */
   couponCode?: string;
   address?: QuoteAddress;
+  /** Delivery when left out. Pickup only at shops with `pickup`; it has no delivery charge. */
+  method?: 'delivery' | 'pickup';
 }
 
 /** Paise. `units` is pieces, or pages times copies for documents. `total` is items less the discount, plus the platform fee and delivery. */
@@ -169,6 +171,9 @@ export interface Order {
   colour: 'bw' | 'color' | null;
   quantity: number;
   files: PrintFile[];
+  /** Missing from an API before pickup: delivery. */
+  method?: 'delivery' | 'pickup';
+  /** On a pickup, who collects it and where the shop is. */
   address: OrderAddress;
   note: string | null;
   status: OrderStatus;

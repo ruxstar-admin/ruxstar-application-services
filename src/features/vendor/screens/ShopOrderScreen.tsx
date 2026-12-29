@@ -17,7 +17,7 @@ import { TextLink } from '@/components/ui/TextLink';
 import { OrderBusiness } from '@/features/pod/components/OrderBusiness';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { ProblemCard } from '@/features/pod/components/ProblemCard';
-import { choiceLine, filesKept, isClosed, nextSteps, progressOf, quantityLine, SHOP_STATUS_LABEL, STATUS_TONE, STEP_ACTION } from '@/features/pod/lib/order';
+import { choiceLine, filesKept, isClosed, nextSteps, progressOf, quantityLine, SHOP_STATUS_LABEL, STATUS_TONE, statusLabel, stepAction } from '@/features/pod/lib/order';
 import { saveFile } from '@/features/pod/lib/save-file';
 import { FileRow } from '@/features/pod/components/FileRow';
 import { contactSupport } from '@/features/support/lib/support';
@@ -164,7 +164,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
           <Text style={styles.title}>{`Order #${order.orderNo}`}</Text>
           <Text style={styles.muted}>{order.paidAt ? `Paid ${timeAgo(order.paidAt)}` : order.productLabel}</Text>
         </View>
-        <Badge label={SHOP_STATUS_LABEL[order.status]} tone={STATUS_TONE[order.status]} />
+        <Badge label={statusLabel(order, SHOP_STATUS_LABEL)} tone={STATUS_TONE[order.status]} />
       </View>
       <OrderBusiness
         label="For your business"
@@ -207,15 +207,15 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
         <View style={styles.actions}>
           {steps.map((status) =>
             status === 'rejected' ? (
-              <PrimaryButton key={status} label={STEP_ACTION[status]} variant="outline" onPress={() => setRejecting(true)} disabled={!!moving} />
+              <PrimaryButton key={status} label={stepAction(order, status)} variant="outline" onPress={() => setRejecting(true)} disabled={!!moving} />
             ) : (
-              <PrimaryButton key={status} label={STEP_ACTION[status]} onPress={() => move(status)} loading={moving === status} disabled={!!moving && moving !== status} />
+              <PrimaryButton key={status} label={stepAction(order, status)} onPress={() => move(status)} loading={moving === status} disabled={!!moving && moving !== status} />
             ),
           )}
         </View>
       ) : null}
 
-      <DeliverySection order={order} desk={desk} canManage={can('orders.move')} onChanged={onChanged} />
+      {order.method !== 'pickup' ? <DeliverySection order={order} desk={desk} canManage={can('orders.move')} onChanged={onChanged} /> : null}
 
       {!closed ? (
         <>
@@ -241,10 +241,10 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
       ))}
       {!kept && order.status === 'delivered' ? <Text style={styles.muted}>Files are kept for 30 days after delivery.</Text> : null}
 
-      <Text style={styles.section}>Deliver to</Text>
+      <Text style={styles.section}>{order.method === 'pickup' ? 'Customer collects' : 'Deliver to'}</Text>
       <View style={styles.card}>
         <Text style={styles.strong}>{address.name}</Text>
-        <Text style={styles.muted}>{`${address.line}, ${address.city} ${address.pincode}`}</Text>
+        <Text style={styles.muted}>{order.method === 'pickup' ? 'Collecting from your shop. Check the order number before you hand it over.' : `${address.line}, ${address.city} ${address.pincode}`}</Text>
         <Pressable accessibilityRole="button" onPress={() => Linking.openURL(`tel:+91${address.phone}`)} style={styles.call} hitSlop={6}>
           <Ionicons name="call-outline" size={16} color={Brand.primarySoft} />
           <Text style={styles.link}>{address.phone}</Text>

@@ -128,6 +128,8 @@ export interface PodSetup {
   unpriced: PodProduct[];
   /** What the customer pays for delivery; all 0 is free. */
   deliveryFee: DeliveryFee;
+  /** Customers can collect from the shop, and see its street address. */
+  pickup?: boolean;
 }
 
 /** Paise: `base` covers the first `includedKm`, then `perKm` for each km after. */
@@ -221,6 +223,7 @@ export interface PodSetupUpdate {
   notes?: string | null;
   prices?: PodPriceInput[];
   deliveryFee?: DeliveryFee;
+  pickup?: boolean;
 }
 
 export interface BusinessTypeInfo {
@@ -234,6 +237,8 @@ export interface BusinessTypeInfo {
 
 export interface PodProductInfo {
   id: PodProduct;
+  /** The heading it goes under, such as "Merchandise". */
+  group?: string;
   label: string;
   description: string;
   pricing: 'per_unit' | 'per_page';

@@ -1,5 +1,5 @@
 import type { OrderPrice } from '@/types/order';
-import { customSizeOf, filesKept, isCustomSize, nextSteps, pagesLine, pickedPages, priceLines, tripActive, vehicleLine } from '../order';
+import { customSizeOf, filesKept, isCustomSize, nextSteps, pagesLine, pickedPages, priceLines, progressOf, statusLabel, stepAction, tripActive, vehicleLine } from '../order';
 
 const price = (over: Partial<OrderPrice> = {}): OrderPrice => ({
   units: 2,
@@ -29,6 +29,24 @@ describe('filesKept', () => {
     expect(filesKept({ status: 'rejected', deliveredAt: null }, now)).toBe(false);
     expect(filesKept({ status: 'cancelled', deliveredAt: null }, now)).toBe(false);
     expect(filesKept({ status: 'refunded', deliveredAt: daysAgo(1) }, now)).toBe(false);
+  });
+});
+
+describe('pickup', () => {
+  const pickup = { method: 'pickup' as const };
+
+  it('is collected from the shop, never sent out for delivery', () => {
+    expect(nextSteps({ status: 'ready', ...pickup })).toEqual(['delivered']);
+    expect(stepAction(pickup, 'delivered')).toBe('Mark collected');
+    expect(stepAction({}, 'delivered')).toBe('Mark delivered');
+  });
+
+  it('says so in the status and the progress list', () => {
+    const steps = progressOf({ status: 'ready', timeline: [{ status: 'placed', at: '1' }, { status: 'ready', at: '2' }], ...pickup });
+    expect(steps.map((s) => s.label)).toEqual(['Waiting for the shop', 'Accepted', 'Printing', 'Ready to collect', 'Collected']);
+    expect(steps.map((s) => s.at)).toEqual(['1', '2', '2', '2', undefined]);
+    expect(statusLabel({ status: 'ready' })).toBe('Ready');
+    expect(progressOf({ status: 'ready', timeline: [] })).toHaveLength(6);
   });
 });
 

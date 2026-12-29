@@ -74,7 +74,7 @@ export function WorkOrdersScreen() {
             <OrderRow
               key={order.id}
               order={order}
-              subtitle={titleCase(order.address.city)}
+              subtitle={order.method === 'pickup' ? 'Pickup' : titleCase(order.address.city)}
               amount={order.price.payout}
               statusLabel={SHOP_STATUS_LABEL}
               onPress={() => router.push({ pathname: '/(customer)/work/order/[id]', params: { id: order.id } })}

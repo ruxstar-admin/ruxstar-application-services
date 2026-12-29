@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Print catalogue groups and pickup (SCRUM-89)
+Prompt:    Group print products by what the shop can do, and let customers collect from the shop
+Decision:  Pickup is off until a shop turns it on, because it shows the shop's street address. A pickup order keeps the shop's address in `address`, so older app versions still open it
+Done:      Products sit under headings when ordering and in the shop's settings; pickup choice with the shop's address and ready time, name and phone only, no delivery charge; shop side shows Mark collected and no rider
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Failed refunds in the console
 Prompt:    A place for staff to see failed refunds and send them again (SCRUM-116)
 Decision:  Same tabs and wording as the website: Failed, On the way, Unmatched payments. Sending again is safe to repeat.

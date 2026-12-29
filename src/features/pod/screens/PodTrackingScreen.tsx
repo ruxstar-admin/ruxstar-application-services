@@ -36,9 +36,10 @@ import {
   progressOf,
   quantityLine,
   refundLine,
-  STATUS_LABEL,
+  statusLabel,
   STATUS_TONE,
 } from '@/features/pod/lib/order';
+import { pickupLine } from '@/features/pod/lib/shop';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
 import { contactSupport } from '@/features/support/lib/support';
@@ -235,7 +236,7 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
           <Text style={styles.title}>{`Order #${order.orderNo}`}</Text>
           <Text style={styles.muted}>{inHand && order.readyBy ? `Ready by ${dayLabel(order.readyBy)}` : order.productLabel}</Text>
         </View>
-        <Badge label={STATUS_LABEL[order.status]} tone={STATUS_TONE[order.status]} />
+        <Badge label={statusLabel(order)} tone={STATUS_TONE[order.status]} />
       </View>
       <OrderBusiness label="From" name={order.shop.name} onPress={() => router.push({ pathname: '/(customer)/pod/shop/[id]', params: { id: order.shop.id } })} />
 
@@ -293,11 +294,11 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
       ))}
       {!filesKept(order) && order.status === 'delivered' ? <Text style={styles.muted}>Files are kept for 30 days after delivery.</Text> : null}
 
-      <Text style={styles.section}>Deliver to</Text>
+      <Text style={styles.section}>{order.method === 'pickup' ? 'Collect from' : 'Deliver to'}</Text>
       <View style={styles.card}>
-        <Text style={styles.strong}>{order.address.name}</Text>
-        <Text style={styles.muted}>{`${order.address.line}, ${order.address.city} ${order.address.pincode}`}</Text>
-        <Text style={styles.muted}>{order.address.phone}</Text>
+        <Text style={styles.strong}>{order.method === 'pickup' ? order.shop.name : order.address.name}</Text>
+        <Text style={styles.muted}>{pickupLine(order.address)}</Text>
+        <Text style={styles.muted}>{order.method === 'pickup' ? `Collected by ${order.address.name}, ${order.address.phone}` : order.address.phone}</Text>
       </View>
 
       <Text style={styles.section}>Payment</Text>

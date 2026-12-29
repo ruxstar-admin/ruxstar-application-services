@@ -78,7 +78,7 @@ export function VendorOrdersScreen() {
             <OrderRow
               key={order.id}
               order={order}
-              subtitle={`${order.shop.name} · ${titleCase(order.address.city)}`}
+              subtitle={`${order.shop.name} · ${order.method === 'pickup' ? 'Pickup' : titleCase(order.address.city)}`}
               amount={order.price.payout}
               statusLabel={SHOP_STATUS_LABEL}
               onPress={() => router.push({ pathname: '/(vendor)/sale/[id]', params: { id: order.id } })}

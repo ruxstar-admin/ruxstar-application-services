@@ -1,4 +1,4 @@
-import { coverColours, deliveryLine, fromLine, photoFor, placeLine, productPrice, readyLine } from '../shop';
+import { byGroup, coverColours, deliveryLine, fromLine, photoFor, placeLine, productPrice, readyLine } from '../shop';
 import type { ShopProduct } from '@/types/shop';
 
 const product = (over: Partial<ShopProduct>): ShopProduct => ({
@@ -56,5 +56,12 @@ describe('shop card lines', () => {
 
   it('keeps the same fallback colours for a name', () => {
     expect(coverColours('Sunrise Prints')).toEqual(coverColours('Sunrise Prints'));
+  });
+});
+
+describe('byGroup', () => {
+  it('keeps the order of the headings and the products', () => {
+    const list = [{ id: 1, group: 'Merchandise' }, { id: 2, group: 'Documents' }, { id: 3, group: 'Merchandise' }];
+    expect(byGroup(list).map((g) => [g.heading, g.products.map((p) => p.id)])).toEqual([['Merchandise', [1, 3]], ['Documents', [2]]]);
   });
 });

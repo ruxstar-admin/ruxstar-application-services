@@ -14,12 +14,12 @@ import { TextLink } from '@/components/ui/TextLink';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
-import { AddressFields, addressErrors, cleanAddress, usePrefilledAddress } from '@/features/pod/components/AddressFields';
+import { AddressFields, addressErrors, cleanAddress, contactErrors, usePrefilledAddress } from '@/features/pod/components/AddressFields';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
 import { checkoutReturn, customSizeHint, customSizeOf, fileLine, isCustomSize, pagesLine, pickedPages, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
 import { customerTerms } from '@/features/pod/lib/terms';
-import { readyLine } from '@/features/pod/lib/shop';
+import { byGroup, pickupLine, readyLine } from '@/features/pod/lib/shop';
 import { money, OPTION_LABELS, titleCase } from '@/features/vendor/lib/pod';
 import { keepTyped, numberError } from '@/lib/numbers';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -114,6 +114,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const [ranges, setRanges] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
   const [address, setAddress] = usePrefilledAddress(token, shop.city);
+  const [method, setMethod] = useState<'delivery' | 'pickup'>('delivery');
+  const pickup = method === 'pickup' ? shop.pickup : null;
   const [note, setNote] = useState('');
   const [couponCode, setCouponCode] = useState<string | null>(null);
   const [priced, setPriced] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
@@ -141,10 +143,10 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const sizeMissing = custom && !customSize;
 
   // Only a per-km fee depends on where it goes; then the address counts once it can be found on the map.
-  const byDistance = shop.deliveryFee.perKm > 0;
+  const byDistance = !pickup && shop.deliveryFee.perKm > 0;
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
   const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
-  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pageRanges, pages, couponCode, drop]);
+  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pageRanges, pages, couponCode, drop, method]);
   const priceable = !rangeError && !missing && !sizeMissing && !pagesError && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
   const quote = current?.quote ?? null;
@@ -155,7 +157,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     if (!priceable) return;
     let live = true;
     const timer = setTimeout(() => {
-      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pageRanges, pages, couponCode: couponCode ?? undefined, address: drop })
+      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pageRanges, pages, couponCode: couponCode ?? undefined, address: drop, method })
         .then((q) => live && setPriced({ key: choiceKey, quote: q, error: null }))
         .catch((err) => live && setPriced({ key: choiceKey, quote: null, error: messageOf(err) }));
     }, QUOTE_DELAY_MS);
@@ -207,8 +209,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   };
 
   const cityOk = deliversTo(shop, address.city);
-  const fieldErrors = addressErrors(address);
-  const addressOk = Object.keys(fieldErrors).length === 0 && cityOk;
+  const fieldErrors = pickup ? contactErrors(address) : addressErrors(address);
+  const addressOk = Object.keys(fieldErrors).length === 0 && (!!pickup || cityOk);
   const filled = files.length > 0 && !rangeError && !missing && !sizeMissing && qty >= 1 && !(perPage && !colour) && addressOk;
   const ready = !!quote && filled && shop.open && !uploading;
 
@@ -233,7 +235,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       quantity: qty,
       fileIds,
       pageRanges,
-      address: cleanAddress(address),
+      ...(pickup ? { method, contact: { name: address.name.trim(), phone: address.phone } } : { address: cleanAddress(address) }),
       note: note.trim() || undefined,
       couponCode: quote?.coupon?.code,
       returnTo: checkoutReturn(),
@@ -267,7 +269,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       : sizeMissing
         ? 'Enter the width and height'
       : !addressOk
-        ? 'Fill in the delivery address'
+        ? pickup ? 'Fill in who will collect it' : 'Fill in the delivery address'
         : null;
 
   return (
@@ -297,9 +299,14 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       <Text style={styles.shop}>{shop.name}</Text>
 
       <Text style={styles.overline}>What to print</Text>
-      <View style={styles.bleed}>
-        <ChoiceChips options={shop.catalog.map((p) => ({ key: p.id, label: p.label }))} value={productId} onChange={pick} />
-      </View>
+      {byGroup(shop.catalog).map((group) => (
+        <View key={group.heading} style={styles.option}>
+          <Text style={styles.label}>{group.heading}</Text>
+          <View style={styles.bleed}>
+            <ChoiceChips options={group.products.map((p) => ({ key: p.id, label: p.label }))} value={productId} onChange={pick} />
+          </View>
+        </View>
+      ))}
 
       {product.options.map(({ option, values }) => (
         <OptionPicker
@@ -441,9 +448,34 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         <Text style={styles.faint}>{`Files are deleted ${terms.data.filesDays} days after delivery, or soon after an order is cancelled. A file you upload and don't order is deleted after 24 hours.`}</Text>
       ) : null}
 
-      <Text style={styles.overline}>Deliver to</Text>
+      {shop.pickup ? (
+        <>
+          <Text style={styles.overline}>Delivery or pickup</Text>
+          <View style={styles.bleed}>
+            <ChoiceChips
+              value={method}
+              onChange={setMethod}
+              options={[
+                { key: 'delivery', label: 'Delivery' },
+                { key: 'pickup', label: 'Pickup' },
+              ]}
+            />
+          </View>
+          {pickup ? (
+            <View style={styles.card}>
+              <Text style={styles.label}>{`Collect from ${shop.name}`}</Text>
+              <Text style={styles.small}>{pickupLine(pickup)}</Text>
+              <Text style={styles.small}>{`${readyLine(quote?.turnaroundDays ?? product.turnaroundDays)}. We'll tell you when to collect it.`}</Text>
+              <Text style={styles.faint}>No delivery charge.</Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      <Text style={styles.overline}>{pickup ? 'Who will collect it' : 'Deliver to'}</Text>
       <AddressFields
         address={address}
+        contactOnly={!!pickup}
         onChange={setAddress}
         errors={checked ? fieldErrors : {}}
         cityError={cityOk ? undefined : `${shop.name} delivers to ${shop.cities.map(titleCase).join(', ') || shop.city} only`}
@@ -467,7 +499,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       <Text style={styles.overline}>Price</Text>
       <View style={styles.card}>
         {quote ? (
-          <OrderPriceList price={quote} pricing={product.pricing} />
+          <OrderPriceList price={pickup ? { ...quote, deliveryKnown: undefined } : quote} pricing={product.pricing} />
         ) : (
           <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : rangeError ? 'Check the pages to print to see the price.' : pagesError ? 'Enter the number of pages to see the price.' : sizeMissing ? 'Enter the width and height to see the price.' : 'Working out the price…')}</Text>
         )}
@@ -538,6 +570,7 @@ const styles = StyleSheet.create({
   shop: { ...Typography.title, color: Brand.text, marginBottom: Spacing.one },
   overline: { ...Typography.overline, color: Brand.textMuted, marginTop: Spacing.three },
   label: { ...Typography.bodyStrong, fontSize: 14, color: Brand.text },
+  small: { ...Typography.caption, color: Brand.textMuted },
   faint: { ...Typography.caption, fontSize: 12, color: Brand.textFaint },
   error: { ...Typography.caption, color: Brand.error },
   invalid: { color: Brand.error },

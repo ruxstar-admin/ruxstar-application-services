@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
-import { deliveryLine, fromLine, placeLine, productPrice, readyLine } from '@/features/pod/lib/shop';
+import { deliveryLine, fromLine, pickupLine, placeLine, productPrice, readyLine } from '@/features/pod/lib/shop';
 import { ReviewItem } from '@/features/reviews/components/ReviewItem';
 import { ratingLine } from '@/features/reviews/lib/review';
 import { money, OPTION_LABELS } from '@/features/vendor/lib/pod';
@@ -144,6 +144,7 @@ function ShopBody({ shop }: { shop: Shop }) {
             <Fact icon="star-outline" text={ratingLine(shop.rating)} />
             <Fact icon="time-outline" text={readyLine(shop.turnaroundDays)} />
             <Fact icon="bicycle-outline" text={deliveryLine(shop)} />
+            {shop.pickup ? <Fact icon="location-outline" text={`Pickup from ${pickupLine(shop.pickup)}`} /> : null}
             {shop.minOrder > 0 ? <Fact icon="wallet-outline" text={`Minimum order ${money(shop.minOrder)}`} /> : null}
           </View>
 

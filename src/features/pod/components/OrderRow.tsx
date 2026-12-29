@@ -2,14 +2,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge } from '@/components/ui/Badge';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
-import { quantityLine, STATUS_TONE } from '@/features/pod/lib/order';
+import { quantityLine, STATUS_TONE, statusLabel as labelOf } from '@/features/pod/lib/order';
 import { money } from '@/features/vendor/lib/pod';
 import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
 import type { Order, OrderStatus } from '@/types/order';
 
 interface OrderRowProps {
-  order: Pick<Order, 'orderNo' | 'productLabel' | 'pricing' | 'quantity' | 'status' | 'createdAt'>;
+  order: Pick<Order, 'orderNo' | 'productLabel' | 'pricing' | 'quantity' | 'status' | 'createdAt' | 'method'>;
   /** The shop for a customer, the customer's city for a shop. */
   subtitle: string;
   /** Left out when null, as for someone on a team who can't see the shop's earnings. */
@@ -40,7 +40,7 @@ export function OrderRow({ order, subtitle, amount, statusLabel, onPress }: Orde
       </View>
       <View style={styles.right}>
         {amount === null ? null : <Text style={styles.amount}>{money(amount)}</Text>}
-        <Badge label={statusLabel[order.status]} tone={STATUS_TONE[order.status]} />
+        <Badge label={labelOf(order, statusLabel)} tone={STATUS_TONE[order.status]} />
       </View>
     </Pressable>
   );
