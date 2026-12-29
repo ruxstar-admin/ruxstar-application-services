@@ -133,6 +133,10 @@ export interface OrderCourier {
   reference: string;
   trackingUrl: string | null;
   at: string;
+  /** The day the courier expects to deliver, YYYY-MM-DD. */
+  due?: string | null;
+  /** It tried to deliver and couldn't; null once the parcel moves again. */
+  failed?: { attempt: number; reason: string | null } | null;
 }
 
 /** The customer gives the code to the rider at the door; null once delivered or cancelled. */

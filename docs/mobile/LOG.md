@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-183: arrival day, failed attempts and courier charges
+Prompt:    Finish the courier ticket
+Decision:  Show only what the courier says; the charges list is a report and moves no money
+Done:      Courier card and staff panel show the arrival day and failed attempts; staff Deliveries has a Charges tab
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Shops choose Self staff or Automatic delivery (SCRUM-183, 214, 216, 220)
 Prompt:    Shop owners choose their own staff or automatic delivery; automatic gives the order to whoever is ready: own person, Ruxstar partner, then Shiprocket.
 Decision:  The old 'We deliver ourselves' switch became Self staff / Automatic with the same stored value. A shop on Automatic gives the parcel's weight and size when it marks an order ready; without it no courier is booked. Groceries never go by courier. Couriers stay off until the Ruxstar team turns them on.

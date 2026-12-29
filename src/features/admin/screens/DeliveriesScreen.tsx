@@ -17,9 +17,9 @@ import { AdminService } from '@/services/admin-service';
 import type { DeliveryKind } from '@/types/admin';
 import { DeliveryPanel } from '../components/DeliveryPanel';
 import { Card, Row, consoleStyles, errorText } from '../components/parts';
-import { DELIVERY_TABS, KIND_LABEL, LATE_TEXT, NO_DELIVERIES, deliveryLine, orderStatusText, wayText, type DeliveryTab } from '../lib/deliveries';
+import { CHARGES_TAB, DELIVERY_TABS, KIND_LABEL, LATE_TEXT, NO_CHARGES, NO_DELIVERIES, chargeLine, chargeText, deliveryLine, orderStatusText, wayText, type DeliveryTab } from '../lib/deliveries';
 
-const TABS = DELIVERY_TABS.map((t) => ({ key: t.value, label: t.label }));
+const TABS = [...DELIVERY_TABS, CHARGES_TAB].map((t) => ({ key: t.value, label: t.label }));
 const KINDS: { key: DeliveryKind | 'all'; label: string }[] = [{ key: 'all', label: 'Every kind' }, ...(Object.keys(KIND_LABEL) as DeliveryKind[]).map((k) => ({ key: k, label: KIND_LABEL[k] }))];
 const SEARCH_DELAY_MS = 300;
 
@@ -56,7 +56,7 @@ function Deliveries({ status, kind, q }: { status: DeliveryTab; kind: DeliveryKi
               name={d.business.name}
               title={`#${d.orderNo} · ${d.item}`}
               subtitle={`${deliveryLine(d)}\n${[`Trip: ${wayText(d)}`, d.handler && `With ${d.handler.name}`, timeAgo(d.since)].filter(Boolean).join(' · ')}`}
-              right={<Badge label={d.late ? LATE_TEXT : orderStatusText(d.orderStatus)} tone={d.late ? 'error' : 'neutral'} />}
+              right={<Badge label={d.late ? LATE_TEXT : d.courier?.failed ? 'Delivery failed' : orderStatusText(d.orderStatus)} tone={d.late || d.courier?.failed ? 'error' : 'neutral'} />}
               onPress={() => setOpen(expanded ? null : d.id)}
             />
             {expanded ? (
@@ -75,10 +75,40 @@ function Deliveries({ status, kind, q }: { status: DeliveryTab; kind: DeliveryKi
   );
 }
 
+/** Courier charges that differ from what the shop paid. A report only. */
+function Charges() {
+  const token = useAuthToken();
+  const list = usePaginated(() => AdminService.courierCharges(token));
+  if (list.loading) {
+    return (
+      <View style={consoleStyles.skeletons}>
+        <Skeleton height={68} radius={14} />
+      </View>
+    );
+  }
+  if (list.error && list.items.length === 0) {
+    return <EmptyState icon="cloud-offline-outline" title="Could not load courier charges" message={errorText(list.error)} actionLabel="Try again" onAction={list.retry} />;
+  }
+  return (
+    <FlatList
+      data={list.items}
+      keyExtractor={(c) => c.id}
+      contentContainerStyle={consoleStyles.list}
+      refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
+      ListEmptyComponent={<EmptyState icon="receipt-outline" title={NO_CHARGES} />}
+      renderItem={({ item: c }) => (
+        <Card>
+          <Row name={c.business} title={`#${c.orderNo} · ${KIND_LABEL[c.kind]}`} subtitle={`${chargeLine(c)}\n${chargeText(c)} ${timeAgo(c.at)}`} />
+        </Card>
+      )}
+    />
+  );
+}
+
 /** Print, shop and grocery orders to deliver: not accepted yet, nobody sent, trip cancelled, and on the way. */
 export function DeliveriesScreen() {
   const router = useRouter();
-  const [tab, setTab] = useState<DeliveryTab>('stopped');
+  const [tab, setTab] = useState<DeliveryTab | typeof CHARGES_TAB.value>('stopped');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [kind, setKind] = useState<DeliveryKind | 'all'>('all');
@@ -94,11 +124,11 @@ export function DeliveriesScreen() {
         <ScreenHeader title="Deliveries" onBack={() => router.back()} />
       </View>
       <View style={styles.controls}>
-        <InputField value={text} onChangeText={setText} placeholder="Shop, city or order number" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Find an order" />
+        {tab === 'charges' ? null : <InputField value={text} onChangeText={setText} placeholder="Shop, city or order number" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Find an order" />}
         <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
-        <ChoiceChips options={KINDS} value={kind} onChange={setKind} secondary />
+        {tab === 'charges' ? null : <ChoiceChips options={KINDS} value={kind} onChange={setKind} secondary />}
       </View>
-      <Deliveries key={`${tab}|${kind}|${q}`} status={tab} kind={kind} q={q} />
+      {tab === 'charges' ? <Charges /> : <Deliveries key={`${tab}|${kind}|${q}`} status={tab} kind={kind} q={q} />}
     </SafeAreaView>
   );
 }

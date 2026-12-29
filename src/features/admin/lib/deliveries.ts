@@ -1,4 +1,5 @@
-import type { DeliveryKind, StaffDelivery, StaffTrip } from '@/types/admin';
+import { money } from '@/features/vendor/lib/pod';
+import type { CourierCharge, DeliveryKind, StaffDelivery, StaffTrip } from '@/types/admin';
 
 export const DELIVERY_TABS = [
   { value: 'new', label: 'New' },
@@ -48,3 +49,10 @@ export function slipProblem(slip: { name: string; reference: string; trackingUrl
 export const canStop = (trip: StaffTrip | null) => trip?.status === 'offered' || trip?.status === 'accepted';
 export const triesText = (left: number) => `${left} of 3 Ruxstar partner tries left`;
 export const deliveryLine = (d: Pick<StaffDelivery, 'kind' | 'business' | 'to'>) => [KIND_LABEL[d.kind], d.business.name, d.to].filter(Boolean).join(' · ');
+
+/** Parcels Shiprocket charged differently from what the shop paid. */
+export const CHARGES_TAB = { value: 'charges', label: 'Charges' } as const;
+export const NO_CHARGES = 'No differences. A parcel shows here when Shiprocket charges more or less than the shop paid.';
+export const chargeLine = (c: Pick<CourierCharge, 'courier' | 'reference' | 'business'>) => [c.business, c.courier, c.reference].join(' · ');
+export const chargeText = (c: Pick<CourierCharge, 'taken' | 'charged'>) =>
+  `The shop paid ${money(c.taken)}. Shiprocket charged ${money(c.charged)}, ${money(Math.abs(c.charged - c.taken))} ${c.charged > c.taken ? 'more' : 'less'}.`;

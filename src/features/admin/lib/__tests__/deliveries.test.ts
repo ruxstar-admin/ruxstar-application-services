@@ -1,5 +1,5 @@
 import type { StaffTrip } from '@/types/admin';
-import { canStop, cancelText, courierHasIt, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText } from '../deliveries';
+import { canStop, cancelText, chargeText, courierHasIt, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText } from '../deliveries';
 
 const trip = (over: Partial<StaffTrip> = {}): StaffTrip => ({ id: 't1', carrier: 'partner', status: 'offered', rider: null, cancel: null, timeline: [], ...over });
 
@@ -33,4 +33,9 @@ describe('deliveries', () => {
     expect([null, trip(), trip({ status: 'accepted' }), trip({ status: 'picked_up' }), trip({ status: 'delivered' })].map(canStop)).toEqual([false, true, true, false, false]);
     expect(triesText(2)).toBe('2 of 3 Ruxstar partner tries left');
   });
+});
+
+it('says how much more or less Shiprocket charged', () => {
+  expect(chargeText({ taken: 6000, charged: 8500 })).toBe('The shop paid ₹60. Shiprocket charged ₹85, ₹25 more.');
+  expect(chargeText({ taken: 6000, charged: 5000 })).toContain('₹10 less');
 });

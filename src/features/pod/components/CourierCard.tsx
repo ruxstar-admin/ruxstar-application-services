@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import type { OrderCourier } from '@/types/order';
+import { dueText, failedText } from '../lib/sending';
 
 /** The courier company bringing the order, with its tracking number and link. Same as the website. */
 export function CourierCard({ courier, delivered }: { courier: OrderCourier; delivered: boolean }) {
@@ -14,6 +15,8 @@ export function CourierCard({ courier, delivered }: { courier: OrderCourier; del
         <Text style={styles.status}>{delivered ? 'Delivered by courier' : 'On the way by courier'}</Text>
         <Text style={styles.faint}>{courier.name}</Text>
       </View>
+      {!delivered && courier.failed ? <Text style={styles.muted}>{failedText(courier.failed)}</Text> : null}
+      {!delivered && courier.due ? <Text style={styles.muted}>{dueText(courier.due)}</Text> : null}
       <Text style={styles.muted} selectable>{`Tracking number: ${courier.reference}`}</Text>
       {url && !delivered ? <TextLink label="Track the parcel" onPress={() => void Linking.openURL(url)} /> : null}
     </View>

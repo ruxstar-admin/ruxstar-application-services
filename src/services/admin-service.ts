@@ -27,6 +27,7 @@ import type {
   ReviewTrack,
   StaffMember,
   StaffPayout,
+  CourierCharge,
   DeliveryAct,
   DeliveryFilter,
   DeliveryKind,
@@ -115,6 +116,8 @@ export const AdminService = {
   retryRefund: (token: string, refund: StaffRefund, key: string) =>
     apiPost<StaffRefund>(`/v1/ruxstar/refunds/${refund.id}/retry`, { module: refund.module }, token, keyed(key)),
   deliveries: (token: string, filter: DeliveryFilter) => apiGetPage<StaffDelivery>('/v1/ruxstar/deliveries', token, { ...filter }),
+  /** A report only: nothing is taken or given back. */
+  courierCharges: (token: string) => apiGetPage<CourierCharge>('/v1/ruxstar/courier-charges', token),
   delivery: (token: string, kind: DeliveryKind, id: string) => apiGet<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}`, token),
   /** Sends the order again, by a rider, the shop or a courier, or stops the way it is going. An order never goes two ways at once. */
   actOnDelivery: (token: string, kind: DeliveryKind, id: string, act: DeliveryAct, key: string) =>

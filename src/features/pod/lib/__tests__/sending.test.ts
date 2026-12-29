@@ -1,6 +1,6 @@
 import type { Sending } from '@/types/order';
 import { nextSteps } from '../order';
-import { automaticNote, automaticText, parcelOf, parcelProblem, sendingText } from '../sending';
+import { automaticNote, automaticText, dueText, failedText, parcelOf, parcelProblem, sendingText } from '../sending';
 
 const courier = { name: 'Blue Dart', charge: 9500, status: null, labelUrl: 'https://labels.test/1.pdf', canCancel: true };
 const sending = (part: Partial<Sending>): Sending => ({ state: 'finding', turn: null, why: null, hasParcel: true, courier: null, ...part });
@@ -15,6 +15,16 @@ describe('parcel weight and size', () => {
     expect(parcelProblem({ ...good, height: '0' })).toContain('cm');
     expect(parcelProblem({ ...good, length: '151' })).toContain('cm');
     expect(parcelProblem({ ...good, breadth: '' })).toContain('cm');
+  });
+});
+
+describe("the courier's news", () => {
+  it('shows only what the courier gave', () => {
+    expect(dueText(null)).toBeNull();
+    expect(dueText('2027-01-05')).toContain('5 Jan');
+    expect(failedText(undefined)).toBeNull();
+    expect(failedText({ attempt: 2, reason: 'Address incomplete' })).toBe('Delivery attempt 2 failed: Address incomplete');
+    expect(failedText({ attempt: 1, reason: null })).toBe('Delivery attempt 1 failed');
   });
 });
 

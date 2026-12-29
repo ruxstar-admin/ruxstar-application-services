@@ -6,7 +6,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Spacing } from '@/constants/theme';
-import { sendingText } from '@/features/pod/lib/sending';
+import { dueText, failedText, sendingText } from '@/features/pod/lib/sending';
 import { ParcelSheet } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -102,6 +102,8 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
           <Facts>
             <Fact label="Order" value={orderStatusText(d.orderStatus)} />
             {d.courier ? <Fact label="Courier" value={`${d.courier.name} · ${d.courier.reference}`} /> : <Fact label="Rider trip" value={tripStatusText(d.trip)} warn={d.trip?.status === 'cancelled'} />}
+            {d.courier?.due ? <Fact label="Arrival" value={dueText(d.courier.due)!} /> : null}
+            {d.courier?.failed ? <Fact label="Problem" value={failedText(d.courier.failed)!} warn /> : null}
             <Fact label="Tries" value={triesText(d.partnerTriesLeft)} warn={d.partnerTriesLeft === 0} />
             <Fact label="Looked after by" value={d.handler ? d.handler.name : 'Nobody yet'} />
             {d.late ? <Fact label="Late" value={LATE_TEXT} warn /> : null}

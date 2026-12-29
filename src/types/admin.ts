@@ -521,6 +521,20 @@ export type CourierSlip = {
   trackingUrl: string | null;
 };
 
+/** A parcel Shiprocket charged differently from what the shop paid. Paise. */
+export interface CourierCharge {
+  id: string;
+  kind: DeliveryKind;
+  orderId: string;
+  orderNo: number;
+  business: string;
+  courier: string;
+  reference: string;
+  taken: number;
+  charged: number;
+  at: string;
+}
+
 export interface DeliveryFilter {
   status: 'new' | 'waiting' | 'stopped' | 'moving';
   kind?: DeliveryKind;
