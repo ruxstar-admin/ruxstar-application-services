@@ -9,8 +9,12 @@ export interface PrintFile {
   name: string;
   contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
   bytes: number;
-  /** PDF pages; 1 for a photo. */
+  /** PDF pages to print; 1 for a photo. */
   pages: number;
+  /** On an order, when only some of the PDF's pages were chosen, like "1-3, 5". */
+  pageRange?: string;
+  /** A password-protected PDF: pages can't be chosen, so all of them print. */
+  locked?: boolean;
 }
 
 /**
@@ -79,6 +83,8 @@ export interface OrderChoice {
   fileIds: string[];
   /** Documents: pages to estimate with before a file is added. */
   pages?: number;
+  /** Documents: the pages to print from a PDF, like "1-3, 5". A file left out prints every page. */
+  pageRanges?: { fileId: string; pages: string }[];
   /** Needed when the size or paper size is Custom. */
   customSize?: { width: number; height: number; unit: 'cm' | 'in' | 'ft' };
   /** Any case. The API checks it and takes it off the items. */

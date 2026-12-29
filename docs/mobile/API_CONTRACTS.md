@@ -110,6 +110,8 @@ Types: `src/types/chat.ts`. Service: `src/services/chat-service.ts`.
 | Path | Request | Response | Notes |
 |---|---|---|---|
 | `POST /pod/quote` · `POST /pod/orders` | adds `couponCode?` | `Quote` adds `discount`, `coupon{ code, fundedBy, label } \| null`, `couponProblem`, `offers[{ code, fundedBy, label, terms, discount, problem }]` | The discount comes off the items only. Placing with a code that no longer works answers `COUPON_INVALID` |
+| `POST /pod/quote` · `POST /pod/orders` | add `customSize?{ width, height, unit }`, `pageRanges?[{ fileId, pages }]`; the quote also takes `pages?` | The price adds `extras?[{ option, value, price }]`, the quote `deliveryKnown`, a file `pageRange?` and `locked?` | A Custom size needs `customSize`. `pages` is only used before a file is added |
+| `GET /pod/files/{fileId}/preview?pages=1-3,5` | — | `{ url, expiresAt }` | A file not ordered yet, as the shop would get it. The link works for 10 minutes |
 | `GET /vendor/coupons` · `POST /vendor/coupons` · `PATCH /vendor/coupons/{id}` | `?cursor` · `NewCoupon` with `businessIds[]` (1 to 20) · `CouponPatch` | `Page<ManagedCoupon>` · `ManagedCoupon` | `Idempotency-Key` on create. `CONFLICT` when the code is taken; `FORBIDDEN` switching on a coupon Ruxstar switched off |
 | `GET /ruxstar/coupons` · `POST /ruxstar/coupons` · `PATCH /ruxstar/coupons/{id}` | `?funder=ruxstar\|vendor&code&cursor` · `NewCoupon` with `modules[]` (pod, events, coaching, turf; print when left out) · `CouponPatch` | `Page<ManagedCoupon>` · `ManagedCoupon` | `coupons.view` · `coupons.manage`, `Idempotency-Key` on create. Modules can't change later. On a vendor's coupon only `active` can change |
 

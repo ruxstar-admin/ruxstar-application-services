@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Print page ranges and preview
+Prompt:    Preview pages and validate print ranges (SCRUM-87)
+Decision:  The API cuts the PDF to the chosen pages, so the preview is what the shop gets and older vendor apps print the right pages. Locked PDFs print whole.
+Done:      `pod/lib/order`, `FileRow`, `PlaceOrderScreen`, `order-service`, `types/order`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Print estimate before a file
 Prompt:    Show a print estimate from a page count, with the unit on each extra and unknown delivery kept apart from free (SCRUM-86)
 Decision:  `POST /pod/quote` takes `pages` and answers `deliveryKnown`. The website also gives guests an estimate; the app needs sign-in everywhere, so it has the page count only (agreed with the user).

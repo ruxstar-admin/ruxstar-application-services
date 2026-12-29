@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
-import { fileSize } from '@/features/pod/lib/order';
+import { fileLine } from '@/features/pod/lib/order';
 import type { PrintFile } from '@/types/order';
 
 /** A file in an order. Pressable when it can be opened, with a Download button when it can be saved. */
@@ -13,7 +13,7 @@ export function FileRow({ file, onOpen, onDownload, downloading }: { file: Print
         <Text style={styles.name} numberOfLines={1}>
           {file.name}
         </Text>
-        <Text style={styles.meta}>{`${file.pages} ${file.pages === 1 ? 'page' : 'pages'} · ${fileSize(file.bytes)}`}</Text>
+        <Text style={styles.meta}>{fileLine(file)}</Text>
       </View>
       {onDownload ? (
         <Pressable

@@ -1,5 +1,5 @@
 import type { OrderPrice } from '@/types/order';
-import { customSizeOf, filesKept, isCustomSize, nextSteps, pagesLine, priceLines, tripActive, vehicleLine } from '../order';
+import { customSizeOf, filesKept, isCustomSize, nextSteps, pagesLine, pickedPages, priceLines, tripActive, vehicleLine } from '../order';
 
 const price = (over: Partial<OrderPrice> = {}): OrderPrice => ({
   units: 2,
@@ -94,6 +94,19 @@ describe('priceLines', () => {
 
   it('leaves free delivery out', () => {
     expect(priceLines(price(), 'per_unit').some((l) => l.label.startsWith('Delivery'))).toBe(false);
+  });
+});
+
+describe('pickedPages', () => {
+  it('counts each chosen page once, and every page when blank', () => {
+    expect(pickedPages('1-3, 5', 5)).toEqual({ count: 4 });
+    expect(pickedPages('5,1–3,2', 5)).toEqual({ count: 4 });
+    expect(pickedPages(' ', 5)).toEqual({ count: 5 });
+  });
+
+  it('says what to fix', () => {
+    expect(pickedPages('6', 5).error).toBe('There is no page 6. This file has 5 pages.');
+    for (const bad of ['0', '3-1', 'one', '1,,2', '1-']) expect(pickedPages(bad, 5).error).toBe('Type the pages like 1-3, 5.');
   });
 });
 

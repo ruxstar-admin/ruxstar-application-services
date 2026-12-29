@@ -31,6 +31,8 @@ export const OrderService = {
     );
   },
   quote: (token: string, choice: OrderChoice) => apiPost<Quote>('/v1/pod/quote', { ...choice }, token),
+  /** Opens a file that isn't ordered yet with only these pages, as the shop would get it. */
+  preview: (token: string, fileId: string, pages: string | undefined) => apiGet<{ url: string; expiresAt: string }>(`/v1/pod/files/${id(fileId)}/preview`, token, { pages }),
   place: (token: string, body: OrderChoice & { address: OrderAddress; note?: string; returnTo: string }, options: WriteOptions) =>
     apiPost<{ order: Order; checkoutUrl: string }>('/v1/pod/orders', { ...body }, token, options),
   /** A fresh checkout link for an order still waiting for payment. */

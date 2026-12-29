@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
@@ -9,13 +10,14 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { TextLink } from '@/components/ui/TextLink';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
 import { AddressFields, addressErrors, cleanAddress, usePrefilledAddress } from '@/features/pod/components/AddressFields';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
-import { checkoutReturn, customSizeHint, customSizeOf, fileSize, isCustomSize, pagesLine, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
+import { checkoutReturn, customSizeHint, customSizeOf, fileLine, isCustomSize, pagesLine, pickedPages, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
 import { customerTerms } from '@/features/pod/lib/terms';
 import { readyLine } from '@/features/pod/lib/shop';
 import { money, OPTION_LABELS, titleCase } from '@/features/vendor/lib/pod';
@@ -109,6 +111,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const [pageText, setPageText] = useState('1');
   const [sizeText, setSizeText] = useState<SizeText>({ width: '', height: '', unit: 'cm' });
   const [files, setFiles] = useState<PrintFile[]>([]);
+  const [ranges, setRanges] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
   const [address, setAddress] = usePrefilledAddress(token, shop.city);
   const [note, setNote] = useState('');
@@ -124,6 +127,10 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const quantityError = numberError(quantity, 'whole', { min: 1, max: MAX_QUANTITY });
   const qty = quantityError ? 0 : Number(quantity);
   const fileIds = files.map((f) => f.id);
+  // The pages typed for each PDF stay as typed, so fixing one file never clears another.
+  const canPick = (f: PrintFile) => perPage && f.pages > 1 && !f.locked;
+  const rangeError = files.some((f) => canPick(f) && pickedPages(ranges[f.id] ?? '', f.pages).error);
+  const pageRanges = files.filter((f) => canPick(f) && ranges[f.id]?.trim()).map((f) => ({ fileId: f.id, pages: ranges[f.id].trim() }));
   const askPages = perPage && !files.length;
   const pagesError = askPages ? numberError(pageText, 'whole', { min: 1, max: MAX_PAGES }) : undefined;
   const pages = askPages && !pagesError ? Number(pageText) : undefined;
@@ -137,8 +144,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const byDistance = shop.deliveryFee.perKm > 0;
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
   const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
-  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pages, couponCode, drop]);
-  const priceable = !missing && !sizeMissing && !pagesError && qty >= 1 && !(perPage && !colour);
+  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pageRanges, pages, couponCode, drop]);
+  const priceable = !rangeError && !missing && !sizeMissing && !pagesError && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
   const quote = current?.quote ?? null;
   const quoteError = current?.error ?? null;
@@ -148,7 +155,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     if (!priceable) return;
     let live = true;
     const timer = setTimeout(() => {
-      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pages, couponCode: couponCode ?? undefined, address: drop })
+      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pageRanges, pages, couponCode: couponCode ?? undefined, address: drop })
         .then((q) => live && setPriced({ key: choiceKey, quote: q, error: null }))
         .catch((err) => live && setPriced({ key: choiceKey, quote: null, error: messageOf(err) }));
     }, QUOTE_DELAY_MS);
@@ -190,10 +197,19 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     }
   };
 
+  const preview = async (file: PrintFile) => {
+    try {
+      const { url } = await OrderService.preview(token, file.id, pageRanges.find((r) => r.fileId === file.id)?.pages);
+      await WebBrowser.openBrowserAsync(url);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
   const cityOk = deliversTo(shop, address.city);
   const fieldErrors = addressErrors(address);
   const addressOk = Object.keys(fieldErrors).length === 0 && cityOk;
-  const filled = files.length > 0 && !missing && !sizeMissing && qty >= 1 && !(perPage && !colour) && addressOk;
+  const filled = files.length > 0 && !rangeError && !missing && !sizeMissing && qty >= 1 && !(perPage && !colour) && addressOk;
   const ready = !!quote && filled && shop.open && !uploading;
 
   const place = async () => {
@@ -216,6 +232,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       colour,
       quantity: qty,
       fileIds,
+      pageRanges,
       address: cleanAddress(address),
       note: note.trim() || undefined,
       couponCode: quote?.coupon?.code,
@@ -243,6 +260,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
 
   const hint = !files.length
     ? 'Add the file to print'
+    : rangeError
+      ? 'Check the pages to print'
     : missing
       ? `Choose a ${needs === 'size' ? 'size' : 'paper size'}`
       : sizeMissing
@@ -365,28 +384,47 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       />
 
       <Text style={styles.overline}>Your files</Text>
-      {files.map((file) => (
-        <View key={file.id} style={styles.file}>
-          <Ionicons name={file.contentType === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={22} color={Brand.primarySoft} />
-          <View style={styles.flex}>
-            <Text style={styles.fileName} numberOfLines={1}>
-              {file.name}
-            </Text>
-            <Text style={styles.faint}>{`${file.pages} ${file.pages === 1 ? 'page' : 'pages'} · ${fileSize(file.bytes)}`}</Text>
+      {files.map((file) => {
+        const range = ranges[file.id] ?? '';
+        const picked = pickedPages(range, file.pages);
+        return (
+          <View key={file.id} style={styles.option}>
+            <View style={styles.file}>
+              <Ionicons name={file.contentType === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={22} color={Brand.primarySoft} />
+              <View style={styles.flex}>
+                <Text style={styles.fileName} numberOfLines={1}>
+                  {file.name}
+                </Text>
+                <Text style={styles.faint}>{fileLine(file)}</Text>
+              </View>
+              <TextLink label="Preview" onPress={() => (canPick(file) && picked.error ? undefined : void preview(file))} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${file.name}`}
+                hitSlop={10}
+                onPress={() => {
+                  Feedback.tap();
+                  setFiles((now) => now.filter((f) => f.id !== file.id));
+                }}
+              >
+                <Ionicons name="close" size={20} color={Brand.textMuted} />
+              </Pressable>
+            </View>
+            {canPick(file) ? (
+              <InputField
+                label={`Pages to print from ${file.name}`}
+                value={range}
+                onChangeText={(t) => setRanges((now) => ({ ...now, [file.id]: keepTyped(t, 200) }))}
+                placeholder={`All ${file.pages} pages, or type 1-3, 5`}
+                keyboardType="numbers-and-punctuation"
+                error={picked.error}
+                hint={range.trim() ? `${picked.count} of ${file.pages} pages` : 'Leave it empty to print every page'}
+              />
+            ) : null}
+            {perPage && file.locked ? <Text style={styles.faint}>This PDF is locked with a password, so every page will be printed.</Text> : null}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${file.name}`}
-            hitSlop={10}
-            onPress={() => {
-              Feedback.tap();
-              setFiles((now) => now.filter((f) => f.id !== file.id));
-            }}
-          >
-            <Ionicons name="close" size={20} color={Brand.textMuted} />
-          </Pressable>
-        </View>
-      ))}
+        );
+      })}
       {files.length < MAX_FILES ? (
         <Pressable accessibilityRole="button" onPress={addFile} disabled={uploading} style={[styles.addFile, checked && !files.length && styles.addFileInvalid]}>
           {uploading ? <ActivityIndicator color={Brand.primarySoft} /> : <Ionicons name="cloud-upload-outline" size={22} color={checked && !files.length ? Brand.error : Brand.primarySoft} />}
@@ -427,7 +465,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         {quote ? (
           <OrderPriceList price={quote} pricing={product.pricing} />
         ) : (
-          <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : pagesError ? 'Enter the number of pages to see the price.' : sizeMissing ? 'Enter the width and height to see the price.' : 'Working out the price…')}</Text>
+          <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : rangeError ? 'Check the pages to print to see the price.' : pagesError ? 'Enter the number of pages to see the price.' : sizeMissing ? 'Enter the width and height to see the price.' : 'Working out the price…')}</Text>
         )}
       </View>
 
