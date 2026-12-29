@@ -243,6 +243,12 @@ export interface StoreRefund {
   at: string;
 }
 
+/** Photos of what arrived, on a return; `canAdd` while the customer may send another. */
+export interface ReturnPhotosView {
+  photos: { id: string; url: string }[];
+  canAdd: boolean;
+}
+
 /** `requested` and `approved` hold the shop's money until refunded or rejected. */
 export interface StoreReturn {
   reason: ReturnReason;

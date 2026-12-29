@@ -22,6 +22,7 @@ import { mapsUrl } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { CourierCard } from '@/features/pod/components/CourierCard';
+import { ReturnPhotos } from '@/features/store/components/ReturnPhotos';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
@@ -41,7 +42,7 @@ const POLL_MS = 8000;
 
 const finished = (o: StoreOrder) => (o.status === 'delivered' || o.status === 'cancelled') && (!o.return || o.return.status === 'refunded' || o.return.status === 'rejected');
 
-function ReturnCard({ order, place }: { order: StoreOrder; place: string }) {
+function ReturnCard({ order, place, module }: { order: StoreOrder; place: string; module: StoreModule }) {
   const r = order.return!;
   const head =
     r.status === 'requested'
@@ -66,6 +67,7 @@ function ReturnCard({ order, place }: { order: StoreOrder; place: string }) {
       <Text style={styles.strong}>{head}</Text>
       <Text style={styles.muted}>{`${returnReasonLabel(r.reason)} · ${r.tripPaidBy === 'shop' ? `the ${place} pays the trip back` : r.tripFee ? `${money(r.tripFee)} trip fee off` : 'no trip fee'}`}</Text>
       {r.note ? <Text style={styles.text}>{r.note}</Text> : null}
+      <ReturnPhotos module={module} orderId={order.id} viewer="customer" status={r.status} />
       <Text style={styles.text}>{`${money(r.amount)} ${r.status === 'refunded' ? 'refunded' : 'to come back'}`}</Text>
       {r.decision?.note ? <Notice tone={r.status === 'rejected' ? 'warning' : 'info'} text={`${r.decision.by === 'staff' ? 'Ruxstar' : `The ${place}`}: ${r.decision.note}`} /> : null}
       <Text style={styles.muted}>{next}</Text>
@@ -210,7 +212,7 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
       {order.delivery && !order.courier ? <RiderCard delivery={order.delivery} code={order.delivery.dropCode} /> : null}
       {!pickup && !order.delivery && !order.courier && order.status === 'out_for_delivery' ? <Notice text={`The ${words.place}’s own team is bringing it.`} /> : null}
 
-      {order.return ? <ReturnCard order={order} place={words.place} /> : null}
+      {order.return ? <ReturnCard order={order} place={words.place} module={module} /> : null}
       {order.canReturn ? (
         <Card>
           <Text style={styles.strong}>Something not right?</Text>

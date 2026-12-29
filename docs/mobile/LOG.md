@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Photos on shop and grocery returns
+Prompt:    SCRUM-182: damage reports with photos for shop and grocery orders
+Decision:  Same as print problem photos: private, up to 3, customer adds them while the return is open. Same on the website.
+Done:      ReturnPhotos on the customer's order, the shop's order and the staff order.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Courier deliveries and the staff delivery list
 Prompt:    SCRUM-179, 182, 183: send orders by courier with a tracking number, and give staff a fuller delivery list
 Decision:  Staff record a courier they booked themselves; nothing is booked or paid from the app. Same screens and wording as the website.

@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPut, apiPutBytes, type WriteOptions } from '@/lib/api-client';
+import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, apiPut, apiPutBytes, type WriteOptions } from '@/lib/api-client';
 import type { AssignChoice, DeliveryOptions } from '@/types/order';
 import type { MyReview, Review } from '@/types/review';
 import type {
@@ -23,6 +23,7 @@ import type {
   ProductPatch,
   ProductsQuery,
   QuoteBody,
+  ReturnPhotosView,
   ReturnReason,
   StoreCard,
   StoreDetail,
@@ -184,3 +185,14 @@ export const ConsoleStoreService = {
   updateBanned: (token: string, bannedKey: string, patch: { name?: string; words?: string[]; active?: boolean }) =>
     apiPatch<BannedCategory>(`/v1/ruxstar/shop/banned/${id(bannedKey)}`, { ...patch }, token),
 };
+
+/** What arrived, on a return. The links open for 10 minutes. */
+export const getReturnPhotos = (token: string, module: StoreModule, orderId: string, viewer: 'customer' | 'desk' | 'staff') =>
+  apiGet<ReturnPhotosView>(`/v1/${viewer === 'staff' ? `ruxstar/${module}` : viewer === 'desk' ? `${module}/desk` : module}/orders/${id(orderId)}/return/photos`, token);
+
+/** Up to 3, while the return is open. */
+export const addReturnPhoto = (token: string, module: StoreModule, orderId: string, jpeg: Uint8Array<ArrayBuffer>, idempotencyKey: string) =>
+  apiPostBytes<ReturnPhotosView>(`/v1/${module}/orders/${id(orderId)}/return/photos`, { data: jpeg, type: 'image/jpeg' }, token, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+    timeoutMs: 3 * 60_000,
+  });

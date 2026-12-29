@@ -16,6 +16,7 @@ import { linesText, orderTimeline, returnReasonLabel, statusOf } from '@/feature
 import { optionsText } from '@/features/store/lib/variants';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { ReturnPhotos } from '@/features/store/components/ReturnPhotos';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { IdempotentAttempt } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
@@ -112,6 +113,7 @@ export function StoreOrderCaseScreen({ id, module = 'shop' }: { id: string; modu
               <Card>
                 <Text style={consoleStyles.body}>{`Return: ${returnReasonLabel(r.reason)} · ${r.status}`}</Text>
                 {r.note ? <Text style={consoleStyles.muted}>{`Customer: ${r.note}`}</Text> : null}
+                <ReturnPhotos module={module} orderId={order.id} viewer="staff" status={r.status} />
                 <Text style={consoleStyles.muted}>{`${money(r.amount)} back · trip paid by ${r.tripPaidBy}${r.tripFee ? ` (${money(r.tripFee)})` : ''} · asked ${formatDateTime(r.requestedAt)}`}</Text>
                 {r.decision ? <Text style={consoleStyles.muted}>{`${r.decision.by === 'staff' ? 'Ruxstar' : words.Place}: ${r.decision.note ?? 'no note'} · ${formatDateTime(r.decision.at)}`}</Text> : null}
                 {r.receivedAt ? <Text style={consoleStyles.muted}>{`Items back ${formatDateTime(r.receivedAt)}`}</Text> : null}

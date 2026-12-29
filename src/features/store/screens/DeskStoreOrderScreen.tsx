@@ -19,6 +19,7 @@ import { DeliverySection } from '@/features/vendor/components/DeliverySection';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { CourierCard } from '@/features/pod/components/CourierCard';
+import { ReturnPhotos } from '@/features/store/components/ReturnPhotos';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
@@ -139,6 +140,7 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
           <Text style={styles.strong}>{r.status === 'requested' ? 'The customer wants to return items' : r.status === 'approved' ? 'Return accepted' : r.status === 'rejected' ? 'Return turned down' : 'Return refunded'}</Text>
           <Text style={styles.muted}>{`${returnReasonLabel(r.reason)} · ${formatDateTime(r.requestedAt)}`}</Text>
           {r.note ? <Text style={styles.text}>{`“${r.note}”`}</Text> : null}
+          <ReturnPhotos module={module} orderId={order.id} viewer="desk" status={r.status} />
           <Text style={styles.text}>
             {r.lines
               .map((x) => {
