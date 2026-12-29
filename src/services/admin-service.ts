@@ -27,6 +27,10 @@ import type {
   ReviewTrack,
   StaffMember,
   StaffPayout,
+  DeliveryAct,
+  DeliveryKind,
+  StaffDelivery,
+  StaffDeliveryDetail,
   StaffRefund,
   UnmatchedPayment,
   Stats,
@@ -106,6 +110,11 @@ export const AdminService = {
   /** Cashfree is asked about the last attempt first, so the customer is never refunded twice. */
   retryRefund: (token: string, refund: StaffRefund, key: string) =>
     apiPost<StaffRefund>(`/v1/ruxstar/refunds/${refund.id}/retry`, { module: refund.module }, token, keyed(key)),
+  deliveries: (token: string, status: 'stopped' | 'waiting' | 'moving') => apiGetPage<StaffDelivery>('/v1/ruxstar/deliveries', token, { status }),
+  delivery: (token: string, kind: DeliveryKind, id: string) => apiGet<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}`, token),
+  /** Sends the order again, stops its trip before pickup, or asks the shop to deliver it. An order never has two riders. */
+  actOnDelivery: (token: string, kind: DeliveryKind, id: string, act: DeliveryAct, key: string) =>
+    apiPost<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}/${act.do}`, act.do === 'assign' ? act.body : act.do === 'stop' ? { reason: act.reason } : undefined, token, keyed(key)),
   unmatchedPayments: (token: string) => apiGetPage<UnmatchedPayment>('/v1/ruxstar/unmatched-payments', token),
 
   /** Ruxstar's coupons (the default) or vendors', or the one with this code. */

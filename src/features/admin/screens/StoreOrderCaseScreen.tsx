@@ -23,6 +23,7 @@ import { Feedback } from '@/lib/haptics';
 import { consoleStoreApi } from '@/services/store-service';
 import type { ConsoleReturnDecision, StoreModule } from '@/types/store';
 import { useCan } from '../access';
+import { DeliveryPanel } from '../components/DeliveryPanel';
 import { Card, Fact, Facts, Note, ReasonSheet, Section, consoleStyles, errorText } from '../components/parts';
 
 type Sheet = 'cancel' | ConsoleReturnDecision | null;
@@ -127,6 +128,15 @@ export function StoreOrderCaseScreen({ id, module = 'shop' }: { id: string; modu
             <Section>Progress</Section>
             <StatusTimeline steps={orderTimeline(order, words.place)} />
 
+            {order.method === 'delivery' && (order.delivery || order.status === 'packed') ? (
+              <>
+                <Section>Delivery</Section>
+                <Card>
+                  <DeliveryPanel key={order.status} kind={module} id={order.id} />
+                </Card>
+              </>
+            ) : null}
+
             <Section>Items</Section>
             <Card>
               {order.lines.map((l) => (
@@ -151,7 +161,6 @@ export function StoreOrderCaseScreen({ id, module = 'shop' }: { id: string; modu
                 <Fact label="Payout" value={order.releasedAt ? `Released ${formatDateTime(order.releasedAt)}` : order.releaseAt ? `Due ${formatDateTime(order.releaseAt)}` : order.payout} />
                 {order.address ? <Fact label="Deliver to" value={[order.address.line, order.address.landmark, `${order.address.city} ${order.address.pincode}`].filter(Boolean).join(', ')} /> : null}
                 {slot ? <Fact label="Delivery time" value={slot} /> : null}
-                {order.delivery ? <Fact label="Rider" value={`${order.delivery.carrier === 'partner' ? 'Ruxstar partner' : `${words.Place} team`} · ${order.delivery.status}`} /> : null}
                 <Fact label="Order id" value={order.id} />
               </Facts>
             </Card>

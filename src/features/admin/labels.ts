@@ -90,6 +90,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'pod_order.settle': 'Settled a print order problem',
   'pod_order.release': "Released a shop's share early",
   'delivery.assign': 'Sent an order for delivery',
+  'delivery.ask_shop': 'Asked a shop to deliver an order itself',
   'delivery.cancel': 'Cancelled a delivery',
   'payout.request': 'Asked for a withdrawal',
   'payout.check': 'Checked a withdrawal with Cashfree',

@@ -9,6 +9,7 @@ import type { HallsRuleSettings } from './halls';
 import type { StaysRuleSettings } from './stays';
 import type { GigsRuleSettings } from './gigs';
 import type { ShopRuleSettings } from './store';
+import type { DeliveryOptions } from './order';
 import type { TurfRuleSettings } from './turf';
 
 export type Permission =
@@ -462,6 +463,43 @@ export interface StaffRefund {
   expectedBy: string;
   overdue: boolean;
 }
+
+export type DeliveryKind = 'print' | 'shop' | 'grocery';
+
+/** One rider's trip for an order. */
+export interface StaffTrip {
+  id: string;
+  /** `team`: the shop's own people. `partner`: a Ruxstar partner. */
+  carrier: 'team' | 'partner';
+  status: 'offered' | 'accepted' | 'picked_up' | 'delivered' | 'cancelled';
+  rider: string | null;
+  cancel: { by: 'rider' | 'shop' | 'system' | 'staff'; reason: string; at: string } | null;
+  timeline: { status: StaffTrip['status']; at: string }[];
+}
+
+/** An order to deliver; its own status and its latest trip's are separate. */
+export interface StaffDelivery {
+  id: string;
+  kind: DeliveryKind;
+  orderNo: number;
+  item: string;
+  orderStatus: string;
+  business: { id: string; name: string };
+  customer: string;
+  to: string;
+  trip: StaffTrip | null;
+  since: string;
+}
+
+export interface StaffDeliveryDetail extends StaffDelivery {
+  /** Newest first. */
+  trips: StaffTrip[];
+  partnerTriesLeft: number;
+  next: string;
+  options: DeliveryOptions;
+}
+
+export type DeliveryAct = { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' };
 
 /** A payment event from Cashfree that belongs to no order. */
 export interface UnmatchedPayment {

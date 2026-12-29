@@ -58,6 +58,7 @@ const SECTIONS: { title: string; icon: Icon; tint: Tint; items: Item[] }[] = [
       { label: 'Grocery stores', icon: 'basket-outline', href: '/(admin)/grocery-stores', needs: ['businesses.view'] },
       { label: 'Grocery products', icon: 'nutrition-outline', href: '/(admin)/grocery-products', needs: ['businesses.view'] },
       { label: 'Grocery orders', icon: 'cart-outline', href: '/(admin)/grocery-orders', needs: ['orders.view'] },
+      { label: 'Deliveries', icon: 'bicycle-outline', href: '/(admin)/deliveries', needs: ['orders.view'] },
       { label: 'Freelancers', icon: 'color-palette-outline', href: '/(admin)/freelancers', needs: ['businesses.view'] },
       { label: 'Gigs', icon: 'briefcase-outline', href: '/(admin)/gig-listings', needs: ['businesses.view'] },
       { label: 'Freelance orders', icon: 'file-tray-full-outline', href: '/(admin)/gig-orders', needs: ['orders.view'] },

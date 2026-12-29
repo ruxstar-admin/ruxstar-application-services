@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Staff can recover stopped deliveries (SCRUM-213)
+Prompt:    Show staff why a rider trip was cancelled and let them send the order again.
+Decision:  Same rules as the shop's own choice, so never two riders; up to 3 Ruxstar partners an order; the customer pays nothing more.
+Done:      Console > More > Deliveries, and a Delivery section on shop and grocery orders, matching the website.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — SCRUM-125 delivery areas
 Prompt:    Block delivery Ruxstar can't do before payment; Hyderabad for now, admins add more.
 Decision:  A shop's own people still deliver anywhere it says; that switch is on for every shop until the owner turns it off.
