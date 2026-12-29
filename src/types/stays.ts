@@ -239,6 +239,18 @@ export interface Objection {
   resolvedAt: string | null;
 }
 
+/** A monthly tenant's rent. Rent after the months paid on Ruxstar goes to the owner directly; the owner marks it received. */
+export interface Rent {
+  /** The last day covered. */
+  paidUntil: string;
+  /** `paidUntil` once the next month's rent is received. */
+  next: string;
+  /** The owner's note for the tenant. */
+  note: string | null;
+  /** The day the owner last sent a reminder; one a day. */
+  remindedOn: string | null;
+}
+
 interface ReservationFields {
   id: string;
   orderNo: number;
@@ -271,6 +283,8 @@ interface ReservationFields {
   moveOut: { on: string; kind: 'notice' | 'move_out'; by: 'tenant' | 'property' | 'ruxstar' } | null;
   /** Moved in and not moved out yet. */
   staying: boolean;
+  /** Missing or null unless they live there by the month now. */
+  rent?: Rent | null;
   reason: string | null;
   /** Unpaid, the beds go back after this. */
   payBy: string | null;

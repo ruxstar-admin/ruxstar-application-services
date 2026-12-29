@@ -33,6 +33,7 @@ import { StaysService } from '@/services/stays-service';
 import type { StayReservation } from '@/types/stays';
 import { StayTimeline } from '../components/StayTimeline';
 import { openStaysCheckout, staysReturn } from '../lib/checkout';
+import { TenantRent } from '../components/RentCard';
 import { STAY_STATUS, bedsText, cancelText, dayShort, depositLine, extrasLine, mapsUrl, momentText, noticeText, stayText, stayTimeline } from '../lib/stays';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
@@ -182,6 +183,8 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         </Card>
       ) : null}
       {objection && objection.status !== 'open' && objection.note ? <Notice text={`Ruxstar: ${objection.note}`} /> : null}
+
+      {stay.rent ? <TenantRent rent={stay.rent} /> : null}
 
       {stay.canGiveNotice ? (
         <Card>

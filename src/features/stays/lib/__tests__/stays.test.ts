@@ -3,7 +3,7 @@ import { bedCell, bedLegend, bedMapModel, bedTotalsText, columnDay } from '../bo
 import { filterCount, NO_FILTERS, toQuery, withStay } from '../filters';
 import { emptyProperty, emptyRoom, priceErrors, propertyErrors, refundLimitsOf, roomErrors, toPrices, toPropertyInput, toRoomInput } from '../forms';
 import { canTakeWhole, clampUnits, freeBeds, spotFree, spotTotal, stayPickOf, stayPrice, unitsOf } from '../reserve';
-import { distanceText, extrasLine, firstCost, bedsText, foodText, forText, kmText, noticeText, priceFromText, rulesList, stayText, stayTimeline } from '../stays';
+import { distanceText, extrasLine, firstCost, rentState, rentText, bedsText, foodText, forText, kmText, noticeText, priceFromText, rulesList, stayText, stayTimeline } from '../stays';
 
 const rules = { maxMonths: 1, maxNights: 30 };
 
@@ -91,6 +91,17 @@ describe('move-in cost and distance', () => {
     expect(extrasLine([{ name: 'Maintenance', amount: 50000 }, { name: 'Laundry', amount: 20000 }])).toBe('Also paid to the owner at move-in: Maintenance ₹500 and Laundry ₹200');
     expect(extrasLine([])).toBeNull();
     expect(extrasLine(undefined)).toBeNull();
+  });
+});
+
+describe('rent', () => {
+  it('warns in the last 7 days, and once it has run out', () => {
+    const rent = { paidUntil: '2027-01-10' };
+    expect(rentState(rent, '2027-01-03')).toBeNull();
+    expect(rentState(rent, '2027-01-04')).toBe('soon');
+    expect(rentState(rent, '2027-01-10')).toBe('soon');
+    expect(rentState(rent, '2027-01-11')).toBe('due');
+    expect(rentText(rent)).toBe('Rent paid until Sun 10 Jan');
   });
 });
 

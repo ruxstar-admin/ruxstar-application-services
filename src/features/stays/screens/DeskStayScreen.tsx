@@ -26,6 +26,7 @@ import { nightsBetween } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { StaysDeskService } from '@/services/stays-service';
 import type { DeskProperty, DeskReservation } from '@/types/stays';
+import { DeskRent } from '../components/RentCard';
 import { StayTimeline } from '../components/StayTimeline';
 import { PAYOUT_LABEL, STAY_STATUS, bedsText, cancelText, dayShort, extrasLine, deskCan, momentText, stayText, stayTimeline } from '../lib/stays';
 
@@ -144,6 +145,8 @@ function StayView({ stay, property, now, setStay, reload }: { stay: DeskReservat
           <StayTimeline steps={stayTimeline(stay, now, true)} />
         </>
       ) : null}
+
+      {stay.rent ? <DeskRent stay={stay} rent={stay.rent} canEdit={canMove} onChanged={setStay} /> : null}
 
       <View style={styles.summary}>
         <Text style={styles.label}>{`Paid ${money(stay.price.total)}${stay.price.platformFee ? `, including a ${money(stay.price.platformFee)} platform fee` : ''}`}</Text>

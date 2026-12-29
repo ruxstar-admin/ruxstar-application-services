@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-11 PG rent reminders
+Prompt:    Alert monthly tenants in the last 7 days of paid rent; owner can add a note
+Decision:  Later rent still goes to the owner directly; Rent received only moves the date and no money moves.
+Done:      Rent date and note on the tenant's stay; note, reminder and Rent received on the owner's stay screen; rent badges in Tenants.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — SCRUM-84 PG move-in cost and campus distance
 Prompt:    Show rent, deposit, mandatory extras and total due today separately; distance from the picked college
 Decision:  Extras and the deposit are paid to the owner, so payments are untouched. Distance is a straight line from the API.

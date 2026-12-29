@@ -102,6 +102,15 @@ export const StaysDeskService = {
   /** The bed is free from `on`; leave it out for today. */
   moveOut: (token: string, reservationId: string, body: { on?: string; reason?: string }, options: WriteOptions) =>
     apiPost<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}/move-out`, { ...body }, token, options),
+  /** The owner's note for the tenant, added to every rent reminder. Null removes it. */
+  rentNote: (token: string, reservationId: string, note: string | null, options: WriteOptions) =>
+    apiPost<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}/rent-note`, { note }, token, options),
+  /** Once a day for each tenant. */
+  remindRent: (token: string, reservationId: string, options: WriteOptions) =>
+    apiPost<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}/rent-reminder`, undefined, token, options),
+  /** Moves the rent date on a month. `paidUntil` is the date shown, so it can't move twice. */
+  receiveRent: (token: string, reservationId: string, paidUntil: string, options: WriteOptions) =>
+    apiPost<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}/rent-received`, { paidUntil }, token, options),
   /** Always a full refund; the tenant sees the reason. */
   cancel: (token: string, reservationId: string, reason: string, options: WriteOptions) =>
     apiPost<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}/cancel`, { reason }, token, options),

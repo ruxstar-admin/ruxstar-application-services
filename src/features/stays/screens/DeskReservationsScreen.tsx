@@ -11,9 +11,10 @@ import { BookingRow } from '@/features/turf/components/BookingRow';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
+import { istDayKey } from '@/lib/booking/days';
 import { StaysDeskService } from '@/services/stays-service';
 import type { DeskReservation, DeskReservationsView } from '@/types/stays';
-import { STAY_STATUS, bedsText, dayShort, stayText } from '../lib/stays';
+import { RENT_LABEL, STAY_STATUS, bedsText, dayShort, rentState, rentText, stayText } from '../lib/stays';
 
 const VIEWS = [
   { key: 'upcoming', label: 'To move in' },
@@ -34,8 +35,16 @@ function tenantLines(r: DeskReservation): string[] {
   return [
     [r.tenant.name, r.tenant.verified ? 'Verified' : null].filter(Boolean).join(' · '),
     `${bedsText(r)} · ${stayText(r)}`,
+    r.rent ? rentText(r.rent) : null,
     r.objection?.status === 'open' ? 'Tenant says something’s wrong' : r.moveOut ? `Moving out ${dayShort(r.moveOut.on)}` : null,
   ].filter((l): l is string => !!l);
+}
+
+/** A problem first, then rent that has run out or is about to, then where the stay is. */
+function badgeOf(r: DeskReservation) {
+  if (r.objection?.status === 'open') return { label: 'Objection', tone: 'error' } as const;
+  const rent = r.rent ? rentState(r.rent, istDayKey(Date.now())) : null;
+  return rent ? ({ label: RENT_LABEL[rent], tone: 'warning' } as const) : STAY_STATUS[r.status];
 }
 
 function List({ propertyId, view }: { propertyId: string; view: DeskReservationsView | 'tenants' }) {
@@ -69,7 +78,7 @@ function List({ propertyId, view }: { propertyId: string; view: DeskReservations
           at={item.from}
           title={`#${item.orderNo} · ${item.room.name}`}
           lines={tenantLines(item)}
-          badge={item.objection?.status === 'open' ? { label: 'Objection', tone: 'error' } : STAY_STATUS[item.status]}
+          badge={badgeOf(item)}
           onPress={() => router.push({ pathname: '/(customer)/stays-desk/order/[id]', params: { id: item.id } })}
         />
       )}
