@@ -55,6 +55,7 @@ export function ProfileScreen() {
   const [area, setArea] = useState<ProfileArea>('feed');
   const [viewingPhoto, setViewingPhoto] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [workOpen, setWorkOpen] = useState(false);
   // Only a pull shows the spinner; focus refetches stay silent.
   const [pulled, setPulled] = useState(false);
   if (pulled && !loading) setPulled(false);
@@ -140,30 +141,17 @@ export function ProfileScreen() {
                 <View style={styles.grow}>
                   <PrimaryButton label="Edit profile" variant="outline" onPress={() => router.push('/(customer)/edit-profile')} />
                 </View>
-                {isVendor ? (
+                {isVendor || isPartner ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Open vendor portal"
+                    accessibilityLabel="Shop and delivery"
                     onPress={() => {
                       Feedback.tap();
-                      router.push('/(vendor)/(tabs)/dashboard');
+                      setWorkOpen(true);
                     }}
-                    style={({ pressed }) => [styles.iconButton, styles.vendorButton, pressed && styles.iconButtonPressed]}
+                    style={({ pressed }) => [styles.iconButton, pressed && styles.iconButtonPressed]}
                   >
-                    <Ionicons name="storefront" size={22} color={Brand.onAction} />
-                  </Pressable>
-                ) : null}
-                {isPartner ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Delivery partner: use the Ruxstar Delivery app"
-                    onPress={() => {
-                      Feedback.tap();
-                      router.push('/(customer)/settings/delivery');
-                    }}
-                    style={({ pressed }) => [styles.iconButton, styles.vendorButton, pressed && styles.iconButtonPressed]}
-                  >
-                    <Ionicons name="bicycle" size={24} color={Brand.onAction} />
+                    <Ionicons name="grid-outline" size={22} color={Brand.text} />
                   </Pressable>
                 ) : null}
                 <Pressable
@@ -223,6 +211,29 @@ export function ProfileScreen() {
                 )}
               </Animated.View>
 
+              <BottomSheet visible={workOpen} onClose={() => setWorkOpen(false)}>
+                {isVendor ? (
+                  <ListRow
+                    icon="storefront-outline"
+                    title="Shop"
+                    onPress={() => {
+                      setWorkOpen(false);
+                      router.push('/(vendor)/(tabs)/dashboard');
+                    }}
+                  />
+                ) : null}
+                {isPartner ? (
+                  <ListRow
+                    icon="bicycle-outline"
+                    title="Delivery"
+                    onPress={() => {
+                      setWorkOpen(false);
+                      router.push('/(customer)/settings/delivery');
+                    }}
+                  />
+                ) : null}
+              </BottomSheet>
+
               <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)}>
                 <ListRow icon="share-social-outline" title="Share profile" onPress={share} />
                 <ListRow
@@ -260,7 +271,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: Spacing.two },
   grow: { flex: 1 },
   iconButton: { width: 56, height: 56, borderRadius: 28, borderWidth: 1, borderColor: Brand.border, alignItems: 'center', justifyContent: 'center' },
-  vendorButton: { borderColor: Brand.action, backgroundColor: Brand.action },
   iconButtonPressed: { backgroundColor: Brand.surfaceAlt, transform: [{ scale: 0.94 }] },
   tabs: { gap: Spacing.three },
 });

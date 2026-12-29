@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Shop and delivery in one grid button
+Prompt:    SCRUM-10: put both profile icons inside one small grid icon
+Decision:  The grid shows only with vendor or delivery access and lists only what the person has. Same on the website.
+Done:      Profile: grid button opens a sheet with Shop and Delivery.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Photos on shop and grocery returns
 Prompt:    SCRUM-182: damage reports with photos for shop and grocery orders
 Decision:  Same as print problem photos: private, up to 3, customer adds them while the return is open. Same on the website.
