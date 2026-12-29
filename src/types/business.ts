@@ -95,6 +95,11 @@ export interface PodTier {
 }
 
 /** One product's prices, in paise. `per_unit` uses `basePrice`; documents (`per_page`) use `bw` and `color`. */
+export interface PodOffered {
+  option: string;
+  values: string[];
+}
+
 export interface PodPrice {
   product: PodProduct;
   model: 'per_unit' | 'per_page';
@@ -104,6 +109,8 @@ export interface PodPrice {
   bw: number | null;
   color: number | null;
   extras: PodExtra[];
+  /** What customers can choose, by option, once the shop has set it. */
+  offered?: PodOffered[];
   tiers: PodTier[];
 }
 
@@ -200,6 +207,7 @@ export interface PodPriceInput {
   bw?: number | null;
   color?: number | null;
   extras?: PodExtra[];
+  offered?: PodOffered[];
   tiers?: PodTier[];
 }
 
@@ -231,7 +239,12 @@ export interface PodProductInfo {
   pricing: 'per_unit' | 'per_page';
   minQuantity: number;
   /** The values a vendor can charge extra for, by option. */
-  options: { option: string; values: string[] }[];
+  options: {
+    option: string;
+    values: string[];
+    /** Values customers see only once the shop offers them. */
+    optIn?: string[];
+  }[];
 }
 
 /** GET /v1/vendor/catalog: the lists the Add a business and setup screens choose from. */

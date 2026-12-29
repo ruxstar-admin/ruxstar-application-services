@@ -1,4 +1,4 @@
-import { addressOf, paiseOf, priceLine, rupeeInput, rupeesText } from '../pod';
+import { addressOf, offeredValues, paiseOf, priceLine, rupeeInput, rupeesText } from '../pod';
 
 describe('rupee fields', () => {
   it('keeps digits and two decimals', () => {
@@ -14,6 +14,16 @@ describe('rupee fields', () => {
     expect(rupeesText(12550)).toBe('125.50');
     expect(rupeesText(25000)).toBe('250');
     expect(rupeesText(null)).toBe('');
+  });
+});
+
+describe('offeredValues', () => {
+  const sides = { option: 'sides', values: ['Front', 'Back', 'Left sleeve'], optIn: ['Left sleeve'] };
+
+  it('starts with the usual values, then follows what the shop chose', () => {
+    expect(offeredValues(sides, undefined)).toEqual(['Front', 'Back']);
+    expect(offeredValues(sides, { offered: [{ option: 'size', values: ['M'] }] })).toEqual(['Front', 'Back']);
+    expect(offeredValues(sides, { offered: [{ option: 'sides', values: ['Left sleeve'] }] })).toEqual(['Left sleeve']);
   });
 });
 

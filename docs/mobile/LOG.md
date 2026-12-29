@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Shops choose print positions and colours
+Prompt:    Print positions (front, back, sleeves) and T-shirt colours, set up by the vendor (SCRUM-9)
+Decision:  Each product price has `offered`. New positions and fabric colours show to customers once the shop ticks them, so no shop gets one it doesn't charge for.
+Done:      `PodPriceScreen`, `vendor/lib/pod`, `types/business`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Print page ranges and preview
 Prompt:    Preview pages and validate print ranges (SCRUM-87)
 Decision:  The API cuts the PDF to the chosen pages, so the preview is what the shop gets and older vendor apps print the right pages. Locked PDFs print whole.

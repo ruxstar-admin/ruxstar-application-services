@@ -1,4 +1,4 @@
-import type { BusinessLocation, PodPrice, PodSetup } from '@/types/business';
+import type { BusinessLocation, PodPrice, PodProductInfo, PodSetup } from '@/types/business';
 
 export const OPTION_LABELS: Record<string, string> = {
   size: 'Size',
@@ -10,6 +10,10 @@ export const OPTION_LABELS: Record<string, string> = {
   binding: 'Binding',
   doubleSided: 'Double-sided',
 };
+
+/** What a shop offers for one option: its own choice, or the catalog's usual values. */
+export const offeredValues = (o: PodProductInfo['options'][number], price: Pick<PodPrice, 'offered'> | undefined) =>
+  price?.offered?.find((x) => x.option === o.option)?.values ?? o.values.filter((v) => !o.optIn?.includes(v));
 
 /** 12550 paise → "125.50"; whole rupees drop the decimals. */
 export const rupeesText = (paise: number | null | undefined) => {

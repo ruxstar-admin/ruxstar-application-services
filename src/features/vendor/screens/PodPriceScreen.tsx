@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -11,7 +12,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
-import { OPTION_LABELS, paiseOf, rupeesText } from '@/features/vendor/lib/pod';
+import { offeredValues, OPTION_LABELS, paiseOf, rupeesText } from '@/features/vendor/lib/pod';
 import { keepTyped, numberError } from '@/lib/numbers';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -58,6 +59,8 @@ function Form({
   const [extras, setExtras] = useState<Record<string, string>>(() =>
     Object.fromEntries((current?.extras ?? []).map((e) => [extraKey(e.option, e.value), rupeesText(e.price)])),
   );
+  const [offered, setOffered] = useState<Record<string, string[]>>(() => Object.fromEntries(info.options.map((o) => [o.option, offeredValues(o, current)])));
+  const offer = (option: string, values: string[]) => setOffered((now) => ({ ...now, [option]: values }));
   const [tiers, setTiers] = useState<TierRow[]>(() => (current?.tiers ?? []).map((t) => ({ from: String(t.from), price: rupeesText(t.unitPrice) })));
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -108,6 +111,11 @@ function Form({
     setErrors(found);
     setFailure(null);
     if (Object.keys(found).length) return Feedback.error();
+    const needs = perPage ? 'paperSize' : 'size';
+    if (offered[needs] && !offered[needs].length) {
+      setFailure('Offer at least one size.');
+      return;
+    }
     const extraList: PodExtra[] = Object.entries(extras).flatMap(([key, text]) => {
       const price = paiseOf(text);
       if (!price || price < 0) return [];
@@ -124,6 +132,7 @@ function Form({
             turnaroundDays: turnaround ? Number(turnaround) : null,
             ...(perPage ? { bw: paiseOf(bw), color: paiseOf(color) } : { basePrice: paiseOf(base) }),
             extras: extraList,
+            offered: info.options.map(({ option }) => ({ option, values: offered[option]! })),
             tiers: tiers.map((t) => ({ from: Number(t.from), unitPrice: paiseOf(t.price)! })),
           },
         ],
@@ -193,17 +202,34 @@ function Form({
 
       {info.options.map(({ option, values }) => (
         <View key={option} style={styles.group}>
-          <Text style={styles.section}>{`${OPTION_LABELS[option] ?? option} extras`}</Text>
-          <Text style={styles.hint}>{`Added to each ${unit}. Leave empty for no extra charge.`}</Text>
+          <Text style={styles.section}>{OPTION_LABELS[option] ?? option}</Text>
+          <Text style={styles.hint}>{`Tick what you offer. An extra is added to each ${unit}; leave it empty for no extra charge.`}</Text>
+          <TextLink
+            label={offered[option]!.length === values.length ? 'Clear all' : 'Offer all'}
+            onPress={() => offer(option, offered[option]!.length === values.length ? values.filter((v) => v === 'None') : values)}
+          />
           <View style={styles.card}>
             {values.map((value, i) => (
               <View key={value} style={[styles.extraRow, i > 0 && styles.divider]}>
-                <Text style={styles.extraLabel}>{value}</Text>
+                <View style={styles.extraLabel}>
+                  {value === 'None' ? (
+                    <Text style={styles.extraName}>{value}</Text>
+                  ) : (
+                    <Checkbox
+                      checked={offered[option]!.includes(value)}
+                      onChange={(on) => offer(option, on ? values.filter((v) => v === value || offered[option]!.includes(v)) : offered[option]!.filter((v) => v !== value))}
+                      accessibilityLabel={`Offer ${value}`}
+                    >
+                      <Text style={styles.extraName}>{value}</Text>
+                    </Checkbox>
+                  )}
+                </View>
                 <View style={styles.extraInput}>
                   <InputField
                     value={extras[extraKey(option, value)] ?? ''}
                     onChangeText={(t) => setExtras((x) => ({ ...x, [extraKey(option, value)]: keepTyped(t) }))}
                     error={(extras[extraKey(option, value)] ?? '').trim() ? numberError(extras[extraKey(option, value)] ?? '', 'rupees', { min: 0 }) : undefined}
+                    editable={offered[option]!.includes(value) || value === 'None'}
                     keyboardType="decimal-pad"
                     placeholder="+₹0"
                     accessibilityLabel={`Extra for ${value}, in rupees`}
@@ -309,7 +335,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radius.lg, borderWidth: 1, borderColor: Brand.border, backgroundColor: Brand.surface, paddingHorizontal: Spacing.three },
   extraRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.two },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Brand.border },
-  extraLabel: { ...Typography.body, color: Brand.text, flex: 1 },
+  extraLabel: { flex: 1 },
+  extraName: { ...Typography.body, color: Brand.text },
   extraInput: { width: 120 },
   tier: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
   removeTier: { height: 56, justifyContent: 'center', marginTop: 28 },
