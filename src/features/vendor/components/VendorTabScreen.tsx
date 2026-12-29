@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { Feedback } from '@/lib/haptics';
+import { NewOrders } from './NewOrders';
 
 interface VendorTabScreenProps {
   title: string;
@@ -59,6 +60,7 @@ export function VendorTabScreen({ title, onRefresh, action, children }: VendorTa
             <Text style={styles.title}>{title}</Text>
             {action}
           </View>
+          <NewOrders />
           {children}
         </ScrollView>
       </KeyboardAvoidingView>

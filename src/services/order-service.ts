@@ -13,6 +13,7 @@ import type {
   ShopOrderView,
   ShopStatus,
   TeamOrder,
+  WaitingOrder,
 } from '@/types/order';
 
 const UPLOAD_TIMEOUT_MS = 3 * 60_000;
@@ -58,6 +59,8 @@ export const OrderService = {
 export const ShopOrderService = {
   list: (token: string, filters: { view?: ShopOrderView; business?: string }, cursor?: string) =>
     apiGetPage<ShopOrder>('/v1/vendor/orders', token, { ...filters, cursor }),
+  /** Paid orders not accepted yet, in print, shops and groceries, the soonest to run out first. */
+  waiting: async (token: string) => (await apiGetPage<WaitingOrder>('/v1/vendor/orders/waiting', token)).items,
   get: (token: string, orderId: string) => apiGet<ShopOrder>(`/v1/vendor/orders/${id(orderId)}`, token),
   move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions) =>
     apiPost<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/status`, { status, ...(reason ? { reason } : {}) }, token, options),

@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — New order alert in the vendor portal (SCRUM-16)
+Prompt:    Ring, vibrate and flash for a new order with the time left to accept it.
+Decision:  Same alert as the website's vendor portal; once per order, up to 30 seconds, while a portal tab is open. Phone notifications already cover a closed app.
+Done:      NewOrders on every vendor tab, new-orders.ts with tests, new-order.wav (made for Ruxstar).
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Staff can recover stopped deliveries (SCRUM-213)
 Prompt:    Show staff why a rider trip was cancelled and let them send the order again.
 Decision:  Same rules as the shop's own choice, so never two riders; up to 3 Ruxstar partners an order; the customer pays nothing more.

@@ -141,6 +141,15 @@ export interface ShopDelivery extends OrderDelivery {
 }
 
 /** GET …/orders/:id/delivery: who can take a ready order. The shop can always deliver it itself. */
+/** A paid order the vendor hasn't accepted yet. */
+export interface WaitingOrder {
+  id: string;
+  kind: 'print' | 'shop' | 'grocery';
+  orderNo: number;
+  shop: string;
+  acceptBy: string;
+}
+
 export interface DeliveryOptions {
   orderStatus: OrderStatus;
   canAssign: boolean;
