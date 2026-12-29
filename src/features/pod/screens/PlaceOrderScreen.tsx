@@ -437,6 +437,10 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         </Pressable>
       ) : null}
 
+      {terms.data ? (
+        <Text style={styles.faint}>{`Files are deleted ${terms.data.filesDays} days after delivery, or soon after an order is cancelled. A file you upload and don't order is deleted after 24 hours.`}</Text>
+      ) : null}
+
       <Text style={styles.overline}>Deliver to</Text>
       <AddressFields
         address={address}

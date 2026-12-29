@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Print files expire for everyone
+Prompt:    Expired print files stop opening, and the upload says how long files are kept (SCRUM-88)
+Decision:  The API refuses expired files to the customer too, so the order screen no longer offers to open them.
+Done:      `PlaceOrderScreen`, `PodTrackingScreen`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Shops choose print positions and colours
 Prompt:    Print positions (front, back, sleeves) and T-shirt colours, set up by the vendor (SCRUM-9)
 Decision:  Each product price has `offered`. New positions and fabric colours show to customers once the shop ticks them, so no shop gets one it doesn't charge for.
