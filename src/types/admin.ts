@@ -442,6 +442,37 @@ export interface HeldOrder {
   partner: { rider: { id: string; name: string }; amount: number; releaseAt: string; held: boolean } | null;
 }
 
+/** A refund, in any module, that hasn't gone through. `failed`: Cashfree turned it down and it waits to be sent again. */
+export interface StaffRefund {
+  id: string;
+  module: BusinessModule;
+  order: { id: string; orderNo: number; label: string };
+  business: string;
+  customer: { id: string; name: string };
+  /** Paise. */
+  amount: number;
+  reason: string | null;
+  status: 'failed' | 'pending' | 'done';
+  attempts: number;
+  lastError: string | null;
+  lastTriedAt: string | null;
+  at: string;
+  expectedBy: string;
+  overdue: boolean;
+}
+
+/** A payment event from Cashfree that belongs to no order. */
+export interface UnmatchedPayment {
+  id: string;
+  gatewayOrderId: string;
+  type: string;
+  /** Paise. */
+  amount: number | null;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+}
+
 // Audit log.
 
 export interface AuditEntry {

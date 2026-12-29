@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Failed refunds in the console
+Prompt:    A place for staff to see failed refunds and send them again (SCRUM-116)
+Decision:  Same tabs and wording as the website: Failed, On the way, Unmatched payments. Sending again is safe to repeat.
+Done:      `RefundsScreen`, `admin-service`, `types/admin`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Print files expire for everyone
 Prompt:    Expired print files stop opening, and the upload says how long files are kept (SCRUM-88)
 Decision:  The API refuses expired files to the customer too, so the order screen no longer offers to open them.

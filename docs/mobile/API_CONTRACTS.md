@@ -104,6 +104,8 @@ Types: `src/types/chat.ts`. Service: `src/services/chat-service.ts`.
 | `POST /ruxstar/reports/orders/{id}/settle` | `{ outcome: refund_full \| refund_partial \| dismiss, amount?, note }` | `StaffOrder` | `orders.manage`, `Idempotency-Key`. A full refund moves the order to `refunded` |
 | `GET /ruxstar/payouts` · `POST /ruxstar/payouts/{id}/check` | `?status=pending\|failed\|paid&cursor` · – | `Page<StaffPayout>` · `StaffPayout` | `payouts.view` · `payouts.manage`. Check answers `CONFLICT` once paid or failed. `payee` is `vendor` or `partner` (a delivery partner's) |
 | `GET /ruxstar/held-orders` · `POST /ruxstar/held-orders/{id}/release` | `?orderNo&cursor` · `{ reason }` (5 to 300) | `Page<HeldOrder>` · `{ id, orderNo, amount, releasedAt }` | `payouts.view` · `payouts.manage`, `Idempotency-Key`. `ORDER_STATE` while a problem is open or once released. `partner` is set while a delivery partner's pay on the order is on hold |
+| `GET /ruxstar/refunds` · `POST /ruxstar/refunds/{id}/retry` | `?status=failed\|pending` · `{ module }` | `Page<StaffRefund>` (up to 100) · `StaffRefund` | `orders.view` · `orders.manage`, `Idempotency-Key`. Sent again only once Cashfree says the last attempt failed; `CONFLICT` once done |
+| `GET /ruxstar/unmatched-payments` | – | `Page<UnmatchedPayment>` (up to 100) | `orders.view`. Cashfree payments that belong to no order |
 | `PATCH /ruxstar/modules/ledger` | `{ payoutFee?, minPayout? }` (paise) | `ModuleSettings` with `payouts{ fee, minimum }` | `modules.manage`. The minimum must be at least ₹1 more than the fee |
 
 ## Coupons (real API — `/v1`, decision 41)

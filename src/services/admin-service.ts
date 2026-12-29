@@ -27,6 +27,8 @@ import type {
   ReviewTrack,
   StaffMember,
   StaffPayout,
+  StaffRefund,
+  UnmatchedPayment,
   Stats,
   StatsModule,
 } from '@/types/admin';
@@ -99,6 +101,12 @@ export const AdminService = {
   /** The reason (5 to 300 characters) goes to the audit log; the vendor is told it was released early. */
   releaseHeld: (token: string, id: string, reason: string, key: string) =>
     apiPost<{ id: string; orderNo: number; amount: number; releasedAt: string }>(`/v1/ruxstar/held-orders/${id}/release`, { reason }, token, keyed(key)),
+
+  refunds: (token: string, status: 'failed' | 'pending') => apiGetPage<StaffRefund>('/v1/ruxstar/refunds', token, { status }),
+  /** Cashfree is asked about the last attempt first, so the customer is never refunded twice. */
+  retryRefund: (token: string, refund: StaffRefund, key: string) =>
+    apiPost<StaffRefund>(`/v1/ruxstar/refunds/${refund.id}/retry`, { module: refund.module }, token, keyed(key)),
+  unmatchedPayments: (token: string) => apiGetPage<UnmatchedPayment>('/v1/ruxstar/unmatched-payments', token),
 
   /** Ruxstar's coupons (the default) or vendors', or the one with this code. */
   coupons: (token: string, funder: CouponFunder, code?: string, cursor?: string) =>
