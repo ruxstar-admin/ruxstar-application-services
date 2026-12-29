@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Print extras named in the price
+Prompt:    What is the extra ₹1 on a one-page order (SCRUM-5)
+Decision:  The API sends `extras` (option, value, price) with a price. Older orders have none and keep the "Extras" line.
+Done:      `pod/lib/order`, `types/order`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Print payment terms summary
 Prompt:    Make print payment terms easier to scan before consent (SCRUM-147)
 Decision:  `vendorSummary` reads the same live terms as the full list, which opens under "Read the full terms".

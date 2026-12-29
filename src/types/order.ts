@@ -87,6 +87,8 @@ export interface OrderPrice {
   units: number;
   unitPrice: number;
   extrasPerUnit: number;
+  /** The chosen options `extrasPerUnit` adds up. Missing on older orders. */
+  extras?: { option: string; value: string; price: number }[];
   items: number;
   discount: number;
   coupon: AppliedCoupon | null;

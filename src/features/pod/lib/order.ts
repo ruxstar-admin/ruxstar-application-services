@@ -102,13 +102,18 @@ export function choiceLine(order: Pick<Order, 'options' | 'colour'>): string {
 export const quantityLine = (order: Pick<Order, 'pricing' | 'quantity' | 'productLabel'>) =>
   order.pricing === 'per_page' ? `${order.quantity} ${order.quantity === 1 ? 'copy' : 'copies'}` : `${order.productLabel} × ${order.quantity}`;
 
+/** "Paper size A4"; a double-sided choice already says what it is. */
+const optionLine = (option: string, value: string) => (option === 'doubleSided' ? value : `${OPTION_LABELS[option] ?? option} ${value}`);
+
 /** Itemised lines for a price, in paise. A coupon's line is `negative`: it comes off the items. */
 export function priceLines(price: OrderPrice, pricing: 'per_unit' | 'per_page') {
   const unit = pricing === 'per_page' ? (price.units === 1 ? 'page' : 'pages') : price.units === 1 ? 'piece' : 'pieces';
   const lines: { label: string; amount: number; negative?: boolean }[] = [
     { label: `${price.units} ${unit} × ${money(price.unitPrice)}`, amount: price.units * price.unitPrice },
   ];
-  if (price.extrasPerUnit) lines.push({ label: `Extras, ${money(price.extrasPerUnit)} each`, amount: price.units * price.extrasPerUnit });
+  if (price.extras?.length) {
+    for (const e of price.extras) lines.push({ label: `${optionLine(e.option, e.value)}, ${money(e.price)} each`, amount: price.units * e.price });
+  } else if (price.extrasPerUnit) lines.push({ label: `Extras, ${money(price.extrasPerUnit)} each`, amount: price.units * price.extrasPerUnit });
   if (price.discount && price.coupon) lines.push({ label: `Coupon ${price.coupon.code} · ${price.coupon.label}`, amount: price.discount, negative: true });
   if (price.platformFee) lines.push({ label: 'Platform fee', amount: price.platformFee });
   if (price.delivery) lines.push({ label: price.deliveryKm ? `Delivery · ${price.deliveryKm} km` : 'Delivery', amount: price.delivery });

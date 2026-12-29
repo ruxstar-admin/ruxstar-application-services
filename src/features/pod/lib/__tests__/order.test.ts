@@ -69,6 +69,18 @@ describe('priceLines', () => {
     expect(priceLines(price({ delivery: 3000 }), 'per_unit').at(-1)).toEqual({ label: 'Delivery', amount: 3000 });
   });
 
+  it('names each option that costs extra, and keeps the old line for older orders', () => {
+    const extras = [
+      { option: 'paperSize', value: 'A4', price: 100 },
+      { option: 'doubleSided', value: 'Double-sided', price: 50 },
+    ];
+    expect(priceLines(price({ extrasPerUnit: 150, extras }), 'per_page').slice(1)).toEqual([
+      { label: 'Paper size A4, ₹1 each', amount: 200 },
+      { label: 'Double-sided, ₹0.50 each', amount: 100 },
+    ]);
+    expect(priceLines(price({ extrasPerUnit: 150 }), 'per_page')[1]).toEqual({ label: 'Extras, ₹1.50 each', amount: 300 });
+  });
+
   it('leaves free delivery out', () => {
     expect(priceLines(price(), 'per_unit').some((l) => l.label.startsWith('Delivery'))).toBe(false);
   });
