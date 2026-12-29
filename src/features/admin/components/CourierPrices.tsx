@@ -38,6 +38,7 @@ export function CourierPrices({ kind, id, parcel, busy, onBook }: CourierPricesP
                 name={o.name}
                 title={`${o.name} · ${money(o.charge)}`}
                 subtitle={offerLine(o)}
+                lines={4}
                 right={o.id === chosen?.id ? <Badge label="Picked" tone="accent" /> : undefined}
                 onPress={o.affordable && !busy ? () => setPicked(o.id) : undefined}
               />

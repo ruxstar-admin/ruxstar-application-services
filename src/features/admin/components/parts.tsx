@@ -69,6 +69,7 @@ export function Row({
   avatarUrl,
   title,
   subtitle,
+  lines = 1,
   right,
   onPress,
 }: {
@@ -76,6 +77,8 @@ export function Row({
   avatarUrl?: string | null;
   title: string;
   subtitle?: string;
+  /** The most lines the subtitle may take. */
+  lines?: number;
   right?: ReactNode;
   onPress?: () => void;
 }) {
@@ -95,7 +98,7 @@ export function Row({
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.muted} numberOfLines={1}>
+          <Text style={styles.muted} numberOfLines={lines}>
             {subtitle}
           </Text>
         ) : null}

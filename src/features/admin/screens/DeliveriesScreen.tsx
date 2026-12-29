@@ -56,6 +56,7 @@ function Deliveries({ status, kind, q }: { status: DeliveryTab; kind: DeliveryKi
               name={d.business.name}
               title={`#${d.orderNo} · ${d.item}`}
               subtitle={`${deliveryLine(d)}\n${[`Trip: ${wayText(d)}`, d.handler && `With ${d.handler.name}`, timeAgo(d.since)].filter(Boolean).join(' · ')}`}
+              lines={4}
               right={<Badge label={d.late ? LATE_TEXT : d.courier?.failed ? 'Delivery failed' : orderStatusText(d.orderStatus)} tone={d.late || d.courier?.failed ? 'error' : 'neutral'} />}
               onPress={() => setOpen(expanded ? null : d.id)}
             />
@@ -98,7 +99,7 @@ function Charges() {
       ListEmptyComponent={<EmptyState icon="receipt-outline" title={NO_CHARGES} />}
       renderItem={({ item: c }) => (
         <Card>
-          <Row name={c.business} title={`#${c.orderNo} · ${KIND_LABEL[c.kind]}`} subtitle={`${chargeLine(c)}\n${chargeText(c)} ${timeAgo(c.at)}`} />
+          <Row name={c.business} title={`#${c.orderNo} · ${KIND_LABEL[c.kind]}`} subtitle={`${chargeLine(c)}\n${chargeText(c)} ${timeAgo(c.at)}`} lines={5} />
         </Card>
       )}
     />
