@@ -1,5 +1,5 @@
 import type { StaffTrip } from '@/types/admin';
-import { canStop, cancelText, orderStatusText, tripStatusText, tripWho, triesText } from '../deliveries';
+import { canStop, cancelText, courierHasIt, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText } from '../deliveries';
 
 const trip = (over: Partial<StaffTrip> = {}): StaffTrip => ({ id: 't1', carrier: 'partner', status: 'offered', rider: null, cancel: null, timeline: [], ...over });
 
@@ -15,6 +15,18 @@ describe('deliveries', () => {
     expect(tripWho(t)).toBe('Ruxstar partner · Asha');
     expect(cancelText(t)).toBe('Cancelled by the rider: Tyre puncture');
     expect(cancelText(trip())).toBeNull();
+  });
+
+  it('names the courier that has the parcel, and checks its details before sending', () => {
+    const courier = { name: 'Blue Dart', reference: 'AWB12345', trackingUrl: null, at: '2026-12-29T10:00:00Z' };
+    expect(wayText({ trip: trip(), courier })).toBe('Blue Dart · AWB12345');
+    expect(wayText({ trip: null, courier: null })).toBe('No rider sent yet');
+    expect([courierHasIt({ courier, orderStatus: 'out_for_delivery' }), courierHasIt({ courier, orderStatus: 'delivered' })]).toEqual([true, false]);
+    const slip = { name: 'Blue Dart', reference: 'AWB12345', trackingUrl: '' };
+    expect(slipProblem(slip)).toBeNull();
+    expect(slipProblem({ ...slip, name: ' ' })).toMatch(/courier company/);
+    expect(slipProblem({ ...slip, reference: 'A 1' })).toMatch(/tracking number/);
+    expect(slipProblem({ ...slip, trackingUrl: 'http://x.test' })).toMatch(/https/);
   });
 
   it('stops a trip only before the rider has the parcel', () => {

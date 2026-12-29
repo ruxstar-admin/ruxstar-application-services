@@ -9,7 +9,7 @@ import type { HallsRuleSettings } from './halls';
 import type { StaysRuleSettings } from './stays';
 import type { GigsRuleSettings } from './gigs';
 import type { ShopRuleSettings } from './store';
-import type { DeliveryOptions } from './order';
+import type { DeliveryOptions, OrderCourier } from './order';
 import type { TurfRuleSettings } from './turf';
 
 export type Permission =
@@ -491,6 +491,12 @@ export interface StaffDelivery {
   to: string;
   trip: StaffTrip | null;
   since: string;
+  /** Waiting over an hour to be accepted or sent. */
+  late: boolean;
+  /** The courier company that has it, when the team booked one. */
+  courier: OrderCourier | null;
+  /** Who on the Ruxstar team is looking after it. */
+  handler: { id: string; name: string; at: string } | null;
 }
 
 export interface StaffDeliveryDetail extends StaffDelivery {
@@ -501,7 +507,20 @@ export interface StaffDeliveryDetail extends StaffDelivery {
   options: DeliveryOptions;
 }
 
-export type DeliveryAct = { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' };
+export type DeliveryAct = { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
+
+export type CourierSlip = {
+  name: string;
+  reference: string;
+  trackingUrl: string | null;
+};
+
+export interface DeliveryFilter {
+  status: 'new' | 'waiting' | 'stopped' | 'moving';
+  kind?: DeliveryKind;
+  /** A shop, a city or an order number. */
+  q?: string;
+}
 
 /** A payment event from Cashfree that belongs to no order. */
 export interface UnmatchedPayment {

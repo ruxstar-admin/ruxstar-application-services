@@ -18,6 +18,7 @@ import { OrderInvoices } from '@/features/invoices/components/OrderInvoices';
 import { DeliverySection } from '@/features/vendor/components/DeliverySection';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { CourierCard } from '@/features/pod/components/CourierCard';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
@@ -170,6 +171,7 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
         </>
       ) : null}
 
+      {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
       {!pickup ? <DeliverySection order={order} desk={desk} canManage={can('move')} onChanged={setOrder} ready={order.status === 'packed'} /> : null}
 
       <Section title="Items" />

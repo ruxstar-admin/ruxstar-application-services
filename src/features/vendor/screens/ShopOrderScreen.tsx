@@ -24,6 +24,7 @@ import { contactSupport } from '@/features/support/lib/support';
 import { DeliverySection, type DeliveryDesk } from '@/features/vendor/components/DeliverySection';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { CourierCard } from '@/features/pod/components/CourierCard';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { IdempotentAttempt, keepIdempotencyKey, newIdempotencyKey, type WriteOptions } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
@@ -215,6 +216,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
         </View>
       ) : null}
 
+      {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
       {order.method !== 'pickup' ? <DeliverySection order={order} desk={desk} canManage={can('orders.move')} onChanged={onChanged} /> : null}
 
       {!closed ? (

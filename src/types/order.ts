@@ -127,6 +127,14 @@ export interface OrderDelivery {
   rider: { name: string; avatarUrl: string | null; phone: string; vehicle: { type: VehicleType; number: string } } | null;
 }
 
+/** A courier company the Ruxstar team booked for an order. */
+export interface OrderCourier {
+  name: string;
+  reference: string;
+  trackingUrl: string | null;
+  at: string;
+}
+
 /** The customer gives the code to the rider at the door; null once delivered or cancelled. */
 export interface CustomerDelivery extends OrderDelivery {
   dropCode: string | null;
@@ -217,6 +225,8 @@ export interface Order {
   updatedAt: string;
   price: OrderPrice;
   delivery: CustomerDelivery | null;
+  /** Set when a courier company has it. */
+  courier?: OrderCourier | null;
 }
 
 /** The same order as the shop sees it, with Ruxstar's commission and the shop's payout. */

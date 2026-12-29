@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Courier deliveries and the staff delivery list
+Prompt:    SCRUM-179, 182, 183: send orders by courier with a tracking number, and give staff a fuller delivery list
+Decision:  Staff record a courier they booked themselves; nothing is booked or paid from the app. Same screens and wording as the website.
+Done:      CourierCard on order screens; courier, take back and deliver steps, search, New tab, late mark and who is looking after it on Deliveries.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Delivery partner application (SCRUM-113)
 Prompt:    Give the application a number and steps, and check the applicant's area.
 Decision:  One application per person, as before; the number comes from it. An area without partners can still apply, and can ask to be told when they start.

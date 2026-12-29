@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Spacing } from '@/constants/theme';
 import { money } from '@/features/vendor/lib/pod';
@@ -11,16 +13,46 @@ import { IdempotentAttempt } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { AdminService } from '@/services/admin-service';
-import type { DeliveryAct, DeliveryKind, StaffDeliveryDetail } from '@/types/admin';
+import { useAuthStore } from '@/stores/auth-store';
+import type { CourierSlip, DeliveryAct, DeliveryKind, StaffDeliveryDetail } from '@/types/admin';
 import { useCan } from '../access';
-import { cancelText, canStop, orderStatusText, triesText, tripStatusText, tripWho } from '../lib/deliveries';
+import { cancelText, canStop, courierHasIt, LATE_TEXT, orderStatusText, slipProblem, triesText, tripStatusText, tripWho } from '../lib/deliveries';
 import { Fact, Facts, Note, ReasonSheet, errorText } from './parts';
 
 const DONE: Record<DeliveryAct['do'], string> = {
   assign: 'Sent. The shop and the customer have been told.',
   stop: 'Trip stopped. The rider and the shop have been told.',
   'ask-shop': 'The shop has been asked to deliver it.',
+  courier: 'Saved. The shop and the customer can see the tracking number.',
+  'courier-delivered': 'Marked delivered. The shop and the customer have been told.',
+  'courier-back': 'Taken back. Send it another way now.',
+  handle: 'Saved. The rest of the team can see it.',
 };
+
+/** The courier company, tracking number and link, for a parcel the team booked itself. */
+function CourierForm({ start, busy, onSubmit }: { start: StaffDeliveryDetail['courier']; busy: boolean; onSubmit: (slip: CourierSlip) => void }) {
+  const [slip, setSlip] = useState({ name: start?.name ?? '', reference: start?.reference ?? '', trackingUrl: start?.trackingUrl ?? '' });
+  const [problem, setProblem] = useState<string | null>(null);
+  const set = (part: Partial<typeof slip>) => {
+    setSlip((s) => ({ ...s, ...part }));
+    setProblem(null);
+  };
+  const submit = () => {
+    const wrong = slipProblem(slip);
+    if (wrong) setProblem(wrong);
+    else onSubmit({ name: slip.name.trim(), reference: slip.reference.trim(), trackingUrl: slip.trackingUrl.trim() || null });
+  };
+  return (
+    <>
+      <Note>Book the parcel with the courier first. This only records it here: nothing is booked or paid.</Note>
+      <InputField label="Courier company" value={slip.name} onChangeText={(name) => set({ name })} maxLength={60} placeholder="For example: Shiprocket, Blue Dart" autoCorrect={false} />
+      <InputField label="Tracking number" value={slip.reference} onChangeText={(reference) => set({ reference })} maxLength={40} autoCapitalize="characters" autoCorrect={false} />
+      <InputField label="Tracking link (optional)" value={slip.trackingUrl} onChangeText={(trackingUrl) => set({ trackingUrl })} maxLength={500} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+      {problem ? <ErrorBanner message={problem} /> : null}
+      <PrimaryButton label={start ? 'Save tracking' : 'Send by courier'} loading={busy} onPress={submit} />
+    </>
+  );
+}
 
 /** One order's trips for the Ruxstar team: who had it, why a trip stopped, and sending it again. */
 export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id: string; onChanged?: (after: StaffDeliveryDetail) => void }) {
@@ -29,6 +61,8 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
   const { data: d, loading, error, reload, setData } = useAsyncResource(() => AdminService.delivery(token, kind, id), id);
   const [busy, setBusy] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [form, setForm] = useState<'courier' | 'back' | null>(null);
+  const me = useAuthStore((s) => s.userId);
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const key = useRef(new IdempotentAttempt());
@@ -43,12 +77,14 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
       Feedback.success();
       setData(after);
       setStopping(false);
+      setForm(null);
       setDone(DONE[what.do]);
       onChanged?.(after);
     } catch (err) {
       Feedback.error();
       key.current.settle(err);
       setStopping(false);
+      setForm(null);
       setFailure(errorText(err));
     } finally {
       setBusy(null);
@@ -61,8 +97,10 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
         <View style={styles.panel}>
           <Facts>
             <Fact label="Order" value={orderStatusText(d.orderStatus)} />
-            <Fact label="Rider trip" value={tripStatusText(d.trip)} warn={d.trip?.status === 'cancelled'} />
+            {d.courier ? <Fact label="Courier" value={`${d.courier.name} · ${d.courier.reference}`} /> : <Fact label="Rider trip" value={tripStatusText(d.trip)} warn={d.trip?.status === 'cancelled'} />}
             <Fact label="Tries" value={triesText(d.partnerTriesLeft)} warn={d.partnerTriesLeft === 0} />
+            <Fact label="Looked after by" value={d.handler ? d.handler.name : 'Nobody yet'} />
+            {d.late ? <Fact label="Late" value={LATE_TEXT} warn /> : null}
           </Facts>
           {d.trips.map((t) => (
             <Note key={t.id}>{[tripWho(t), cancelText(t) ?? tripStatusText(t), formatDateTime(t.cancel?.at ?? t.timeline[t.timeline.length - 1]!.at)].join(' · ')}</Note>
@@ -92,6 +130,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
                   />
                 ))}
               <PrimaryButton label="Ask the shop to deliver" variant="outline" loading={busy === 'shop'} disabled={busy !== null} onPress={() => void act('shop', { do: 'ask-shop' })} />
+              <PrimaryButton label="Send by courier" variant="outline" disabled={busy !== null} onPress={() => setForm('courier')} />
               <Note>
                 {d.options.partner.available
                   ? `${d.options.partner.online} partners online. ${money(d.options.partner.pay)} comes out of the shop’s share. The customer pays nothing more.`
@@ -99,6 +138,36 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
               </Note>
             </>
           ) : null}
+          {canManage && courierHasIt(d) ? (
+            <>
+              <PrimaryButton label="Mark delivered" loading={busy === 'delivered'} disabled={busy !== null} onPress={() => void act('delivered', { do: 'courier-delivered' })} />
+              <PrimaryButton label="Change tracking" variant="outline" disabled={busy !== null} onPress={() => setForm('courier')} />
+              <PrimaryButton label="Take it back" variant="outline" disabled={busy !== null} onPress={() => setForm('back')} />
+            </>
+          ) : null}
+          {canManage ? (
+            <PrimaryButton
+              label={d.handler && d.handler.id === me ? 'Stop looking after it' : 'I’m looking after this'}
+              variant="outline"
+              loading={busy === 'handle'}
+              disabled={busy !== null}
+              onPress={() => void act('handle', { do: 'handle', on: !(d.handler && d.handler.id === me) })}
+            />
+          ) : null}
+          <BottomSheet visible={form === 'courier'} onClose={() => setForm(null)} title="Send by courier">
+            <CourierForm start={courierHasIt(d) ? d.courier : null} busy={busy === 'courier'} onSubmit={(body) => void act('courier', { do: 'courier', body })} />
+          </BottomSheet>
+          <ReasonSheet
+            visible={form === 'back'}
+            title="Take it back from the courier?"
+            message="The shop reads your reason. Cancel the booking with the courier too."
+            prompt="Reason"
+            placeholder="For example: the courier couldn’t find the address."
+            confirmLabel="Take it back"
+            loading={busy === 'back'}
+            onConfirm={(reason) => void act('back', { do: 'courier-back', reason })}
+            onCancel={() => setForm(null)}
+          />
           {canManage && canStop(d.trip) ? <PrimaryButton label="Stop this trip" variant="outline" disabled={busy !== null} onPress={() => setStopping(true)} /> : null}
           <ReasonSheet
             visible={stopping}

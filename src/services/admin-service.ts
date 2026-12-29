@@ -28,6 +28,7 @@ import type {
   StaffMember,
   StaffPayout,
   DeliveryAct,
+  DeliveryFilter,
   DeliveryKind,
   StaffDelivery,
   StaffDeliveryDetail,
@@ -51,6 +52,9 @@ const keyed = (idempotencyKey: string) => ({ idempotencyKey });
  * The Ruxstar console, `/v1/ruxstar`. The API checks every permission itself; `getAccess` only tells
  * the app which sections to show. Every write takes an idempotency key, reused when that action is retried.
  */
+const deliveryBody = (act: DeliveryAct) =>
+  act.do === 'assign' || act.do === 'courier' ? act.body : act.do === 'stop' || act.do === 'courier-back' ? { reason: act.reason } : act.do === 'handle' ? { on: act.on } : undefined;
+
 export const AdminService = {
   getAccess: (token: string) => apiGet<Access>('/v1/ruxstar/access', token),
   getOverview: (token: string) => apiGet<Overview>('/v1/ruxstar/overview', token),
@@ -110,11 +114,11 @@ export const AdminService = {
   /** Cashfree is asked about the last attempt first, so the customer is never refunded twice. */
   retryRefund: (token: string, refund: StaffRefund, key: string) =>
     apiPost<StaffRefund>(`/v1/ruxstar/refunds/${refund.id}/retry`, { module: refund.module }, token, keyed(key)),
-  deliveries: (token: string, status: 'stopped' | 'waiting' | 'moving') => apiGetPage<StaffDelivery>('/v1/ruxstar/deliveries', token, { status }),
+  deliveries: (token: string, filter: DeliveryFilter) => apiGetPage<StaffDelivery>('/v1/ruxstar/deliveries', token, { ...filter }),
   delivery: (token: string, kind: DeliveryKind, id: string) => apiGet<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}`, token),
-  /** Sends the order again, stops its trip before pickup, or asks the shop to deliver it. An order never has two riders. */
+  /** Sends the order again, by a rider, the shop or a courier, or stops the way it is going. An order never goes two ways at once. */
   actOnDelivery: (token: string, kind: DeliveryKind, id: string, act: DeliveryAct, key: string) =>
-    apiPost<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}/${act.do}`, act.do === 'assign' ? act.body : act.do === 'stop' ? { reason: act.reason } : undefined, token, keyed(key)),
+    apiPost<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}/${act.do}`, deliveryBody(act), token, keyed(key)),
   unmatchedPayments: (token: string) => apiGetPage<UnmatchedPayment>('/v1/ruxstar/unmatched-payments', token),
 
   /** Ruxstar's coupons (the default) or vendors', or the one with this code. */

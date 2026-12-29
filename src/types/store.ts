@@ -6,7 +6,7 @@
 import type { AppliedCoupon, CouponCheck } from './coupon';
 import type { GroceryDelivery, GroceryInfo, GroceryPack, OrderSlot, SlotPick } from './grocery';
 import type { InvoiceRef } from './invoice';
-import type { CustomerDelivery, GeoPoint, OrderAddress, ShopDelivery } from './order';
+import type { CustomerDelivery, GeoPoint, OrderAddress, ShopDelivery, OrderCourier } from './order';
 import type { Rating } from './review';
 
 /** The two businesses on the store engine: local shops and groceries. */
@@ -284,6 +284,8 @@ interface StoreOrderBase {
   /** Paid: refunded if the shop hasn't accepted by then. */
   acceptBy: string | null;
   deliveredAt: string | null;
+  /** Set when a courier company has it. */
+  courier?: OrderCourier | null;
   returnRule: string;
   /** The last moment to ask for a return. */
   returnUntil: string | null;

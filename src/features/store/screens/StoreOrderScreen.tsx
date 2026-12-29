@@ -21,6 +21,7 @@ import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
 import { mapsUrl } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { CourierCard } from '@/features/pod/components/CourierCard';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { withActionKey } from '@/lib/api-client';
@@ -205,8 +206,9 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
         </>
       ) : null}
 
-      {order.delivery ? <RiderCard delivery={order.delivery} code={order.delivery.dropCode} /> : null}
-      {!pickup && !order.delivery && order.status === 'out_for_delivery' ? <Notice text={`The ${words.place}’s own team is bringing it.`} /> : null}
+      {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
+      {order.delivery && !order.courier ? <RiderCard delivery={order.delivery} code={order.delivery.dropCode} /> : null}
+      {!pickup && !order.delivery && !order.courier && order.status === 'out_for_delivery' ? <Notice text={`The ${words.place}’s own team is bringing it.`} /> : null}
 
       {order.return ? <ReturnCard order={order} place={words.place} /> : null}
       {order.canReturn ? (
