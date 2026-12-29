@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { AllBusinesses } from '../components/AllBusinesses';
+import { NearestShopCard } from '@/features/pod/components/NearestShopCard';
 import { ShopCardView } from '@/features/pod/components/ShopCardView';
 import { PropertyResults } from '@/features/stays/components/PropertyResults';
 import { StoreResults } from '@/features/store/components/StoreResults';
@@ -79,6 +80,7 @@ function Results({ filters }: { filters: ShopFilters }) {
       data={list.items}
       keyExtractor={(s) => s.id}
       contentContainerStyle={styles.list}
+      ListHeaderComponent={<NearestShopCard key={filters.product ?? ''} product={filters.product ?? null} />}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"

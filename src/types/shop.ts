@@ -72,6 +72,12 @@ export interface DeliveryFee {
   perKm: number;
 }
 
+/** GET /v1/pod/shops/nearest: the nearest open shop that prints it, and about how far by road. */
+export interface NearestShop {
+  shop: ShopCard;
+  km: number;
+}
+
 export type ShopFilters = {
   city?: string;
   product?: PodProduct;
