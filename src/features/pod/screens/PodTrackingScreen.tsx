@@ -42,6 +42,7 @@ import {
 } from '@/features/pod/lib/order';
 import { pickupLine } from '@/features/pod/lib/shop';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
+import { RateDeliveryCard } from '@/features/reviews/components/RateDeliveryCard';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
 import { contactSupport } from '@/features/support/lib/support';
 import { money } from '@/features/vendor/lib/pod';
@@ -264,6 +265,7 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
         </View>
       ) : null}
 
+      <RateDeliveryCard order={order} save={(body) => OrderService.rateDelivery(token, order.id, body)} onSaved={onChanged} />
       {order.deliveredAt ? <RateOrderCard order={{ id: order.id, name: order.shop.name, reviewUntil: order.reviewUntil }} /> : null}
 
       {partials.length ? (

@@ -17,6 +17,7 @@ import { timeText } from '@/features/events/lib/events';
 import { errorText } from '@/features/events/lib/messages';
 import { OrderInvoices } from '@/features/invoices/components/OrderInvoices';
 import { RiderCard } from '@/features/pod/components/RiderCard';
+import { RateDeliveryCard } from '@/features/reviews/components/RateDeliveryCard';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
 import { mapsUrl } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
@@ -274,6 +275,7 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
         />
       ) : null}
 
+      <RateDeliveryCard order={order} save={(body) => api.rateDelivery(token, order.id, body)} onSaved={setOrder} />
       {order.reviewable
         .filter((p) => p.canReview)
         .map((p) => (

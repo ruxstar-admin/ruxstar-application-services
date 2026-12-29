@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
@@ -10,16 +10,17 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
+import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { DeliveryKind } from '@/types/admin';
 import { DeliveryPanel } from '../components/DeliveryPanel';
-import { Card, Row, consoleStyles, errorText } from '../components/parts';
-import { CHARGES_TAB, DELIVERY_TABS, KIND_LABEL, LATE_TEXT, NO_CHARGES, NO_DELIVERIES, chargeLine, chargeText, deliveryLine, orderStatusText, wayText, type DeliveryTab } from '../lib/deliveries';
+import { Card, Fact, Facts, Row, consoleStyles, errorText } from '../components/parts';
+import { CAPPED_NOTE, CHARGES_TAB, DELIVERY_TABS, KIND_LABEL, LATE_TEXT, NO_CHARGES, NO_DELIVERIES, NO_REPORT, REPORT_DAYS, REPORT_NOTE, REPORT_TAB, chargeLine, chargeText, deliveryLine, orderStatusText, reportFacts, reportTitle, wayText, type DeliveryTab } from '../lib/deliveries';
 
-const TABS = [...DELIVERY_TABS, CHARGES_TAB].map((t) => ({ key: t.value, label: t.label }));
+const TABS = [...DELIVERY_TABS, CHARGES_TAB, REPORT_TAB].map((t) => ({ key: t.value, label: t.label }));
 const KINDS: { key: DeliveryKind | 'all'; label: string }[] = [{ key: 'all', label: 'Every kind' }, ...(Object.keys(KIND_LABEL) as DeliveryKind[]).map((k) => ({ key: k, label: KIND_LABEL[k] }))];
 const SEARCH_DELAY_MS = 300;
 
@@ -106,10 +107,55 @@ function Charges() {
   );
 }
 
+const DAYS = REPORT_DAYS.map((n) => ({ key: String(n), label: `Last ${n} days` }));
+const cityName = (city: string) => city.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
+/** How each way of delivering did, by city. A report only. */
+function Report() {
+  const token = useAuthToken();
+  const [days, setDays] = useState('30');
+  const [city, setCity] = useState('');
+  const { data, loading, error, reload } = useAsyncResource(() => AdminService.deliveryReport(token, Number(days), city || undefined), `${days}|${city}`);
+  const cities = [{ key: '', label: 'Every city' }, ...[...new Set([...(data?.cities ?? []), ...(city ? [city] : [])])].map((c) => ({ key: c, label: cityName(c) }))];
+  return (
+    <FlatList
+      data={data && !loading ? data.lines : []}
+      keyExtractor={reportTitle}
+      contentContainerStyle={consoleStyles.list}
+      ListHeaderComponent={
+        <View style={styles.filters}>
+          <ChoiceChips options={DAYS} value={days} onChange={setDays} secondary />
+          <ChoiceChips options={cities} value={city} onChange={setCity} secondary />
+          {data?.lines.length && !loading ? <Text style={consoleStyles.muted}>{`${data.orders} ${data.orders === 1 ? 'order' : 'orders'}. ${REPORT_NOTE}${data.capped ? ` ${CAPPED_NOTE}` : ''}`}</Text> : null}
+        </View>
+      }
+      ListEmptyComponent={
+        loading ? (
+          <Skeleton height={160} radius={14} />
+        ) : error ? (
+          <EmptyState icon="cloud-offline-outline" title="Could not load the report" message={errorText(error)} actionLabel="Try again" onAction={reload} />
+        ) : (
+          <EmptyState icon="stats-chart-outline" title={NO_REPORT} />
+        )
+      }
+      renderItem={({ item: l }) => (
+        <Card>
+          <Text style={consoleStyles.body}>{reportTitle(l)}</Text>
+          <Facts>
+            {reportFacts(l).map(([label, value]) => (
+              <Fact key={label} label={label} value={value} />
+            ))}
+          </Facts>
+        </Card>
+      )}
+    />
+  );
+}
+
 /** Print, shop and grocery orders to deliver: not accepted yet, nobody sent, trip cancelled, and on the way. */
 export function DeliveriesScreen() {
   const router = useRouter();
-  const [tab, setTab] = useState<DeliveryTab | typeof CHARGES_TAB.value>('stopped');
+  const [tab, setTab] = useState<DeliveryTab | typeof CHARGES_TAB.value | typeof REPORT_TAB.value>('stopped');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [kind, setKind] = useState<DeliveryKind | 'all'>('all');
@@ -119,22 +165,24 @@ export function DeliveriesScreen() {
     return () => clearTimeout(t);
   }, [text]);
 
+  const listed = tab !== 'charges' && tab !== 'report';
   return (
     <SafeAreaView style={styles.container}>
       <View style={consoleStyles.pad}>
         <ScreenHeader title="Deliveries" onBack={() => router.back()} />
       </View>
       <View style={styles.controls}>
-        {tab === 'charges' ? null : <InputField value={text} onChangeText={setText} placeholder="Shop, city or order number" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Find an order" />}
+        {!listed ? null : <InputField value={text} onChangeText={setText} placeholder="Shop, city or order number" autoCorrect={false} returnKeyType="search" maxLength={60} accessibilityLabel="Find an order" />}
         <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
-        {tab === 'charges' ? null : <ChoiceChips options={KINDS} value={kind} onChange={setKind} secondary />}
+        {!listed ? null : <ChoiceChips options={KINDS} value={kind} onChange={setKind} secondary />}
       </View>
-      {tab === 'charges' ? <Charges /> : <Deliveries key={`${tab}|${kind}|${q}`} status={tab} kind={kind} q={q} />}
+      {tab === 'charges' ? <Charges /> : tab === 'report' ? <Report /> : <Deliveries key={`${tab}|${kind}|${q}`} status={tab} kind={kind} q={q} />}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Brand.bg },
+  filters: { gap: Spacing.two },
   controls: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
 });

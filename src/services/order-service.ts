@@ -1,5 +1,5 @@
 import { File } from 'expo-file-system';
-import { apiDelete, apiGet, apiGetPage, apiPost, apiPostBytes, type WriteOptions } from '@/lib/api-client';
+import { apiDelete, apiGet, apiGetPage, apiPost, apiPut, apiPostBytes, type WriteOptions } from '@/lib/api-client';
 import type {
   AssignChoice,
   DeliveryOptions,
@@ -41,6 +41,8 @@ export const OrderService = {
   list: (token: string, cursor?: string) => apiGetPage<Order>('/v1/pod/orders', token, { cursor }),
   /** While it waits for payment, the API asks Cashfree whether it was paid. */
   get: (token: string, orderId: string) => apiGet<Order>(`/v1/pod/orders/${id(orderId)}`, token),
+  /** How the delivery itself went, apart from reviews. Sending it again changes it. */
+  rateDelivery: (token: string, orderId: string, body: { stars: number; text: string | null }) => apiPut<Order>(`/v1/pod/orders/${id(orderId)}/delivery-rating`, token, { ...body }),
   cancel: (token: string, orderId: string, options: WriteOptions) => apiPost<Order>(`/v1/pod/orders/${id(orderId)}/cancel`, undefined, token, options),
   fileLink: (token: string, orderId: string, fileId: string) =>
     apiGet<{ url: string; expiresAt: string }>(`/v1/pod/orders/${id(orderId)}/files/${id(fileId)}`, token),

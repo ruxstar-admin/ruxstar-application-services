@@ -69,6 +69,8 @@ export const storeApi = (module: StoreModule) => {
     /** While it waits for payment, the API asks Cashfree whether it was paid. */
     order: (token: string, orderId: string) => apiGet<StoreOrder>(`${base}/orders/${id(orderId)}`, token),
     pay: (token: string, orderId: string, returnTo: string) => apiPost<{ checkoutUrl: string }>(`${base}/orders/${id(orderId)}/pay`, { returnTo }, token),
+    /** How the delivery itself went, apart from product reviews. Sending it again changes it. */
+    rateDelivery: (token: string, orderId: string, body: { stars: number; text: string | null }) => apiPut<StoreOrder>(`${base}/orders/${id(orderId)}/delivery-rating`, token, { ...body }),
     /** Always a full refund. */
     cancel: (token: string, orderId: string, reason: string | undefined, options: WriteOptions) =>
       apiPost<StoreOrder>(`${base}/orders/${id(orderId)}/cancel`, reason ? { reason } : {}, token, options),

@@ -1,5 +1,5 @@
 import type { StaffTrip } from '@/types/admin';
-import { canStop, cancelText, chargeText, courierHasIt, offerLine, offerTags, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText } from '../deliveries';
+import { canStop, cancelText, chargeText, courierHasIt, offerLine, offerTags, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText, pausedLine, pausedProblem, readPaused, reportFacts, reportTitle } from '../deliveries';
 
 const trip = (over: Partial<StaffTrip> = {}): StaffTrip => ({ id: 't1', carrier: 'partner', status: 'offered', rider: null, cancel: null, timeline: [], ...over });
 
@@ -47,4 +47,21 @@ it('describes a courier offer without hiding what is uncertain', () => {
   expect(offerTags(offer)).toEqual(['Recommended', 'Fastest']);
   expect(offerLine(offer)).toBe('About 2 days · ₹40 more if it comes back');
   expect(offerLine({ ...offer, hours: null, returnCharge: 0, history: false, affordable: false })).toBe('No arrival time given · Little history, so less certain · More than the shop’s share');
+});
+
+it('reads paused couriers back as they were typed, and refuses what the server would', () => {
+  const list = readPaused(' Delhivery, Blue Dart in Pune , DTDC in 411001');
+  expect(list).toEqual([{ courier: 'Delhivery', area: null }, { courier: 'Blue Dart', area: 'pune' }, { courier: 'DTDC', area: '411001' }]);
+  expect(pausedLine(list)).toBe('Delhivery, Blue Dart in Pune, DTDC in 411001');
+  expect(pausedProblem(list)).toBeUndefined();
+  expect(readPaused(' , ')).toEqual([]);
+  expect(pausedProblem(readPaused('DTDC in 4110'))).toBeTruthy();
+  expect(pausedProblem(readPaused('Xy'))).toBeTruthy();
+});
+
+it('says how a way of delivering did, without guessing what is not known', () => {
+  const line = { way: 'courier' as const, courier: 'Blue Dart', automatic: true, orders: 5, delivered: 3, moving: 1, other: 1, failures: 2, returns: 1, assignMinutes: 4, deliveryMinutes: 2880, cost: 30000, stars: 4.5, ratings: 2 };
+  expect(reportTitle(line)).toBe('Blue Dart · Automatic');
+  expect(Object.fromEntries(reportFacts(line))).toMatchObject({ 'Success rate': '75%', 'Time to find someone': '4 min', 'Time to deliver': '2 days', Cost: '₹300', 'Customer rating': '4.5 of 5 (2)' });
+  expect(Object.fromEntries(reportFacts({ ...line, way: 'shop', courier: null, delivered: 0, other: 0, deliveryMinutes: null, stars: null }))).toMatchObject({ 'Success rate': 'Not known', 'Time to find someone': 'Not needed', 'Time to deliver': 'Not known', 'Customer rating': 'None yet' });
 });

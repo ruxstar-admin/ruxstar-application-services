@@ -352,10 +352,12 @@ export interface DeliverySettings {
   /** Shops on Automatic may be sent couriers; `couriersReady` once the server has a Shiprocket login. */
   couriers?: boolean;
   couriersReady?: boolean;
+  /** Couriers that get no new parcels, in one city or pincode or (null) everywhere. */
+  pausedCouriers?: { courier: string; area: string | null }[];
 }
 
 export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 'commissionBps' | 'platformFee' | 'deliveryEnabled'>> &
-  Partial<Pick<DeliverySettings, 'riderRate' | 'shopFeeMax' | 'offerMinutes' | 'areas' | 'couriers'>> & {
+  Partial<Pick<DeliverySettings, 'riderRate' | 'shopFeeMax' | 'offerMinutes' | 'areas' | 'couriers' | 'pausedCouriers'>> & {
     /** Ledger only, paise. The minimum must be at least ₹1 more than the fee. */
     payoutFee?: number;
     minPayout?: number;
@@ -515,9 +517,54 @@ export interface StaffDeliveryDetail extends StaffDelivery {
   /** Once a courier delivered it; `none` while it has shown nothing. */
   proof?: { how: 'photo' | 'code' | 'none'; url: string | null } | null;
   options: DeliveryOptions;
+  rating?: { stars: number; text: string | null } | null;
+  /** Newest first. */
+  claims?: CourierClaim[];
+  /** A courier had this parcel. */
+  canClaim?: boolean;
 }
 
-export type DeliveryAct = { do: 'courier-attempt'; answer: 'retry' | 'return'; reason: string } | { do: 'automatic'; parcel?: Parcel } | { do: 'courier-book'; courierId: number; charge: number; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
+/** What Ruxstar asked a courier to pay for. A record only. */
+export interface CourierClaim {
+  id: string;
+  kind: 'lost' | 'damaged';
+  courier: string;
+  reference: string;
+  note: string;
+  status: 'open' | 'paid' | 'refused';
+  at: string;
+  by: string;
+  /** Paise. */
+  amount: number | null;
+  closed: { at: string; by: string; note: string } | null;
+}
+
+/** One way of delivering, over some days. Paise and minutes. */
+export interface ReportLine {
+  way: 'shop' | 'team' | 'partner' | 'courier';
+  courier: string | null;
+  automatic: boolean;
+  orders: number;
+  delivered: number;
+  moving: number;
+  other: number;
+  failures: number;
+  returns: number;
+  assignMinutes: number | null;
+  deliveryMinutes: number | null;
+  cost: number;
+  stars: number | null;
+  ratings: number;
+}
+export interface DeliveryReport {
+  days: number;
+  cities: string[];
+  orders: number;
+  lines: ReportLine[];
+  capped: boolean;
+}
+
+export type DeliveryAct = { do: 'claim'; kind: 'lost' | 'damaged'; note: string } | { do: 'claim-close'; claimId: string; result: 'paid' | 'refused'; amount?: number; note: string } | { do: 'courier-attempt'; answer: 'retry' | 'return'; reason: string } | { do: 'automatic'; parcel?: Parcel } | { do: 'courier-book'; courierId: number; charge: number; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
 
 export type CourierSlip = {
   name: string;

@@ -14,6 +14,7 @@ import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { ModulePatch, ModuleSettings } from '@/types/admin';
+import { PAUSED_HINT, PAUSED_LABEL, pausedLine, pausedProblem, readPaused } from '../lib/deliveries';
 import { useCan } from '../access';
 import { MODULE_LABEL } from '../labels';
 import { Card, Fact, Facts, Section, consoleStyles, errorText } from './parts';
@@ -115,6 +116,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const [minutes, setMinutes] = useState(String(d.offerMinutes));
   const [areas, setAreas] = useState(d.areas.map(titleCase).join(', '));
   const [couriers, setCouriers] = useState(!!d.couriers);
+  const [paused, setPaused] = useState(pausedLine(d.pausedCouriers ?? []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
@@ -123,7 +125,9 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const shopFeeMax = { base: paiseOf(shopBase), perKm: paiseOf(shopPerKm) };
   const offerMinutes = wholeOf(minutes);
   const areaList = [...new Set(areas.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean))];
+  const pausedCouriers = readPaused(paused);
   const errors = {
+    paused: pausedProblem(pausedCouriers),
     riderBase: rupeeError(riderRate.base),
     riderKm: riderRate.includedKm >= 0 && riderRate.includedKm <= 50 ? undefined : 'Enter whole km from 0 to 50',
     riderPerKm: rupeeError(riderRate.perKm),
@@ -141,13 +145,14 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
     shopFeeMax.perKm !== d.shopFeeMax.perKm ||
     offerMinutes !== d.offerMinutes ||
     couriers !== !!d.couriers ||
+    pausedLine(pausedCouriers) !== pausedLine(d.pausedCouriers ?? []) ||
     areaList.join() !== d.areas.join();
 
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      const done = await AdminService.updateModule(token, m.module, { riderRate, shopFeeMax, offerMinutes, areas: areaList, couriers }, key.current);
+      const done = await AdminService.updateModule(token, m.module, { riderRate, shopFeeMax, offerMinutes, areas: areaList, couriers, pausedCouriers }, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();
       onSaved(done);
@@ -168,6 +173,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
         <Fact label="Where Ruxstar delivers" value={d.areas.map(titleCase).join(', ') || 'Nowhere'} />
         <Fact label="Offer waits" value={`${d.offerMinutes} min`} />
         <Fact label="Send parcels by courier" value={d.couriers ? 'On' : 'Off'} />
+        <Fact label={PAUSED_LABEL} value={pausedLine(d.pausedCouriers ?? []) || 'None'} />
       </Facts>
     );
   }
@@ -189,6 +195,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
         value={couriers}
         onValueChange={(on) => (d.couriersReady || !on) && setCouriers(on)}
       />
+      <InputField label={PAUSED_LABEL} value={paused} onChangeText={setPaused} placeholder="None" hint={PAUSED_HINT} error={errors.paused} autoCorrect={false} />
       <Text style={styles.group}>Ruxstar partner pay, per trip</Text>
       <Text style={consoleStyles.muted}>Paid to the partner out of the shop&apos;s share. The partner keeps all of it.</Text>
       <View style={styles.pair}>

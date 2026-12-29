@@ -32,6 +32,7 @@ import type {
   DeliveryAct,
   DeliveryFilter,
   DeliveryKind,
+  DeliveryReport,
   StaffDelivery,
   StaffDeliveryDetail,
   StaffRefund,
@@ -54,7 +55,9 @@ const keyed = (idempotencyKey: string) => ({ idempotencyKey });
  * The Ruxstar console, `/v1/ruxstar`. The API checks every permission itself; `getAccess` only tells
  * the app which sections to show. Every write takes an idempotency key, reused when that action is retried.
  */
+const deliveryPath = (act: DeliveryAct) => (act.do === 'claim' ? 'claims' : act.do === 'claim-close' ? `claims/${act.claimId}/close` : act.do);
 const deliveryBody = (act: DeliveryAct) =>
+  act.do === 'claim' ? { kind: act.kind, note: act.note } : act.do === 'claim-close' ? { result: act.result, note: act.note, ...(act.amount ? { amount: act.amount } : {}) } :
   act.do === 'courier-attempt' ? { do: act.answer, reason: act.reason } : act.do === 'courier-book' ? { courierId: act.courierId, charge: act.charge, ...(act.parcel ? { parcel: act.parcel } : {}) } : act.do === 'automatic' ? (act.parcel ? { parcel: act.parcel } : {}) : act.do === 'assign' || act.do === 'courier' ? act.body : act.do === 'courier-cancel' || act.do === 'stop' || act.do === 'courier-back' ? { reason: act.reason } : act.do === 'handle' ? { on: act.on } : undefined;
 
 export const AdminService = {
@@ -122,10 +125,11 @@ export const AdminService = {
     apiPost<CourierPrices>(`/v1/ruxstar/deliveries/${kind}/${id}/courier-prices`, parcel ? { parcel } : {}, token),
   /** A report only: nothing is taken or given back. */
   courierCharges: (token: string) => apiGetPage<CourierCharge>('/v1/ruxstar/courier-charges', token),
+  deliveryReport: (token: string, days: number, city?: string) => apiGet<DeliveryReport>(`/v1/ruxstar/delivery-report?days=${days}${city ? `&city=${encodeURIComponent(city)}` : ''}`, token),
   delivery: (token: string, kind: DeliveryKind, id: string) => apiGet<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}`, token),
   /** Sends the order again, by a rider, the shop or a courier, or stops the way it is going. An order never goes two ways at once. */
   actOnDelivery: (token: string, kind: DeliveryKind, id: string, act: DeliveryAct, key: string) =>
-    apiPost<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}/${act.do}`, deliveryBody(act), token, keyed(key)),
+    apiPost<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}/${deliveryPath(act)}`, deliveryBody(act), token, keyed(key)),
   unmatchedPayments: (token: string) => apiGetPage<UnmatchedPayment>('/v1/ruxstar/unmatched-payments', token),
 
   /** Ruxstar's coupons (the default) or vendors', or the one with this code. */

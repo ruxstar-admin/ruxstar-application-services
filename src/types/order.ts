@@ -244,6 +244,10 @@ export interface Order {
   reportUntil: string | null;
   /** The customer can write or change a review until then: 30 days after delivery. Null when it can't be reviewed now. */
   reviewUntil: string | null;
+  /** How the delivery itself went, apart from reviews. */
+  deliveryRating?: { stars: number; text: string | null } | null;
+  /** It can be rated, or changed, until then. Null: not now. */
+  rateDeliveryUntil?: string | null;
   problem: OrderProblem | null;
   /** GST invoices and credit notes, oldest first. Missing on orders paid before invoicing started. */
   invoices?: InvoiceRef[];

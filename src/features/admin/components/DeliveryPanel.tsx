@@ -18,12 +18,15 @@ import { AdminService } from '@/services/admin-service';
 import { useAuthStore } from '@/stores/auth-store';
 import type { CourierSlip, DeliveryAct, DeliveryKind, StaffDeliveryDetail } from '@/types/admin';
 import { useCan } from '../access';
-import { cancelText, canStop, courierHasIt, LATE_TEXT, orderStatusText, proofText, slipProblem, triesText, tripStatusText, tripWho } from '../lib/deliveries';
+import { cancelText, canStop, courierHasIt, LATE_TEXT, orderStatusText, proofText, ratingText, slipProblem, triesText, tripStatusText, tripWho } from '../lib/deliveries';
 import type { Parcel } from '@/types/order';
+import { CourierClaims } from './CourierClaims';
 import { CourierPrices } from './CourierPrices';
 import { Fact, Facts, Note, ReasonSheet, errorText } from './parts';
 
 const DONE: Record<DeliveryAct['do'], string> = {
+  claim: 'Claim saved.',
+  'claim-close': 'Claim closed.',
   'courier-attempt': 'Done. The courier and the shop have been told.',
   assign: 'Sent. The shop and the customer have been told.',
   stop: 'Trip stopped. The rider and the shop have been told.',
@@ -110,6 +113,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
             {d.courier?.due ? <Fact label="Arrival" value={dueText(d.courier.due)!} /> : null}
             {d.courier?.failed ? <Fact label="Problem" value={failedText(d.courier.failed)!} warn /> : null}
             {d.proof ? <Fact label="Proof of delivery" value={proofText(d.proof.how)} warn={d.proof.how === 'none'} /> : null}
+            {d.rating ? <Fact label="Customer’s delivery rating" value={ratingText(d.rating)} warn={d.rating.stars < 3} /> : null}
             <Fact label="Tries" value={triesText(d.partnerTriesLeft)} warn={d.partnerTriesLeft === 0} />
             <Fact label="Looked after by" value={d.handler ? d.handler.name : 'Nobody yet'} />
             {d.late ? <Fact label="Late" value={LATE_TEXT} warn /> : null}
@@ -212,6 +216,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
               />
             ) : null}
           </BottomSheet>
+          <CourierClaims d={d} canManage={canManage} busy={busy !== null} act={(what) => act('claim', what)} />
           <ReasonSheet
             visible={form === 'cancel'}
             title="Cancel the courier?"

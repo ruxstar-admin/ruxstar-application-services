@@ -311,6 +311,10 @@ export interface StoreOrder extends StoreOrderBase {
   /** Delivered, the shop takes returns and the window is open. */
   canReturn: boolean;
   /** Each product, reviewed on its own once delivered. */
+  /** How the delivery itself went, apart from reviews. */
+  deliveryRating?: { stars: number; text: string | null } | null;
+  /** It can be rated, or changed, until then. Null: not now. */
+  rateDeliveryUntil?: string | null;
   reviewable: { productId: string; title: string; canReview: boolean; reviewUntil: string | null }[];
   canReview?: boolean;
   reviewUntil?: string | null;
