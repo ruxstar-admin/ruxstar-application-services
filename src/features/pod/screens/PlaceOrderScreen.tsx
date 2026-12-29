@@ -15,7 +15,7 @@ import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
 import { AddressFields, addressErrors, cleanAddress, usePrefilledAddress } from '@/features/pod/components/AddressFields';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
-import { checkoutReturn, fileSize, requiredOption } from '@/features/pod/lib/order';
+import { checkoutReturn, customSizeHint, customSizeOf, fileSize, isCustomSize, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
 import { customerTerms } from '@/features/pod/lib/terms';
 import { readyLine } from '@/features/pod/lib/shop';
 import { money, OPTION_LABELS, titleCase } from '@/features/vendor/lib/pod';
@@ -105,6 +105,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const [options, setOptions] = useState(() => defaultsFor(product));
   const [colour, setColour] = useState(() => colourFor(product));
   const [quantity, setQuantity] = useState(() => String(perPage ? 1 : product.minQuantity));
+  const [sizeText, setSizeText] = useState<SizeText>({ width: '', height: '', unit: 'cm' });
   const [files, setFiles] = useState<PrintFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [address, setAddress] = usePrefilledAddress(token, shop.city);
@@ -123,13 +124,16 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const fileIds = files.map((f) => f.id);
   const needs = requiredOption(product);
   const missing = product.options.some((o) => o.option === needs) && !options[needs];
+  const custom = isCustomSize(options[needs]);
+  const customSize = custom ? customSizeOf(sizeText) : undefined;
+  const sizeMissing = custom && !customSize;
 
   // Only a per-km fee depends on where it goes; then the address counts once it can be found on the map.
   const byDistance = shop.deliveryFee.perKm > 0;
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
   const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
-  const choiceKey = JSON.stringify([token, productId, options, colour, qty, fileIds, couponCode, drop]);
-  const priceable = !missing && qty >= 1 && !(perPage && !colour);
+  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, couponCode, drop]);
+  const priceable = !missing && !sizeMissing && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
   const quote = current?.quote ?? null;
   const quoteError = current?.error ?? null;
@@ -139,7 +143,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     if (!priceable) return;
     let live = true;
     const timer = setTimeout(() => {
-      OrderService.quote(token, { shopId: shop.id, product: productId, options, colour, quantity: qty, fileIds, couponCode: couponCode ?? undefined, address: drop })
+      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, couponCode: couponCode ?? undefined, address: drop })
         .then((q) => live && setPriced({ key: choiceKey, quote: q, error: null }))
         .catch((err) => live && setPriced({ key: choiceKey, quote: null, error: messageOf(err) }));
     }, QUOTE_DELAY_MS);
@@ -184,7 +188,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const cityOk = deliversTo(shop, address.city);
   const fieldErrors = addressErrors(address);
   const addressOk = Object.keys(fieldErrors).length === 0 && cityOk;
-  const filled = files.length > 0 && !missing && qty >= 1 && !(perPage && !colour) && addressOk;
+  const filled = files.length > 0 && !missing && !sizeMissing && qty >= 1 && !(perPage && !colour) && addressOk;
   const ready = !!quote && filled && shop.open && !uploading;
 
   const place = async () => {
@@ -203,6 +207,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       shopId: shop.id,
       product: productId,
       options,
+      customSize,
       colour,
       quantity: qty,
       fileIds,
@@ -235,6 +240,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     ? 'Add the file to print'
     : missing
       ? `Choose a ${needs === 'size' ? 'size' : 'paper size'}`
+      : sizeMissing
+        ? 'Enter the width and height'
       : !addressOk
         ? 'Fill in the delivery address'
         : null;
@@ -288,6 +295,29 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
           }
         />
       ))}
+
+      {custom ? (
+        <View style={styles.option}>
+          <Text style={styles.label}>Custom size</Text>
+          <View style={styles.bleed}>
+            <ChoiceChips secondary value={sizeText.unit} onChange={(unit) => setSizeText((now) => ({ ...now, unit }))} options={SIZE_UNITS.map((u) => ({ key: u, label: u }))} />
+          </View>
+          <View style={styles.pair}>
+            {(['width', 'height'] as const).map((side) => (
+              <View key={side} style={styles.flex}>
+                <InputField
+                  label={`${side === 'width' ? 'Width' : 'Height'} (${sizeText.unit})`}
+                  value={sizeText[side]}
+                  onChangeText={(t) => setSizeText((now) => ({ ...now, [side]: keepTyped(t, 7) }))}
+                  keyboardType="decimal-pad"
+                  error={checked || sizeText[side] ? sizeError(sizeText[side]) : undefined}
+                />
+              </View>
+            ))}
+          </View>
+          <Text style={styles.faint}>{customSizeHint(productId)}</Text>
+        </View>
+      ) : null}
 
       {perPage ? (
         <View style={styles.option}>
@@ -381,7 +411,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         {quote ? (
           <OrderPriceList price={quote} pricing={product.pricing} />
         ) : (
-          <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : 'Working out the price…')}</Text>
+          <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : sizeMissing ? 'Enter the width and height to see the price.' : 'Working out the price…')}</Text>
         )}
       </View>
 
@@ -455,6 +485,7 @@ const styles = StyleSheet.create({
   invalid: { color: Brand.error },
   invalidSmall: { ...Typography.caption, fontSize: 12, color: Brand.error },
   option: { gap: Spacing.two, marginTop: Spacing.one },
+  pair: { flexDirection: 'row', gap: Spacing.three },
   /** Chips scroll edge to edge past the screen padding. */
   bleed: { marginHorizontal: -Spacing.three },
   file: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.border },

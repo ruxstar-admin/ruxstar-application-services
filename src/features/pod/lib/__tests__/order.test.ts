@@ -1,5 +1,5 @@
 import type { OrderPrice } from '@/types/order';
-import { filesKept, nextSteps, priceLines, tripActive, vehicleLine } from '../order';
+import { customSizeOf, filesKept, isCustomSize, nextSteps, priceLines, tripActive, vehicleLine } from '../order';
 
 const price = (over: Partial<OrderPrice> = {}): OrderPrice => ({
   units: 2,
@@ -83,6 +83,17 @@ describe('priceLines', () => {
 
   it('leaves free delivery out', () => {
     expect(priceLines(price(), 'per_unit').some((l) => l.label.startsWith('Delivery'))).toBe(false);
+  });
+});
+
+describe('custom size', () => {
+  it('is asked for on Custom and Custom shape only', () => {
+    expect(['Custom', 'Custom shape', 'A4', undefined].map(isCustomSize)).toEqual([true, true, false, false]);
+  });
+
+  it('needs two plain numbers above zero', () => {
+    expect(customSizeOf({ width: '30', height: '29.7', unit: 'cm' })).toEqual({ width: 30, height: 29.7, unit: 'cm' });
+    for (const bad of ['', '0', '-5', '1.234', 'abc']) expect(customSizeOf({ width: bad, height: '40', unit: 'in' })).toBeUndefined();
   });
 });
 

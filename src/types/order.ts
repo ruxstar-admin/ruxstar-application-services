@@ -77,6 +77,8 @@ export interface OrderChoice {
   colour?: 'bw' | 'color';
   quantity: number;
   fileIds: string[];
+  /** Needed when the size or paper size is Custom. */
+  customSize?: { width: number; height: number; unit: 'cm' | 'in' | 'ft' };
   /** Any case. The API checks it and takes it off the items. */
   couponCode?: string;
   address?: QuoteAddress;

@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Custom print sizes
+Prompt:    Ask for the width and height when the size is Custom (SCRUM-131)
+Decision:  The API takes `customSize` and keeps it in the option text, like "Custom (30 × 40 cm)", so older apps show it to the shop too. Up to 10 × 20 ft for banners, A0 for the rest.
+Done:      `pod/lib/order`, `PlaceOrderScreen`, `types/order`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Print extras named in the price
 Prompt:    What is the extra ₹1 on a one-page order (SCRUM-5)
 Decision:  The API sends `extras` (option, value, price) with a price. Older orders have none and keep the "Extras" line.
