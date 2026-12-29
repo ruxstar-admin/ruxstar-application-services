@@ -15,7 +15,7 @@ import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
 import { AddressFields, addressErrors, cleanAddress, usePrefilledAddress } from '@/features/pod/components/AddressFields';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
-import { checkoutReturn, customSizeHint, customSizeOf, fileSize, isCustomSize, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
+import { checkoutReturn, customSizeHint, customSizeOf, fileSize, isCustomSize, pagesLine, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
 import { customerTerms } from '@/features/pod/lib/terms';
 import { readyLine } from '@/features/pod/lib/shop';
 import { money, OPTION_LABELS, titleCase } from '@/features/vendor/lib/pod';
@@ -34,6 +34,7 @@ const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_FILES = 10;
 const MAX_QUANTITY = 10_000;
+const MAX_PAGES = 5_000;
 const QUOTE_DELAY_MS = 350;
 
 const messageOf = (err: unknown) =>
@@ -81,7 +82,7 @@ function OptionPicker({
   const extra = (v: string) => product.extras.find((x) => x.option === option && x.value === v)?.price;
   const choices = [
     ...(required || values.includes('None') ? [] : [{ key: '', label: option === 'doubleSided' ? 'Single-sided' : 'Any' }]),
-    ...values.map((v) => ({ key: v, label: extra(v) ? `${v} +${money(extra(v)!)}` : v })),
+    ...values.map((v) => ({ key: v, label: extra(v) ? `${v} +${money(extra(v)!)} a ${product.pricing === 'per_page' ? 'page' : 'piece'}` : v })),
   ];
   return (
     <View style={styles.option}>
@@ -105,6 +106,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const [options, setOptions] = useState(() => defaultsFor(product));
   const [colour, setColour] = useState(() => colourFor(product));
   const [quantity, setQuantity] = useState(() => String(perPage ? 1 : product.minQuantity));
+  const [pageText, setPageText] = useState('1');
   const [sizeText, setSizeText] = useState<SizeText>({ width: '', height: '', unit: 'cm' });
   const [files, setFiles] = useState<PrintFile[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -122,6 +124,9 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const quantityError = numberError(quantity, 'whole', { min: 1, max: MAX_QUANTITY });
   const qty = quantityError ? 0 : Number(quantity);
   const fileIds = files.map((f) => f.id);
+  const askPages = perPage && !files.length;
+  const pagesError = askPages ? numberError(pageText, 'whole', { min: 1, max: MAX_PAGES }) : undefined;
+  const pages = askPages && !pagesError ? Number(pageText) : undefined;
   const needs = requiredOption(product);
   const missing = product.options.some((o) => o.option === needs) && !options[needs];
   const custom = isCustomSize(options[needs]);
@@ -132,8 +137,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const byDistance = shop.deliveryFee.perKm > 0;
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
   const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, point: address.point ?? null } : undefined;
-  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, couponCode, drop]);
-  const priceable = !missing && !sizeMissing && qty >= 1 && !(perPage && !colour);
+  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pages, couponCode, drop]);
+  const priceable = !missing && !sizeMissing && !pagesError && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
   const quote = current?.quote ?? null;
   const quoteError = current?.error ?? null;
@@ -143,7 +148,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     if (!priceable) return;
     let live = true;
     const timer = setTimeout(() => {
-      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, couponCode: couponCode ?? undefined, address: drop })
+      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pages, couponCode: couponCode ?? undefined, address: drop })
         .then((q) => live && setPriced({ key: choiceKey, quote: q, error: null }))
         .catch((err) => live && setPriced({ key: choiceKey, quote: null, error: messageOf(err) }));
     }, QUOTE_DELAY_MS);
@@ -339,13 +344,24 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         </View>
       ) : null}
 
+      {askPages ? (
+        <InputField
+          label="Pages in your file"
+          value={pageText}
+          onChangeText={(t) => setPageText(keepTyped(t, 8))}
+          keyboardType="number-pad"
+          error={pagesError}
+          hint="For the estimate. We count the pages when you add your file."
+        />
+      ) : null}
+
       <InputField
         label={perPage ? 'Copies' : 'Quantity'}
         value={quantity}
         onChangeText={(t) => setQuantity(keepTyped(t, 8))}
         keyboardType="decimal-pad"
         error={quantityError}
-        hint={product.minQuantity > 1 ? `Minimum ${product.minQuantity}${perPage ? ' pages' : ''}` : perPage ? 'Every page of your files, this many times' : undefined}
+        hint={perPage && quote ? pagesLine(quote.pages, qty) : product.minQuantity > 1 ? `Minimum ${product.minQuantity}${perPage ? ' pages' : ''}` : perPage ? 'Every page of your files, this many times' : undefined}
       />
 
       <Text style={styles.overline}>Your files</Text>
@@ -411,7 +427,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         {quote ? (
           <OrderPriceList price={quote} pricing={product.pricing} />
         ) : (
-          <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : sizeMissing ? 'Enter the width and height to see the price.' : 'Working out the price…')}</Text>
+          <Text style={quoteError ? styles.error : styles.faint}>{quoteError ?? (missing ? `Choose a ${needs === 'size' ? 'size' : 'paper size'} to see the price.` : pagesError ? 'Enter the number of pages to see the price.' : sizeMissing ? 'Enter the width and height to see the price.' : 'Working out the price…')}</Text>
         )}
       </View>
 

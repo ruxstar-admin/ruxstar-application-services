@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — Print estimate before a file
+Prompt:    Show a print estimate from a page count, with the unit on each extra and unknown delivery kept apart from free (SCRUM-86)
+Decision:  `POST /pod/quote` takes `pages` and answers `deliveryKnown`. The website also gives guests an estimate; the app needs sign-in everywhere, so it has the page count only (agreed with the user).
+Done:      `pod/lib/order`, `OrderPriceList`, `PlaceOrderScreen`, `types/order`.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — Custom print sizes
 Prompt:    Ask for the width and height when the size is Custom (SCRUM-131)
 Decision:  The API takes `customSize` and keeps it in the option text, like "Custom (30 × 40 cm)", so older apps show it to the shop too. Up to 10 × 20 ft for banners, A0 for the rest.

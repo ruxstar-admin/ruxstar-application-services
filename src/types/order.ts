@@ -77,6 +77,8 @@ export interface OrderChoice {
   colour?: 'bw' | 'color';
   quantity: number;
   fileIds: string[];
+  /** Documents: pages to estimate with before a file is added. */
+  pages?: number;
   /** Needed when the size or paper size is Custom. */
   customSize?: { width: number; height: number; unit: 'cm' | 'in' | 'ft' };
   /** Any case. The API checks it and takes it off the items. */
@@ -99,6 +101,8 @@ export interface OrderPrice {
   delivery: number;
   /** The road distance it was priced on; null when the address isn't on the map yet. */
   deliveryKm: number | null;
+  /** On a quote: false while the fee still depends on the address. */
+  deliveryKnown?: boolean;
   total: number;
 }
 
