@@ -28,6 +28,8 @@ export interface StoreDeliveryFee {
 /** How a shop sells: delivery in its city (or a radius), pickup, its fee, minimum order and returns. */
 export interface StoreSetup {
   delivery: boolean;
+  /** Its own people deliver. Off: only Ruxstar partners, in Ruxstar's delivery areas. Only the owner's setup has it. */
+  ownDelivery?: boolean;
   pickup: boolean;
   /** Road km it delivers to; null for anywhere in its city. */
   radiusKm: number | null;

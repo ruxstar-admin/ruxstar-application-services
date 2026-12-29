@@ -344,10 +344,12 @@ export interface DeliverySettings {
   shopFeeMax: { base: number; perKm: number };
   /** A partner offer nobody accepts is cancelled after this. */
   offerMinutes: number;
+  /** Lower-case cities and pincodes Ruxstar delivers in. */
+  areas: string[];
 }
 
 export type ModulePatch = Partial<Pick<ModuleSettings, 'live' | 'signupsOpen' | 'commissionBps' | 'platformFee' | 'deliveryEnabled'>> &
-  Partial<Pick<DeliverySettings, 'riderRate' | 'shopFeeMax' | 'offerMinutes'>> & {
+  Partial<Pick<DeliverySettings, 'riderRate' | 'shopFeeMax' | 'offerMinutes' | 'areas'>> & {
     /** Ledger only, paise. The minimum must be at least ₹1 more than the fee. */
     payoutFee?: number;
     minPayout?: number;

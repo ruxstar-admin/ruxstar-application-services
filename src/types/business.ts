@@ -130,6 +130,8 @@ export interface PodSetup {
   deliveryFee: DeliveryFee;
   /** Customers can collect from the shop, and see its street address. */
   pickup?: boolean;
+  /** Its own people deliver. Off: only Ruxstar partners, in Ruxstar's delivery areas. */
+  ownDelivery?: boolean;
 }
 
 /** Paise: `base` covers the first `includedKm`, then `perKm` for each km after. */
@@ -224,6 +226,7 @@ export interface PodSetupUpdate {
   prices?: PodPriceInput[];
   deliveryFee?: DeliveryFee;
   pickup?: boolean;
+  ownDelivery?: boolean;
 }
 
 export interface BusinessTypeInfo {

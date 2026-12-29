@@ -46,6 +46,7 @@ function Form({ id, team, business, catalog, onSaved }: { id: string; team: bool
   const [feeBase, setFeeBase] = useState(pod.deliveryFee.base ? rupeesText(pod.deliveryFee.base) : '');
   const [feeKm, setFeeKm] = useState(pod.deliveryFee.includedKm);
   const [feePerKm, setFeePerKm] = useState(pod.deliveryFee.perKm ? rupeesText(pod.deliveryFee.perKm) : '');
+  const [own, setOwn] = useState(pod.ownDelivery ?? true);
   const [pickup, setPickup] = useState(pod.pickup ?? false);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -83,6 +84,7 @@ function Form({ id, team, business, catalog, onSaved }: { id: string; team: bool
       const saved = await shopDesk(team).service.updatePod(token, id, {
         products,
         serveAll,
+        ownDelivery: own,
         cities,
         pickup,
         turnaroundDays: turnaround,
@@ -125,6 +127,12 @@ function Form({ id, team, business, catalog, onSaved }: { id: string; team: bool
 
       <Text style={styles.section}>Where you deliver</Text>
       <View style={styles.card}>
+        <ToggleRow
+          title="We deliver ourselves"
+          subtitle="Your own people deliver. Turn off to use only Ruxstar partners, in the areas Ruxstar covers."
+          value={own}
+          onValueChange={setOwn}
+        />
         <ToggleRow title="Every city" subtitle="Ship anywhere in India" value={serveAll} onValueChange={setServeAll} />
       </View>
       {!serveAll ? (

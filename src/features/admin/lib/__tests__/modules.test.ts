@@ -33,7 +33,7 @@ describe('moduleSummary', () => {
   });
 
   it('shows partner pay for delivery', () => {
-    const delivery = { riderRate: { base: 4000, includedKm: 3, perKm: 800 }, shopFeeMax: { base: 6000, perKm: 1000 }, offerMinutes: 5 };
+    const delivery = { riderRate: { base: 4000, includedKm: 3, perKm: 800 }, shopFeeMax: { base: 6000, perKm: 1000 }, offerMinutes: 5, areas: ['hyderabad'] };
     expect(moduleSummary({ ...base, module: 'delivery', delivery })).toBe('Partners get ₹40 a trip · offers wait 5 min');
   });
 });

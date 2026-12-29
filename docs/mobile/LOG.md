@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-125 delivery areas
+Prompt:    Block delivery Ruxstar can't do before payment; Hyderabad for now, admins add more.
+Decision:  A shop's own people still deliver anywhere it says; that switch is on for every shop until the owner turns it off.
+Done:      We deliver ourselves in store and print setup, Where Ruxstar delivers in the delivery module; backend checks the quote and the order.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — SCRUM-127 gate or landmark and a confirmed place
 Prompt:    Take a gate or landmark, need a place on the map before delivery, and price again after an address edit.
 Decision:  A pin from an earlier order is dropped when the address is edited; a pin set at checkout stays.

@@ -7,6 +7,7 @@ import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { titleCase } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
@@ -112,6 +113,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const [shopBase, setShopBase] = useState(rupeesOf(d.shopFeeMax.base));
   const [shopPerKm, setShopPerKm] = useState(rupeesOf(d.shopFeeMax.perKm));
   const [minutes, setMinutes] = useState(String(d.offerMinutes));
+  const [areas, setAreas] = useState(d.areas.map(titleCase).join(', '));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
@@ -119,6 +121,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const riderRate = { base: paiseOf(riderBase), includedKm: wholeOf(riderKm), perKm: paiseOf(riderPerKm) };
   const shopFeeMax = { base: paiseOf(shopBase), perKm: paiseOf(shopPerKm) };
   const offerMinutes = wholeOf(minutes);
+  const areaList = [...new Set(areas.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean))];
   const errors = {
     riderBase: rupeeError(riderRate.base),
     riderKm: riderRate.includedKm >= 0 && riderRate.includedKm <= 50 ? undefined : 'Enter whole km from 0 to 50',
@@ -126,6 +129,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
     shopBase: rupeeError(shopFeeMax.base),
     shopPerKm: rupeeError(shopFeeMax.perKm),
     minutes: offerMinutes >= 1 && offerMinutes <= 120 ? undefined : 'Enter whole minutes from 1 to 120',
+    areas: areaList.some((a) => a.length < 2 || a.length > 60 || (/^\d/.test(a) && !/^[1-9]\d{5}$/.test(a))) ? 'Enter cities or 6-digit pincodes' : undefined,
   };
   const invalid = Object.values(errors).some(Boolean);
   const changed =
@@ -134,13 +138,14 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
     riderRate.perKm !== d.riderRate.perKm ||
     shopFeeMax.base !== d.shopFeeMax.base ||
     shopFeeMax.perKm !== d.shopFeeMax.perKm ||
-    offerMinutes !== d.offerMinutes;
+    offerMinutes !== d.offerMinutes ||
+    areaList.join() !== d.areas.join();
 
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      const done = await AdminService.updateModule(token, m.module, { riderRate, shopFeeMax, offerMinutes }, key.current);
+      const done = await AdminService.updateModule(token, m.module, { riderRate, shopFeeMax, offerMinutes, areas: areaList }, key.current);
       key.current = newIdempotencyKey();
       Feedback.success();
       onSaved(done);
@@ -158,6 +163,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
       <Facts>
         <Fact label="Partner pay" value={`₹${rupeesOf(d.riderRate.base)} for ${d.riderRate.includedKm} km, then ₹${rupeesOf(d.riderRate.perKm)} a km`} />
         <Fact label="Most a shop charges" value={`₹${rupeesOf(d.shopFeeMax.base)}, plus ₹${rupeesOf(d.shopFeeMax.perKm)} a km`} />
+        <Fact label="Where Ruxstar delivers" value={d.areas.map(titleCase).join(', ') || 'Nowhere'} />
         <Fact label="Offer waits" value={`${d.offerMinutes} min`} />
       </Facts>
     );
@@ -166,6 +172,14 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const whole = (set: (v: string) => void) => (value: string) => set(value.replace(/\D/g, ''));
   return (
     <>
+      <InputField
+        label="Where Ruxstar delivers"
+        value={areas}
+        onChangeText={setAreas}
+        placeholder="Hyderabad, 500081"
+        hint="Cities or 6-digit pincodes, separated by commas. Shops that deliver themselves aren’t limited to these."
+        error={errors.areas}
+      />
       <Text style={styles.group}>Ruxstar partner pay, per trip</Text>
       <Text style={consoleStyles.muted}>Paid to the partner out of the shop&apos;s share. The partner keeps all of it.</Text>
       <View style={styles.pair}>

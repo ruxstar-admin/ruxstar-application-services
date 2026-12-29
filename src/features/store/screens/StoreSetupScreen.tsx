@@ -46,6 +46,7 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
   const { place } = STORE_WORDS[module];
   const [times, setTimes] = useState(() => (isGrocery(setup) ? deliveryTimesOf(setup) : null));
   const [delivery, setDelivery] = useState(setup.delivery);
+  const [own, setOwn] = useState(setup.ownDelivery ?? true);
   const [pickup, setPickup] = useState(setup.pickup);
   const [anywhere, setAnywhere] = useState(setup.radiusKm === null);
   const [radius, setRadius] = useState(setup.radiusKm ?? 5);
@@ -75,6 +76,7 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
     setSaving(true);
     const body: StoreSetup = {
       delivery,
+      ownDelivery: own,
       pickup,
       radiusKm: anywhere ? null : radius,
       deliveryFee: fee,
@@ -108,6 +110,12 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
           <Text style={styles.section}>Where you deliver</Text>
           <View style={styles.card}>
             <ToggleRow title="Anywhere in your city" subtitle="Turn off to deliver only nearby" value={anywhere} onValueChange={setAnywhere} />
+            <ToggleRow
+              title="We deliver ourselves"
+              subtitle="Your own people deliver. Turn off to use only Ruxstar partners, in the areas Ruxstar covers."
+              value={own}
+              onValueChange={setOwn}
+            />
           </View>
           {!anywhere ? (
             <View style={styles.row}>
