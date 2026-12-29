@@ -513,13 +513,34 @@ export interface StaffDeliveryDetail extends StaffDelivery {
   options: DeliveryOptions;
 }
 
-export type DeliveryAct = { do: 'automatic'; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
+export type DeliveryAct = { do: 'automatic'; parcel?: Parcel } | { do: 'courier-book'; courierId: number; charge: number; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
 
 export type CourierSlip = {
   name: string;
   reference: string;
   trackingUrl: string | null;
 };
+
+/** What each courier asks for a parcel now, best first. Paise. */
+export interface CourierPrices {
+  /** Of the shop's share, what a courier can cost. */
+  left: number;
+  offers: {
+    id: number;
+    name: string;
+    charge: number;
+    returnCharge: number;
+    hours: number | null;
+    score: number;
+    best: boolean;
+    cheapest: boolean;
+    fastest: boolean;
+    /** False when its score is partly a guess. */
+    history: boolean;
+    affordable: boolean;
+  }[];
+}
+export type CourierOffer = CourierPrices['offers'][number];
 
 /** A parcel Shiprocket charged differently from what the shop paid. Paise. */
 export interface CourierCharge {

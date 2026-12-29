@@ -1,5 +1,5 @@
 import { money } from '@/features/vendor/lib/pod';
-import type { CourierCharge, DeliveryKind, StaffDelivery, StaffTrip } from '@/types/admin';
+import type { CourierCharge, CourierOffer, DeliveryKind, StaffDelivery, StaffTrip } from '@/types/admin';
 
 export const DELIVERY_TABS = [
   { value: 'new', label: 'New' },
@@ -56,3 +56,18 @@ export const NO_CHARGES = 'No differences. A parcel shows here when Shiprocket c
 export const chargeLine = (c: Pick<CourierCharge, 'courier' | 'reference' | 'business'>) => [c.business, c.courier, c.reference].join(' · ');
 export const chargeText = (c: Pick<CourierCharge, 'taken' | 'charged'>) =>
   `The shop paid ${money(c.taken)}. Shiprocket charged ${money(c.charged)}, ${money(Math.abs(c.charged - c.taken))} ${c.charged > c.taken ? 'more' : 'less'}.`;
+
+/** Comparing couriers. The same words in the website and the app. */
+export const PRICES_NOTE = 'Prices are from Shiprocket right now. Nothing is booked until you press Book.';
+export const offerTags = (o: Pick<CourierOffer, 'best' | 'cheapest' | 'fastest'>) => [o.best && 'Recommended', o.cheapest && 'Cheapest', o.fastest && 'Fastest'].filter((t): t is string => !!t);
+/** 'About 2 days · ₹40 more if it comes back', with what else to know about it. */
+export function offerLine(o: Pick<CourierOffer, 'hours' | 'returnCharge' | 'history' | 'affordable'>): string {
+  const days = o.hours === null ? 0 : Math.max(1, Math.ceil(o.hours / 24));
+  return [
+    days ? `About ${days} ${days === 1 ? 'day' : 'days'}` : 'No arrival time given',
+    o.returnCharge > 0 && `${money(o.returnCharge)} more if it comes back`,
+    !o.history && 'Little history, so less certain',
+    !o.affordable && 'More than the shop’s share',
+  ].filter(Boolean).join(' · ');
+}
+export const bookText = (o: Pick<CourierOffer, 'name' | 'charge'>) => `Book ${o.name} for ${money(o.charge)}`;

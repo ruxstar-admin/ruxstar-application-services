@@ -19,6 +19,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import type { CourierSlip, DeliveryAct, DeliveryKind, StaffDeliveryDetail } from '@/types/admin';
 import { useCan } from '../access';
 import { cancelText, canStop, courierHasIt, LATE_TEXT, orderStatusText, slipProblem, triesText, tripStatusText, tripWho } from '../lib/deliveries';
+import type { Parcel } from '@/types/order';
+import { CourierPrices } from './CourierPrices';
 import { Fact, Facts, Note, ReasonSheet, errorText } from './parts';
 
 const DONE: Record<DeliveryAct['do'], string> = {
@@ -29,6 +31,7 @@ const DONE: Record<DeliveryAct['do'], string> = {
   'courier-delivered': 'Marked delivered. The shop and the customer have been told.',
   'courier-back': 'Taken back. Send it another way now.',
   automatic: 'Started. It goes to whoever can take it first.',
+  'courier-book': 'Courier booked. The shop has been told to print the label.',
   'courier-cancel': "Courier cancelled. The charge is back in the shop's share.",
   handle: 'Saved. The rest of the team can see it.',
 };
@@ -65,7 +68,8 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
   const { data: d, loading, error, reload, setData } = useAsyncResource(() => AdminService.delivery(token, kind, id), id);
   const [busy, setBusy] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
-  const [form, setForm] = useState<'courier' | 'back' | 'parcel' | 'cancel' | null>(null);
+  const [form, setForm] = useState<'courier' | 'back' | 'parcel' | 'cancel' | 'weigh' | 'prices' | null>(null);
+  const [parcel, setParcel] = useState<Parcel>();
   const me = useAuthStore((s) => s.userId);
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -143,6 +147,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
                 disabled={busy !== null}
                 onPress={() => (d.hasParcel || kind === 'grocery' ? void act('automatic', { do: 'automatic' }) : setForm('parcel'))}
               />
+              {kind !== 'grocery' ? <PrimaryButton label="Compare couriers" variant="outline" disabled={busy !== null} onPress={() => setForm(d.hasParcel || parcel ? 'prices' : 'weigh')} /> : null}
               <PrimaryButton label="Ask the shop to deliver" variant="outline" loading={busy === 'shop'} disabled={busy !== null} onPress={() => void act('shop', { do: 'ask-shop' })} />
               <PrimaryButton label="Send by courier" variant="outline" disabled={busy !== null} onPress={() => setForm('courier')} />
               <Note>
@@ -177,6 +182,27 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
             <CourierForm start={courierHasIt(d) ? d.courier : null} busy={busy === 'courier'} onSubmit={(body) => void act('courier', { do: 'courier', body })} />
           </BottomSheet>
           <ParcelSheet visible={form === 'parcel'} busy={busy === 'automatic'} submit="Send automatically" onSubmit={(parcel) => void act('automatic', { do: 'automatic', parcel })} onClose={() => setForm(null)} />
+          <ParcelSheet
+            visible={form === 'weigh'}
+            busy={false}
+            submit="See prices"
+            onSubmit={(next) => {
+              setParcel(next);
+              setForm('prices');
+            }}
+            onClose={() => setForm(null)}
+          />
+          <BottomSheet visible={form === 'prices'} onClose={() => setForm(null)} title="Compare couriers">
+            {form === 'prices' ? (
+              <CourierPrices
+                kind={kind}
+                id={id}
+                parcel={parcel}
+                busy={busy === 'book'}
+                onBook={(o) => void act('book', { do: 'courier-book', courierId: o.id, charge: o.charge, ...(parcel ? { parcel } : {}) })}
+              />
+            ) : null}
+          </BottomSheet>
           <ReasonSheet
             visible={form === 'cancel'}
             title="Cancel the courier?"

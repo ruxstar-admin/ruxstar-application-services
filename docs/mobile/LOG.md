@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-214: compare couriers
+Prompt:    Finish the courier ticket
+Decision:  Prices are asked again just before booking; an old price is refused
+Done:      Staff can compare couriers (recommended, cheapest, fastest) and book one
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — SCRUM-183: arrival day, failed attempts and courier charges
 Prompt:    Finish the courier ticket
 Decision:  Show only what the courier says; the charges list is a report and moves no money

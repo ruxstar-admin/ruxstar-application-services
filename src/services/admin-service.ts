@@ -28,6 +28,7 @@ import type {
   StaffMember,
   StaffPayout,
   CourierCharge,
+  CourierPrices,
   DeliveryAct,
   DeliveryFilter,
   DeliveryKind,
@@ -41,7 +42,7 @@ import type {
 import type { VendorCourse } from '@/types/coaching';
 import type { CouponFunder, CouponPatch, ManagedCoupon, NewCoupon } from '@/types/coupon';
 import type { VendorEvent } from '@/types/events';
-import type { StaffOrder } from '@/types/order';
+import type { Parcel, StaffOrder } from '@/types/order';
 import type { Team } from '@/types/team';
 import type { ConsoleGround, ConsoleGroundDetail, ConsoleGroundFilter, ConsoleSport, VendorGround } from '@/types/turf';
 
@@ -54,7 +55,7 @@ const keyed = (idempotencyKey: string) => ({ idempotencyKey });
  * the app which sections to show. Every write takes an idempotency key, reused when that action is retried.
  */
 const deliveryBody = (act: DeliveryAct) =>
-  act.do === 'automatic' ? (act.parcel ? { parcel: act.parcel } : {}) : act.do === 'assign' || act.do === 'courier' ? act.body : act.do === 'courier-cancel' || act.do === 'stop' || act.do === 'courier-back' ? { reason: act.reason } : act.do === 'handle' ? { on: act.on } : undefined;
+  act.do === 'courier-book' ? { courierId: act.courierId, charge: act.charge, ...(act.parcel ? { parcel: act.parcel } : {}) } : act.do === 'automatic' ? (act.parcel ? { parcel: act.parcel } : {}) : act.do === 'assign' || act.do === 'courier' ? act.body : act.do === 'courier-cancel' || act.do === 'stop' || act.do === 'courier-back' ? { reason: act.reason } : act.do === 'handle' ? { on: act.on } : undefined;
 
 export const AdminService = {
   getAccess: (token: string) => apiGet<Access>('/v1/ruxstar/access', token),
@@ -116,6 +117,9 @@ export const AdminService = {
   retryRefund: (token: string, refund: StaffRefund, key: string) =>
     apiPost<StaffRefund>(`/v1/ruxstar/refunds/${refund.id}/retry`, { module: refund.module }, token, keyed(key)),
   deliveries: (token: string, filter: DeliveryFilter) => apiGetPage<StaffDelivery>('/v1/ruxstar/deliveries', token, { ...filter }),
+  /** Asked from Shiprocket each time; nothing is booked. */
+  courierPrices: (token: string, kind: DeliveryKind, id: string, parcel?: Parcel) =>
+    apiPost<CourierPrices>(`/v1/ruxstar/deliveries/${kind}/${id}/courier-prices`, parcel ? { parcel } : {}, token),
   /** A report only: nothing is taken or given back. */
   courierCharges: (token: string) => apiGetPage<CourierCharge>('/v1/ruxstar/courier-charges', token),
   delivery: (token: string, kind: DeliveryKind, id: string) => apiGet<StaffDeliveryDetail>(`/v1/ruxstar/deliveries/${kind}/${id}`, token),

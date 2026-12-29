@@ -1,5 +1,5 @@
 import type { StaffTrip } from '@/types/admin';
-import { canStop, cancelText, chargeText, courierHasIt, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText } from '../deliveries';
+import { canStop, cancelText, chargeText, courierHasIt, offerLine, offerTags, orderStatusText, slipProblem, wayText, tripStatusText, tripWho, triesText } from '../deliveries';
 
 const trip = (over: Partial<StaffTrip> = {}): StaffTrip => ({ id: 't1', carrier: 'partner', status: 'offered', rider: null, cancel: null, timeline: [], ...over });
 
@@ -38,4 +38,11 @@ describe('deliveries', () => {
 it('says how much more or less Shiprocket charged', () => {
   expect(chargeText({ taken: 6000, charged: 8500 })).toBe('The shop paid ₹60. Shiprocket charged ₹85, ₹25 more.');
   expect(chargeText({ taken: 6000, charged: 5000 })).toContain('₹10 less');
+});
+
+it('describes a courier offer without hiding what is uncertain', () => {
+  const offer = { best: true, cheapest: false, fastest: true, hours: 30, returnCharge: 4000, history: true, affordable: true };
+  expect(offerTags(offer)).toEqual(['Recommended', 'Fastest']);
+  expect(offerLine(offer)).toBe('About 2 days · ₹40 more if it comes back');
+  expect(offerLine({ ...offer, hours: null, returnCharge: 0, history: false, affordable: false })).toBe('No arrival time given · Little history, so less certain · More than the shop’s share');
 });
