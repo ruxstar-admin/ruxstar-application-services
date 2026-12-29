@@ -140,28 +140,32 @@ export function ProfileScreen() {
                 <View style={styles.grow}>
                   <PrimaryButton label="Edit profile" variant="outline" onPress={() => router.push('/(customer)/edit-profile')} />
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isVendor ? 'Open vendor portal' : 'Get verified to open the vendor portal'}
-                  onPress={() => {
-                    Feedback.tap();
-                    router.push(isVendor ? '/(vendor)/(tabs)/dashboard' : '/(customer)/settings/verification');
-                  }}
-                  style={({ pressed }) => [styles.iconButton, isVendor && styles.vendorButton, pressed && styles.iconButtonPressed]}
-                >
-                  <Ionicons name={isVendor ? 'storefront' : 'storefront-outline'} size={22} color={isVendor ? Brand.onAction : Brand.textFaint} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isPartner ? 'Delivery partner: use the Ruxstar Delivery app' : 'Become a delivery partner'}
-                  onPress={() => {
-                    Feedback.tap();
-                    router.push('/(customer)/settings/delivery');
-                  }}
-                  style={({ pressed }) => [styles.iconButton, isPartner && styles.vendorButton, pressed && styles.iconButtonPressed]}
-                >
-                  <Ionicons name={isPartner ? 'bicycle' : 'bicycle-outline'} size={24} color={isPartner ? Brand.onAction : Brand.textFaint} />
-                </Pressable>
+                {isVendor ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Open vendor portal"
+                    onPress={() => {
+                      Feedback.tap();
+                      router.push('/(vendor)/(tabs)/dashboard');
+                    }}
+                    style={({ pressed }) => [styles.iconButton, styles.vendorButton, pressed && styles.iconButtonPressed]}
+                  >
+                    <Ionicons name="storefront" size={22} color={Brand.onAction} />
+                  </Pressable>
+                ) : null}
+                {isPartner ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Delivery partner: use the Ruxstar Delivery app"
+                    onPress={() => {
+                      Feedback.tap();
+                      router.push('/(customer)/settings/delivery');
+                    }}
+                    style={({ pressed }) => [styles.iconButton, styles.vendorButton, pressed && styles.iconButtonPressed]}
+                  >
+                    <Ionicons name="bicycle" size={24} color={Brand.onAction} />
+                  </Pressable>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Profile options"

@@ -16,6 +16,15 @@ Next:      one line
 
 ---
 
+## 2026-12-29 — SCRUM-10 profile icons only with access
+Prompt:    Show the shop and delivery icons on the profile only for people who have that access.
+Decision:  Applying to deliver moved to Settings; the vendor application was already under Verification.
+Done:      ProfileScreen shows each icon only with its role; Settings has a Delivery partner row; same on the website.
+Blocked:   none.
+Mocks:     none.
+Verified by user: no
+Next:      none.
+
 ## 2026-12-29 — SCRUM-11 PG rent reminders
 Prompt:    Alert monthly tenants in the last 7 days of paid rent; owner can add a note
 Decision:  Later rent still goes to the owner directly; Rent received only moves the date and no money moves.

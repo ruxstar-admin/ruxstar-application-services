@@ -13,6 +13,7 @@ import { Feedback } from '@/lib/haptics';
 import { createLogger } from '@/lib/logger';
 import { AuthService } from '@/services/auth-service';
 import { ProfileService } from '@/services/profile-service';
+import { ROLES } from '@/constants/roles';
 import { useAuthStore } from '@/stores/auth-store';
 
 const log = createLogger('settings');
@@ -20,6 +21,7 @@ const log = createLogger('settings');
 export function SettingsScreen() {
   const router = useRouter();
   const token = useAuthToken();
+  const isPartner = useAuthStore((s) => s.roles.includes(ROLES.DELIVERY));
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const { allowed: pushAllowed, change: changePush } = usePushPermission();
@@ -73,6 +75,12 @@ export function SettingsScreen() {
         />
       ) : null}
       <ListRow icon="shield-outline" title="Verification" subtitle="Ruxstar Card, Verified tick and vendor" onPress={() => router.push('/(customer)/settings/verification')} />
+      <ListRow
+        icon="bicycle-outline"
+        title="Delivery partner"
+        subtitle={isPartner ? 'Deliver from the Ruxstar Delivery app' : 'Deliver orders on your bike or scooter'}
+        onPress={() => router.push('/(customer)/settings/delivery')}
+      />
       <ListRow icon="key-outline" title="Change password" subtitle="Signs out your other devices" onPress={() => router.push('/(customer)/settings/password')} />
       <ListRow icon="phone-portrait-outline" title="Sessions & devices" subtitle="Where you are logged in" onPress={() => router.push('/(customer)/settings/sessions')} />
       {pushAllowed !== null ? (

@@ -147,7 +147,7 @@ export function DeliverySection<T extends Deliverable>({ order, desk, canManage,
                   key={person.placeId}
                   icon={<Avatar uri={person.avatarUrl ?? undefined} name={person.name} size={40} />}
                   title={person.name}
-                  line={person.vehicle ? vehicleLine(person.vehicle) : 'Needs delivery verification, from the delivery icon on their profile'}
+                  line={person.vehicle ? vehicleLine(person.vehicle) : 'Needs delivery verification, from their account settings'}
                   disabled={!options.canAssign || !person.ready || !!sending}
                   busy={sending === person.placeId}
                   onPress={() => assign({ carrier: 'team', placeId: person.placeId })}
