@@ -510,10 +510,14 @@ export interface StaffDeliveryDetail extends StaffDelivery {
   trips: StaffTrip[];
   partnerTriesLeft: number;
   next: string;
+  /** The courier couldn't deliver it, and nobody has told it what to do yet. */
+  attempt?: { canRetry: boolean } | null;
+  /** Once a courier delivered it; `none` while it has shown nothing. */
+  proof?: { how: 'photo' | 'code' | 'none'; url: string | null } | null;
   options: DeliveryOptions;
 }
 
-export type DeliveryAct = { do: 'automatic'; parcel?: Parcel } | { do: 'courier-book'; courierId: number; charge: number; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
+export type DeliveryAct = { do: 'courier-attempt'; answer: 'retry' | 'return'; reason: string } | { do: 'automatic'; parcel?: Parcel } | { do: 'courier-book'; courierId: number; charge: number; parcel?: Parcel } | { do: 'courier-cancel'; reason: string } | { do: 'assign'; body: { carrier: 'partner' } | { carrier: 'team'; placeId: string } } | { do: 'stop'; reason: string } | { do: 'ask-shop' } | { do: 'courier'; body: CourierSlip } | { do: 'courier-delivered' } | { do: 'courier-back'; reason: string } | { do: 'handle'; on: boolean };
 
 export type CourierSlip = {
   name: string;
@@ -553,6 +557,8 @@ export interface CourierCharge {
   reference: string;
   taken: number;
   charged: number;
+  /** Delivered, but the courier has shown no photo or code for it. */
+  noProof?: boolean;
   at: string;
 }
 

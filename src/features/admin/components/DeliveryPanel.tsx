@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
@@ -18,12 +18,13 @@ import { AdminService } from '@/services/admin-service';
 import { useAuthStore } from '@/stores/auth-store';
 import type { CourierSlip, DeliveryAct, DeliveryKind, StaffDeliveryDetail } from '@/types/admin';
 import { useCan } from '../access';
-import { cancelText, canStop, courierHasIt, LATE_TEXT, orderStatusText, slipProblem, triesText, tripStatusText, tripWho } from '../lib/deliveries';
+import { cancelText, canStop, courierHasIt, LATE_TEXT, orderStatusText, proofText, slipProblem, triesText, tripStatusText, tripWho } from '../lib/deliveries';
 import type { Parcel } from '@/types/order';
 import { CourierPrices } from './CourierPrices';
 import { Fact, Facts, Note, ReasonSheet, errorText } from './parts';
 
 const DONE: Record<DeliveryAct['do'], string> = {
+  'courier-attempt': 'Done. The courier and the shop have been told.',
   assign: 'Sent. The shop and the customer have been told.',
   stop: 'Trip stopped. The rider and the shop have been told.',
   'ask-shop': 'The shop has been asked to deliver it.',
@@ -68,7 +69,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
   const { data: d, loading, error, reload, setData } = useAsyncResource(() => AdminService.delivery(token, kind, id), id);
   const [busy, setBusy] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
-  const [form, setForm] = useState<'courier' | 'back' | 'parcel' | 'cancel' | 'weigh' | 'prices' | null>(null);
+  const [form, setForm] = useState<'courier' | 'back' | 'retry' | 'return' | 'parcel' | 'cancel' | 'weigh' | 'prices' | null>(null);
   const [parcel, setParcel] = useState<Parcel>();
   const me = useAuthStore((s) => s.userId);
   const [failure, setFailure] = useState<string | null>(null);
@@ -108,6 +109,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
             {d.courier ? <Fact label="Courier" value={`${d.courier.name} · ${d.courier.reference}`} /> : <Fact label="Rider trip" value={tripStatusText(d.trip)} warn={d.trip?.status === 'cancelled'} />}
             {d.courier?.due ? <Fact label="Arrival" value={dueText(d.courier.due)!} /> : null}
             {d.courier?.failed ? <Fact label="Problem" value={failedText(d.courier.failed)!} warn /> : null}
+            {d.proof ? <Fact label="Proof of delivery" value={proofText(d.proof.how)} warn={d.proof.how === 'none'} /> : null}
             <Fact label="Tries" value={triesText(d.partnerTriesLeft)} warn={d.partnerTriesLeft === 0} />
             <Fact label="Looked after by" value={d.handler ? d.handler.name : 'Nobody yet'} />
             {d.late ? <Fact label="Late" value={LATE_TEXT} warn /> : null}
@@ -119,6 +121,7 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
           <Note>{`Next: ${d.next}`}</Note>
           {done ? <Note>{done}</Note> : null}
           {failure ? <ErrorBanner message={failure} /> : null}
+          {d.proof?.url ? <PrimaryButton label="See the photo" variant="outline" onPress={() => Linking.openURL(d.proof!.url!)} /> : null}
           {!canManage ? <Note>This needs the “Refund and settle orders” permission.</Note> : null}
           {canManage && d.options.canAssign ? (
             <>
@@ -155,6 +158,12 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
                   ? `${d.options.partner.online} partners online. ${money(d.options.partner.pay)} comes out of the shop’s share. The customer pays nothing more.`
                   : (d.options.partner.reason ?? '')}
               </Note>
+            </>
+          ) : null}
+          {canManage && d.attempt ? (
+            <>
+              {d.attempt.canRetry ? <PrimaryButton label="Ask for another try" disabled={busy !== null} onPress={() => setForm('retry')} /> : null}
+              <PrimaryButton label="Send it back" variant="outline" disabled={busy !== null} onPress={() => setForm('return')} />
             </>
           ) : null}
           {canManage && courierHasIt(d) ? (
@@ -212,6 +221,28 @@ export function DeliveryPanel({ kind, id, onChanged }: { kind: DeliveryKind; id:
             confirmLabel="Cancel the courier"
             loading={busy === 'cancel'}
             onConfirm={(reason) => void act('cancel', { do: 'courier-cancel', reason })}
+            onCancel={() => setForm(null)}
+          />
+          <ReasonSheet
+            visible={form === 'retry'}
+            title="Ask the courier to try again?"
+            message="It goes out on the next working day. The courier and the shop read your note."
+            prompt="Note"
+            placeholder="For example: the customer is home after 5 pm."
+            confirmLabel="Ask for another try"
+            loading={busy === 'attempt'}
+            onConfirm={(reason) => void act('attempt', { do: 'courier-attempt', answer: 'retry', reason })}
+            onCancel={() => setForm(null)}
+          />
+          <ReasonSheet
+            visible={form === 'return'}
+            title="Send it back to the shop?"
+            message="The shop reads your reason and pays the return charge when it arrives."
+            prompt="Reason"
+            placeholder="For example: the customer doesn’t want it any more."
+            confirmLabel="Send it back"
+            loading={busy === 'attempt'}
+            onConfirm={(reason) => void act('attempt', { do: 'courier-attempt', answer: 'return', reason })}
             onCancel={() => setForm(null)}
           />
           <ReasonSheet

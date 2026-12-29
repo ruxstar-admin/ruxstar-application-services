@@ -38,6 +38,8 @@ describe('deliveries', () => {
 it('says how much more or less Shiprocket charged', () => {
   expect(chargeText({ taken: 6000, charged: 8500 })).toBe('The shop paid ₹60. Shiprocket charged ₹85, ₹25 more.');
   expect(chargeText({ taken: 6000, charged: 5000 })).toContain('₹10 less');
+  // Listed only for its missing proof: nothing is said about money.
+  expect(chargeText({ taken: 6000, charged: 6000, noProof: true })).toBe('Delivered, but the courier has shown no photo or code yet. Ask the customer if it arrived.');
 });
 
 it('describes a courier offer without hiding what is uncertain', () => {

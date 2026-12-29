@@ -55,7 +55,7 @@ const keyed = (idempotencyKey: string) => ({ idempotencyKey });
  * the app which sections to show. Every write takes an idempotency key, reused when that action is retried.
  */
 const deliveryBody = (act: DeliveryAct) =>
-  act.do === 'courier-book' ? { courierId: act.courierId, charge: act.charge, ...(act.parcel ? { parcel: act.parcel } : {}) } : act.do === 'automatic' ? (act.parcel ? { parcel: act.parcel } : {}) : act.do === 'assign' || act.do === 'courier' ? act.body : act.do === 'courier-cancel' || act.do === 'stop' || act.do === 'courier-back' ? { reason: act.reason } : act.do === 'handle' ? { on: act.on } : undefined;
+  act.do === 'courier-attempt' ? { do: act.answer, reason: act.reason } : act.do === 'courier-book' ? { courierId: act.courierId, charge: act.charge, ...(act.parcel ? { parcel: act.parcel } : {}) } : act.do === 'automatic' ? (act.parcel ? { parcel: act.parcel } : {}) : act.do === 'assign' || act.do === 'courier' ? act.body : act.do === 'courier-cancel' || act.do === 'stop' || act.do === 'courier-back' ? { reason: act.reason } : act.do === 'handle' ? { on: act.on } : undefined;
 
 export const AdminService = {
   getAccess: (token: string) => apiGet<Access>('/v1/ruxstar/access', token),
