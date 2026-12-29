@@ -22,6 +22,7 @@ import { saveFile } from '@/features/pod/lib/save-file';
 import { FileRow } from '@/features/pod/components/FileRow';
 import { contactSupport } from '@/features/support/lib/support';
 import { DeliverySection, type DeliveryDesk } from '@/features/vendor/components/DeliverySection';
+import { ReadyDate } from '@/features/vendor/components/ReadyDate';
 import { ParcelSheet } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -41,6 +42,7 @@ export interface OrderDesk<T extends ShopOrder | TeamOrder> extends DeliveryDesk
   move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions, parcel?: Parcel) => Promise<T>;
   fileLink: (token: string, orderId: string, fileId: string) => Promise<{ url: string }>;
   refund: (token: string, orderId: string, amount: number, reason: string, options: WriteOptions) => Promise<T>;
+  delay: (token: string, orderId: string, days: number, reason: string, options: WriteOptions) => Promise<T>;
 }
 
 const teamOf = (order: ShopOrder | TeamOrder) => ('placeId' in order ? order : null);
@@ -237,6 +239,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
         </View>
       ) : null}
 
+      <ReadyDate order={order} delay={desk.delay} canManage={can('orders.move')} onChanged={onChanged} />
       {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
       {order.method !== 'pickup' ? <DeliverySection order={order} desk={desk} canManage={can('orders.move')} onChanged={onChanged} /> : null}
 

@@ -67,6 +67,8 @@ export const PROBLEM_PHOTOS_MAX = 3;
 
 /** "Thu, 14 Nov" */
 export const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+/** "Moved from Sat, 2 Jan: waiting for paper", once a shop needed longer. */
+export const readyMovedLine = (order: Pick<Order, 'readyMoved'>) => (order.readyMoved ? `Moved from ${dayLabel(order.readyMoved.from)}: ${order.readyMoved.reason}` : null);
 
 export const refundLine = (refund: OrderRefund) =>
   refund.status === 'done' ? `${money(refund.amount)} refunded to how you paid. Banks take up to 7 days to show it.` : `Refunding ${money(refund.amount)}…`;

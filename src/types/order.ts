@@ -234,8 +234,10 @@ export interface Order {
   acceptBy: string | null;
   /** The bank is still confirming the last payment: don't offer to pay again. */
   paymentPending?: boolean;
-  /** When the shop promised it ready: accepted plus the ready-in days. */
+  /** When the shop says it will be ready: accepted plus the ready-in days, or the later date it moved to. */
   readyBy: string | null;
+  /** The shop needed longer: the date it first promised, and why. */
+  readyMoved?: { from: string; reason: string; at: string } | null;
   deliveredAt: string | null;
   /** The customer can report a problem now: within 48 hours of delivery, or once it is late. */
   canReport: boolean;

@@ -27,6 +27,7 @@ import {
   checkoutReturn,
   choiceLine,
   dayLabel,
+  readyMovedLine,
   filesKept,
   isClosed,
   isFinished,
@@ -236,6 +237,7 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
         <View style={styles.flex}>
           <Text style={styles.title}>{`Order #${order.orderNo}`}</Text>
           <Text style={styles.muted}>{inHand && order.readyBy ? `Ready by ${dayLabel(order.readyBy)}` : order.productLabel}</Text>
+          {inHand && order.readyMoved ? <Text style={styles.muted}>{readyMovedLine(order)}</Text> : null}
         </View>
         <Badge label={statusLabel(order)} tone={STATUS_TONE[order.status]} />
       </View>

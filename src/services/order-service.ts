@@ -69,6 +69,9 @@ export const ShopOrderService = {
   /** Paise, out of the shop's share, up to `refundable`. The order carries on. */
   refund: (token: string, orderId: string, amount: number, reason: string, options: WriteOptions) =>
     apiPost<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/refund`, { amount, reason }, token, options),
+  /** While it is being made: the ready date moves on by `days`, and the customer sees why. */
+  delay: (token: string, orderId: string, days: number, reason: string, options: WriteOptions) =>
+    apiPost<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/ready-date`, { days, reason }, token, options),
   deliveryOptions: (token: string, orderId: string) => apiGet<DeliveryOptions>(`/v1/vendor/orders/${id(orderId)}/delivery`, token),
   /** A ready order, with someone on the team or offered to Ruxstar partners in the shop's city. */
   assign: (token: string, orderId: string, choice: AssignChoice, options: WriteOptions) =>
@@ -90,6 +93,9 @@ export const TeamOrderService = {
     apiGet<{ url: string; expiresAt: string }>(`/v1/employment/orders/${id(orderId)}/files/${id(fileId)}`, token),
   refund: (token: string, orderId: string, amount: number, reason: string, options: WriteOptions) =>
     apiPost<TeamOrder>(`/v1/employment/orders/${id(orderId)}/refund`, { amount, reason }, token, options),
+  /** `orders.move`, like the owner's. */
+  delay: (token: string, orderId: string, days: number, reason: string, options: WriteOptions) =>
+    apiPost<TeamOrder>(`/v1/employment/orders/${id(orderId)}/ready-date`, { days, reason }, token, options),
   /** `orders.move`, like the owner's. */
   deliveryOptions: (token: string, orderId: string) => apiGet<DeliveryOptions>(`/v1/employment/orders/${id(orderId)}/delivery`, token),
   assign: (token: string, orderId: string, choice: AssignChoice, options: WriteOptions) =>

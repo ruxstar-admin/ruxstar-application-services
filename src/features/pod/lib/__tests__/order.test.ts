@@ -1,5 +1,5 @@
 import type { OrderPrice } from '@/types/order';
-import { customSizeOf, filesKept, isCustomSize, nextSteps, pagesLine, pickedPages, priceLines, progressOf, statusLabel, stepAction, tripActive, vehicleLine } from '../order';
+import { customSizeOf, filesKept, isCustomSize, nextSteps, pagesLine, pickedPages, priceLines, progressOf, readyMovedLine, statusLabel, stepAction, tripActive, vehicleLine } from '../order';
 
 const price = (over: Partial<OrderPrice> = {}): OrderPrice => ({
   units: 2,
@@ -143,5 +143,13 @@ describe('vehicleLine', () => {
   it('names the vehicle and its plate', () => {
     expect(vehicleLine({ type: 'scooter', number: 'TS09AB1234' })).toBe('Scooter TS09AB1234');
     expect(vehicleLine({ type: 'bike', number: 'KA01X9999' })).toBe('Bike KA01X9999');
+  });
+});
+
+describe('readyMovedLine', () => {
+  it('names the date first promised and why, only once the shop moved it', () => {
+    expect(readyMovedLine({ readyMoved: { from: '2027-01-02T06:00:00.000Z', reason: 'Waiting for paper', at: '2027-01-01T06:00:00.000Z' } })).toMatch(/^Moved from .*2.*: Waiting for paper$/);
+    expect(readyMovedLine({ readyMoved: null })).toBeNull();
+    expect(readyMovedLine({})).toBeNull();
   });
 });
