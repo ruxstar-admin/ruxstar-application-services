@@ -106,6 +106,8 @@ export interface PlaceCard {
 }
 
 export interface PlaceFilters {
+  /** Clinics only: hospitals, or every other kind. Left out: both. */
+  kind?: 'clinic' | 'hospital';
   city?: string;
   category?: string;
   audience?: Audience;

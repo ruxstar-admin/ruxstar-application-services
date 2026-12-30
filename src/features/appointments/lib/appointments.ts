@@ -62,6 +62,39 @@ export const WORDS: Record<ApptModule, Words> = {
   },
 };
 
+/** The three buttons on Discover: hospitals are clinics by module, picked out by their type of business. */
+export type PlaceKind = ApptModule | 'hospital';
+export const PLACE_KINDS: Record<PlaceKind, { module: ApptModule; label: string; places: string; icon: Icon; noneYet: string }> = {
+  salon: {
+    module: 'salon',
+    label: 'Salons & spas',
+    places: 'salons',
+    icon: 'cut-outline',
+    noneYet: 'Salons, spas and barbers on Ruxstar show up here as soon as they open for bookings.',
+  },
+  clinic: {
+    module: 'clinic',
+    label: 'Clinics',
+    places: 'clinics',
+    icon: 'medkit-outline',
+    noneYet: 'Clinics on Ruxstar show up here as soon as they open for appointments.',
+  },
+  hospital: {
+    module: 'clinic',
+    label: 'Hospitals',
+    places: 'hospitals',
+    icon: 'medical-outline',
+    noneYet: 'Hospitals on Ruxstar show up here as soon as they open for appointments.',
+  },
+};
+
+/** The buttons to show: those whose module is open, and always the one picked. */
+export const placeKinds = (picked: PlaceKind, open: (module: ApptModule) => boolean): PlaceKind[] =>
+  (Object.keys(PLACE_KINDS) as PlaceKind[]).filter((k) => k === picked || open(PLACE_KINDS[k].module));
+
+/** What the list asks for: salons have no kinds of their own. */
+export const kindFilter = (kind: PlaceKind): { kind?: 'clinic' | 'hospital' } => (kind === 'salon' ? {} : { kind });
+
 export const isApptModule = (value: unknown): value is ApptModule => value === 'salon' || value === 'clinic';
 
 export const AMENITY: Record<ApptAmenity, { label: string; icon: Icon }> = {

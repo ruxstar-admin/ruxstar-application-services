@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Brand, Spacing } from '@/constants/theme';
+import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { Feedback } from '@/lib/haptics';
 import { appointmentsOf } from '@/services/appointment-service';
-import type { ApptModule, PlaceFilters } from '@/types/appointments';
-import { WORDS } from '../lib/appointments';
+import type { PlaceFilters } from '@/types/appointments';
+import { kindFilter, PLACE_KINDS, type PlaceKind } from '../lib/appointments';
 import { PlaceCardView } from './PlaceCardView';
 
 /** Waits this long after the last keystroke before filtering by city. */
@@ -23,10 +25,10 @@ const FOR = [
   { key: 'men', label: 'Men' },
 ] as const;
 
-function Cards({ module, filters }: { module: ApptModule; filters: PlaceFilters }) {
+function Cards({ kind, filters }: { kind: PlaceKind; filters: PlaceFilters }) {
   const router = useRouter();
   const token = useAuthToken();
-  const words = WORDS[module];
+  const { module, places, icon, noneYet } = PLACE_KINDS[kind];
   const list = usePaginated((cursor) => appointmentsOf(module).list(token, filters, cursor));
 
   if (list.loading) {
@@ -43,7 +45,7 @@ function Cards({ module, filters }: { module: ApptModule; filters: PlaceFilters 
     );
   }
   if (list.error && !list.items.length) {
-    return <EmptyState icon="cloud-offline-outline" title={`Could not load ${words.places}`} message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
+    return <EmptyState icon="cloud-offline-outline" title={`Could not load ${places}`} message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
   const searching = Boolean(filters.q || filters.category || filters.city || filters.audience);
   return (
@@ -61,9 +63,9 @@ function Cards({ module, filters }: { module: ApptModule; filters: PlaceFilters 
       windowSize={7}
       ListEmptyComponent={
         <EmptyState
-          icon={words.icon}
-          title={searching ? `No ${words.places} match` : `No ${words.places} yet`}
-          message={searching ? 'Try another kind or city.' : `${words.Place}s show up here as soon as they open for bookings.`}
+          icon={icon}
+          title={searching ? `No ${places} match` : `No ${places} yet`}
+          message={searching ? 'Try another category, city or name.' : noneYet}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -72,8 +74,23 @@ function Cards({ module, filters }: { module: ApptModule; filters: PlaceFilters 
   );
 }
 
-/** Salons or clinics taking bookings, for Discover: by what they do and by city, salons also by who they serve; the search box matches names. */
-export function PlaceResults({ module, q }: { module: ApptModule; q: string }) {
+/**
+ * Salons, clinics or hospitals taking bookings, for Discover, with a button for each: by what they do and by city, salons also
+ * by who they serve; the search box matches names. The city stays when the kind changes.
+ */
+export function PlaceResults({
+  kind,
+  kinds,
+  onKind,
+  q,
+}: {
+  kind: PlaceKind;
+  /** The ones open to this person, in the order shown. */
+  kinds: readonly PlaceKind[];
+  onKind: (kind: PlaceKind) => void;
+  q: string;
+}) {
+  const { module, label } = PLACE_KINDS[kind];
   const token = useAuthToken();
   const categories = useAsyncResource(() => appointmentsOf(module).categories(token), `${module}-categories`);
   const [category, setCategory] = useState('all');
@@ -81,13 +98,21 @@ export function PlaceResults({ module, q }: { module: ApptModule; q: string }) {
   const [cityText, setCityText] = useState('');
   const [city, setCity] = useState('');
 
+  const [seen, setSeen] = useState(kind);
+  if (seen !== kind) {
+    setSeen(kind);
+    setCategory('all');
+    setAudience('all');
+  }
+
   useEffect(() => {
     const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
     return () => clearTimeout(t);
   }, [cityText]);
 
-  const kinds = [{ key: 'all', label: module === 'salon' ? 'All services' : 'All specialities' }, ...(categories.data ?? []).map((c) => ({ key: c.key, label: c.name }))];
+  const services = [{ key: 'all', label: module === 'salon' ? 'All services' : 'All specialities' }, ...(categories.data ?? []).map((c) => ({ key: c.key, label: c.name }))];
   const filters: PlaceFilters = {
+    ...kindFilter(kind),
     ...(q ? { q } : {}),
     ...(category !== 'all' ? { category } : {}),
     ...(module === 'salon' && audience !== 'all' ? { audience } : {}),
@@ -95,19 +120,61 @@ export function PlaceResults({ module, q }: { module: ApptModule; q: string }) {
   };
   return (
     <>
+      <View style={styles.kinds} accessibilityRole="tablist" accessibilityLabel="Appointments">
+        {kinds.map((k) => {
+          const on = k === kind;
+          return (
+            <Pressable
+              key={k}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                Feedback.tap();
+                onKind(k);
+              }}
+              style={({ pressed }) => [styles.kind, on && styles.kindOn, pressed && styles.pressed]}
+            >
+              <Ionicons name={PLACE_KINDS[k].icon} size={22} color={on ? Brand.text : Brand.textMuted} />
+              <Text style={[styles.kindLabel, on && styles.kindLabelOn]} numberOfLines={2}>
+                {PLACE_KINDS[k].label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.heading} accessibilityRole="header">
+        {label}
+      </Text>
       <View style={styles.bar}>
         <View style={styles.city}>
           <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
         </View>
-        <Dropdown title={module === 'salon' ? 'Service' : 'Speciality'} options={kinds} value={category} onChange={setCategory} />
+        <Dropdown title={module === 'salon' ? 'Service' : 'Speciality'} options={services} value={category} onChange={setCategory} />
         {module === 'salon' ? <Dropdown title="For" options={FOR} value={audience} onChange={setAudience} /> : null}
       </View>
-      <Cards key={`${module}|${q}|${category}|${audience}|${city}`} module={module} filters={filters} />
+      <Cards key={`${kind}|${q}|${category}|${audience}|${city}`} kind={kind} filters={filters} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  kinds: { flexDirection: 'row', gap: Spacing.two, paddingHorizontal: Spacing.three },
+  kind: {
+    flex: 1,
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.one,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Brand.border,
+    backgroundColor: Brand.surface,
+  },
+  kindOn: { borderColor: Brand.primary, backgroundColor: Brand.surfaceAlt },
+  kindLabel: { fontFamily: Fonts.semibold, fontSize: 13, color: Brand.textMuted, textAlign: 'center' },
+  kindLabelOn: { color: Brand.text },
+  pressed: { opacity: 0.7 },
+  heading: { ...Typography.bodyStrong, fontSize: 17, color: Brand.text, paddingHorizontal: Spacing.three },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   city: { flex: 1 },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },

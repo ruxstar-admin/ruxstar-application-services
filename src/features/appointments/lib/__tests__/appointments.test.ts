@@ -1,6 +1,6 @@
 import { money } from '@/features/vendor/lib/pod';
 import type { ApptBoard, BoardAppointment, BoardStaff, DayTimes, StaffView } from '@/types/appointments';
-import { ableStaff, apptPrice, appointmentState, doneByText, durationText, isApptModule, noTimesText, patientText, priceFromText, timesOf, WORDS } from '../appointments';
+import { ableStaff, apptPrice, appointmentState, doneByText, durationText, isApptModule, kindFilter, noTimesText, patientText, PLACE_KINDS, placeKinds, priceFromText, timesOf, WORDS } from '../appointments';
 import { blockLengths, boardLegend, boardModel, closedText, emptyDayText, freeMinutes, totalsText } from '../board';
 import {
   buffersUpTo,
@@ -203,5 +203,26 @@ describe('forms', () => {
     expect(patientErrors(draft)).toEqual({});
     expect(patientErrors({ ...draft, age: '121' }).age).toBe('Enter an age from 0 to 120.');
     expect(toPatient(draft)).toEqual({ name: 'Meena', age: 8, gender: 'female', forSelf: false, reason: null });
+  });
+});
+
+describe('the buttons on Discover', () => {
+  it('shows salons, clinics and hospitals in that order, each with its own name and icon', () => {
+    const all = placeKinds('clinic', () => true);
+    expect(all).toEqual(['salon', 'clinic', 'hospital']);
+    expect(all.map((k) => PLACE_KINDS[k].label)).toEqual(['Salons & spas', 'Clinics', 'Hospitals']);
+    expect(new Set(all.map((k) => PLACE_KINDS[k].icon)).size).toBe(3);
+  });
+
+  it('leaves out a module that is switched off, but never the one picked', () => {
+    expect(placeKinds('salon', (m) => m === 'salon')).toEqual(['salon']);
+    expect(placeKinds('hospital', (m) => m === 'clinic')).toEqual(['clinic', 'hospital']);
+    expect(placeKinds('hospital', () => false)).toEqual(['hospital']);
+  });
+
+  it('asks the API for hospitals or the other clinics, and nothing extra for salons', () => {
+    expect(kindFilter('hospital')).toEqual({ kind: 'hospital' });
+    expect(kindFilter('clinic')).toEqual({ kind: 'clinic' });
+    expect(kindFilter('salon')).toEqual({});
   });
 });

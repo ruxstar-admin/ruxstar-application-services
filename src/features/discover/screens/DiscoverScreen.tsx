@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Dropdown, DropdownRow } from '@/components/ui/Dropdown';
 import { PlaceResults } from '@/features/appointments/components/PlaceResults';
+import { PLACE_KINDS, placeKinds, type PlaceKind } from '@/features/appointments/lib/appointments';
 import { CourseResults } from '@/features/coaching/components/CourseResults';
 import { EventResults } from '@/features/events/components/EventResults';
 import { GigResults } from '@/features/gigs/components/GigResults';
@@ -43,11 +44,12 @@ const SEARCH_HINT: Partial<Record<Category, { placeholder: string; label: string
   turf: { placeholder: 'Ground or area', label: 'Search grounds' },
   stays: { placeholder: 'PG, hostel or owner name', label: 'Search PGs and hostels' },
   salon: { placeholder: 'Salon, spa or area', label: 'Search salons and spas' },
-  clinic: { placeholder: 'Clinic, hospital or area', label: 'Search clinics' },
+  clinic: { placeholder: 'Clinic or business', label: 'Search clinics' },
   halls: { placeholder: 'Venue or area', label: 'Search function halls' },
   gym: { placeholder: 'Gym or studio name', label: 'Search gyms' },
   grocery: { placeholder: 'Store or product', label: 'Search grocery stores' },
 };
+const HOSPITAL_HINT = { placeholder: 'Hospital or business', label: 'Search hospitals' };
 
 type Filter = 'all' | PodProduct;
 type Category = 'all' | BusinessModule;
@@ -130,6 +132,8 @@ export function DiscoverScreen() {
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [category, setCategory] = useState<Category>('all');
+  /** Within clinics: hospitals only. */
+  const [hospitals, setHospitals] = useState(false);
   const [product, setProduct] = useState<Filter>('all');
 
   useEffect(() => {
@@ -140,7 +144,10 @@ export function DiscoverScreen() {
   const [linked, setLinked] = useState<string | undefined>(undefined);
   if (params.category !== linked) {
     setLinked(params.category);
-    if (params.category && isKnownModule(params.category)) setCategory(params.category);
+    if (params.category && isKnownModule(params.category)) {
+      setCategory(params.category);
+      setHospitals(false);
+    }
   }
 
   const categories = catalog.data?.categories ?? [];
@@ -161,7 +168,8 @@ export function DiscoverScreen() {
   const clinicOpen = categories.some((c) => c.module === 'clinic' && c.live);
   const hallsOpen = categories.some((c) => c.module === 'halls' && c.live);
   const gymOpen = categories.some((c) => c.module === 'gym' && c.live);
-  const hint = SEARCH_HINT[category] ?? { placeholder: 'Search all businesses', label: 'Search businesses' };
+  const placeKind: PlaceKind = category === 'salon' ? 'salon' : hospitals ? 'hospital' : 'clinic';
+  const hint = (placeKind === 'hospital' && category === 'clinic' ? HOSPITAL_HINT : SEARCH_HINT[category]) ?? { placeholder: 'Search all businesses', label: 'Search businesses' };
   const productOptions: { key: Filter; label: string }[] = [
     { key: 'all', label: 'All print' },
     ...(catalog.data?.podProducts ?? []).map((p) => ({ key: p.id, label: p.label })),
@@ -170,7 +178,12 @@ export function DiscoverScreen() {
 
   const pickCategory = (next: Category) => {
     setCategory(next);
+    setHospitals(false);
     setProduct('all');
+  };
+  const pickPlaceKind = (next: PlaceKind) => {
+    pickCategory(PLACE_KINDS[next].module);
+    setHospitals(next === 'hospital');
   };
 
   return (
@@ -247,7 +260,7 @@ export function DiscoverScreen() {
       ) : category === 'shop' ? (
         <StoreResults key="shop" q={q} />
       ) : category === 'salon' || category === 'clinic' ? (
-        <PlaceResults key={category} module={category} q={q} />
+        <PlaceResults kind={placeKind} kinds={placeKinds(placeKind, (m) => (m === 'salon' ? salonOpen : clinicOpen))} onKind={pickPlaceKind} q={q} />
       ) : category === 'halls' ? (
         <VenueResults q={q} />
       ) : category === 'gym' ? (
