@@ -59,3 +59,19 @@ export interface VendorAlert {
   read: boolean;
   createdAt: string;
 }
+
+/** Paise. `earnings` is the vendor's share after refunds and delivery, as the statement adds up. */
+export interface MoneyTotals {
+  sales: number;
+  orders: number;
+  refunds: number;
+  delivery: number;
+  earnings: number;
+}
+export interface Earnings extends MoneyTotals {
+  from: string;
+  to: string;
+  days: { day: string; sales: number; earnings: number }[];
+  businesses: ({ id: string; name: string } & MoneyTotals)[];
+  today: { day: string } & MoneyTotals;
+}

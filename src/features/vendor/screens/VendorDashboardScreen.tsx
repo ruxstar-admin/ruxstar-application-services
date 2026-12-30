@@ -7,12 +7,15 @@ import { ListRow } from '@/components/ui/ListRow';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { DashboardCards } from '@/features/vendor/components/DashboardCards';
+import { EarningsCard } from '@/features/vendor/components/EarningsCard';
 import { CountTile, CountTiles } from '@/features/vendor/components/CountTile';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
 import { couponShops } from '@/features/coupons/lib/coupons';
 import { MISSING_LABEL, inStatus, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { indiaDay, whenText } from '@/features/vendor/lib/dashboard';
+import { nextMoney } from '@/features/vendor/lib/earnings';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -45,6 +48,8 @@ export function VendorDashboardScreen() {
   const all = businesses.data ?? [];
   const chosen = all.find((b) => b.id === business);
   const list = chosen ? [chosen] : all;
+  const next = nextMoney(payments.data?.upcoming ?? []);
+  const held = (payments.data?.upcoming ?? []).filter((u) => u.held);
   const drafts = list.filter((b) => b.status === 'draft' && !b.suspension);
 
   return (
@@ -112,6 +117,8 @@ export function VendorDashboardScreen() {
         )}
       </AsyncBoundary>
 
+      {list.length ? <EarningsCard key={business ?? 'all'} business={business} /> : null}
+
       {payments.data ? (
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/(vendor)/(tabs)/payments')} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <View style={styles.cardHead}>
@@ -119,9 +126,19 @@ export function VendorDashboardScreen() {
             <Ionicons name="chevron-forward" size={18} color={Brand.textMuted} />
           </View>
           <View style={styles.stats}>
-            <Stat value={money(payments.data.balance.available)} label="Available" />
+            <Stat value={money(payments.data.balance.available)} label="Available to withdraw" />
+            <Stat value={money(payments.data.balance.pending)} label="Pending" />
             <Stat value={money(payments.data.balance.paidOut)} label="Paid out" />
           </View>
+          {next ? (
+            <Text style={styles.muted}>{`Next: ${money(next.amount)} from order #${next.orderNo} can be withdrawn from ${whenText(indiaDay(next.availableAt), next.availableAt).replace(/^To/, 'to')}`}</Text>
+          ) : null}
+          {held.length ? (
+            <View style={styles.method}>
+              <Ionicons name="alert-circle-outline" size={18} color={Brand.warning} />
+              <Text style={styles.methodText}>{`${held.length === 1 ? `Order #${held[0]!.orderNo} is` : `${held.length} orders are`} on hold until a problem or return is settled`}</Text>
+            </View>
+          ) : null}
           {!payments.data.payoutMethod ? (
             <View style={styles.method}>
               <Ionicons name="alert-circle-outline" size={18} color={Brand.warning} />
@@ -149,7 +166,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { ...Typography.heading, color: Brand.text },
   section: { ...Typography.overline, color: Brand.textMuted, marginTop: Spacing.two },
-  stats: { flexDirection: 'row', gap: Spacing.five },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.four, rowGap: Spacing.two },
   stat: { gap: 2 },
   statValue: { ...Typography.title, color: Brand.text },
   muted: { ...Typography.caption, color: Brand.textMuted },

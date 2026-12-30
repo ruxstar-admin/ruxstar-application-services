@@ -1,5 +1,5 @@
 import { apiGet } from '@/lib/api-client';
-import type { Highlights, OrderCounts, StockAlert, TodoItem, UpcomingItem, VendorAlert } from '@/types/vendor-dashboard';
+import type { Earnings, Highlights, OrderCounts, StockAlert, TodoItem, UpcomingItem, VendorAlert } from '@/types/vendor-dashboard';
 
 const of = (path: string, business?: string) => `/v1/vendor/${path}${business ? `?business=${encodeURIComponent(business)}` : ''}`;
 
@@ -10,5 +10,9 @@ export const VendorDashboardService = {
   highlights: (token: string, business?: string) => apiGet<Highlights[]>(of('highlights', business), token),
   upcoming: (token: string, business?: string) => apiGet<UpcomingItem[]>(of('upcoming', business), token),
   stock: (token: string, business?: string) => apiGet<StockAlert[]>(of('stock-alerts', business), token),
+  earnings: (token: string, days: { from?: string; to?: string }, business?: string) => {
+    const query = Object.entries({ business, ...days }).flatMap(([k, v]) => (v ? [`${k}=${encodeURIComponent(v)}`] : []));
+    return apiGet<Earnings>(`/v1/vendor/earnings?${query.join('&')}`, token);
+  },
   alerts: (token: string) => apiGet<VendorAlert[]>(of('alerts'), token),
 };
