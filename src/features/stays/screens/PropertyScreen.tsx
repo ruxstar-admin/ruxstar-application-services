@@ -12,6 +12,7 @@ import { Card, Divider, Fact, Facts, Notice, PriceLine, Section } from '@/featur
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -23,6 +24,7 @@ import { RoomCard } from '../components/RoomCard';
 import { KIND_LABEL, NEARBY, depositLine, firstCost, foodText, forText, kmText, mapsUrl, noticeText, rulesList } from '../lib/stays';
 
 function PropertyView({ property }: { property: PropertyDetail }) {
+  useVisit(property.business.id);
   const router = useRouter();
   const reserve = (roomId?: string) => router.push({ pathname: '/(customer)/stays/reserve/[id]', params: { id: property.id, ...(roomId ? { room: roomId } : {}) } });
   const live = property.rooms.filter((r) => r.status === 'live');

@@ -37,8 +37,8 @@ export const ReviewService = {
 
 /** `/v1/vendor/businesses/{id}/reviews`: a business's reviews of every kind, and its replies. */
 export const ShopReviewService = {
-  list: (token: string, businessId: string, cursor?: string) =>
-    apiGetPage<ShopReview>(`/v1/vendor/businesses/${id(businessId)}/reviews`, token, { cursor }),
+  list: (token: string, businessId: string, cursor?: string, unanswered?: boolean) =>
+    apiGetPage<ShopReview>(`/v1/vendor/businesses/${id(businessId)}/reviews`, token, { cursor, ...(unanswered ? { unanswered: 'true' } : {}) }),
   /** The customer is told the first time. */
   reply: (token: string, businessId: string, reviewId: string, text: string) =>
     apiPut<ShopReview>(`/v1/vendor/businesses/${id(businessId)}/reviews/${id(reviewId)}/reply`, token, { text }),

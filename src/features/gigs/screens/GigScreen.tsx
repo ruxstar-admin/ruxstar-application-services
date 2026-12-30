@@ -10,6 +10,7 @@ import { Notice, Section } from '@/features/coaching/components/Parts';
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -21,6 +22,7 @@ import { useFreelancerChat } from '../hooks/use-freelancer-chat';
 import { pickPackage } from '../lib/gigs';
 
 function GigView({ gig }: { gig: GigDetail }) {
+  useVisit(gig.freelancer.businessId);
   const router = useRouter();
   const message = useFreelancerChat(gig.freelancer);
   const [tier, setTier] = useState<GigTier>(() => pickPackage(gig.packages)?.tier ?? 'basic');

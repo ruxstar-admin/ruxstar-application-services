@@ -7,7 +7,10 @@ import { ListRow } from '@/components/ui/ListRow';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { DashboardCards } from '@/features/vendor/components/DashboardCards';
+import { CreateLinks } from '@/features/vendor/components/CreateLinks';
 import { EarningsCard } from '@/features/vendor/components/EarningsCard';
+import { GrowthCards } from '@/features/vendor/components/GrowthCards';
+import { HelpCard } from '@/features/vendor/components/HelpCard';
 import { CountTile, CountTiles } from '@/features/vendor/components/CountTile';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
@@ -66,6 +69,17 @@ export function VendorDashboardScreen() {
             />
           </View>
         ) : null}
+        {list.length ? (
+          <View style={styles.listCard}>
+            <ListRow
+              icon="search-outline"
+              title="Search"
+              subtitle="Orders, bookings, products and invoices"
+              onPress={() => router.push({ pathname: '/(vendor)/search', params: business ? { business } : {} })}
+            />
+          </View>
+        ) : null}
+        {list.length ? <CreateLinks businesses={list} /> : null}
         {list.length ? <DashboardCards key={business ?? 'all'} business={business} businesses={list} /> : null}
         {list.length ? (
           <>
@@ -147,6 +161,10 @@ export function VendorDashboardScreen() {
           ) : null}
         </Pressable>
       ) : null}
+
+      {list.length ? <GrowthCards key={`growth-${business ?? 'all'}`} business={business} /> : null}
+
+      <HelpCard business={list.length === 1 ? list[0] : undefined} />
 
       <View style={styles.listCard}>
         {couponShops(list).length ? (

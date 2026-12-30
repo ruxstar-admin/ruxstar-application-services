@@ -13,6 +13,7 @@ import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { hoursText, mapsUrl } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -56,6 +57,7 @@ function TrainerLine({ trainer }: { trainer: TrainerView }) {
 }
 
 function GymView({ gym }: { gym: GymDetail }) {
+  useVisit(gym.business.id);
   const router = useRouter();
   const join = (plan?: PlanView['kind']) => router.push({ pathname: '/(customer)/gym/join/[id]', params: { id: gym.id, ...(plan ? { plan } : {}) } });
   const joinable = gym.canJoin && gym.plans.length > 0;

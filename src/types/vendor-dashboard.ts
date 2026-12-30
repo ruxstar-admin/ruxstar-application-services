@@ -1,5 +1,48 @@
 import type { BusinessModule } from './business';
 
+export interface ReviewSummary {
+  /** Over every review; null with none. */
+  average: number | null;
+  count: number;
+  unanswered: number;
+  businesses: { id: string; name: string; average: number | null; count: number; unanswered: number }[];
+}
+
+export interface Customers {
+  from: string;
+  to: string;
+  new: number;
+  returning: number;
+  businesses: { id: string; name: string; new: number; returning: number }[];
+}
+
+interface VisitCounts {
+  views: number;
+  visitors: number;
+  /** Visitors who bought after visiting, in the same days. */
+  buyers: number;
+}
+
+export interface Visits extends VisitCounts {
+  from: string;
+  to: string;
+  /** The first day visits were counted, or null before that. */
+  since: string | null;
+  businesses: (VisitCounts & { id: string; name: string })[];
+}
+
+export interface Found {
+  kind: 'order' | 'booking' | 'product' | 'invoice';
+  id: string;
+  module: BusinessModule;
+  /** The event or course of a booking. */
+  listingId: string | null;
+  title: string;
+  detail: string;
+  business: string;
+  businessId: string;
+}
+
 export interface OrderCounts {
   new: number;
   active: number;

@@ -13,6 +13,7 @@ import { deliveryLine, fromLine, pickupLine, placeLine, productPrice, readyLine 
 import { ReviewItem } from '@/features/reviews/components/ReviewItem';
 import { ratingLine } from '@/features/reviews/lib/review';
 import { money, OPTION_LABELS } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { ApiError } from '@/lib/api-error';
@@ -123,6 +124,7 @@ function ReviewsPreview({ shop }: { shop: Shop }) {
 }
 
 function ShopBody({ shop }: { shop: Shop }) {
+  useVisit(shop.id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const price = fromLine(shop);

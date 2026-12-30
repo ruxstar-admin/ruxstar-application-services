@@ -14,6 +14,7 @@ import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { hoursText, mapsUrl, refundTiers } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -37,6 +38,7 @@ function ServiceCard({ module, service, place, onBook }: { module: ApptModule; s
 }
 
 function PlaceView({ module, place }: { module: ApptModule; place: PlaceDetail }) {
+  useVisit(place.business.id);
   const router = useRouter();
   const words = WORDS[module];
   const book = (serviceId?: string) =>

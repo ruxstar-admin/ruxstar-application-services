@@ -11,6 +11,7 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { Fact, Facts, Notice, Section } from '@/features/coaching/components/Parts';
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -21,6 +22,7 @@ import { PhotoStrip } from '../components/PhotoStrip';
 import { AMENITY, mapsUrl, refundTiers, sportsText } from '../lib/turf';
 
 function GroundView({ ground }: { ground: GroundDetail }) {
+  useVisit(ground.business.id);
   const router = useRouter();
   const book = (courtId?: string) => router.push({ pathname: '/(customer)/turf/book/[id]', params: { id: ground.id, ...(courtId ? { court: courtId } : {}) } });
   const live = ground.courtList.filter((c) => c.status === 'live');

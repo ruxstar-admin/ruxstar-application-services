@@ -17,6 +17,7 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -65,6 +66,7 @@ function WaitCard({ wait, tierName, onBook, onLeave }: { wait: MyWait; tierName:
 }
 
 function EventView({ event, reload }: { event: EventDetail; reload: () => void }) {
+  useVisit(event.business?.id);
   const router = useRouter();
   const token = useAuthToken();
   const { width } = useWindowDimensions();

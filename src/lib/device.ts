@@ -22,6 +22,23 @@ const deviceId = () =>
     }
   })());
 
+const VISITOR_KEY = 'ruxstar_visitor_id';
+let visitor: Promise<string> | null = null;
+
+/** A random code for counting page visits, kept apart from the sign-in one so the two can't be linked. */
+export const visitorId = () =>
+  (visitor ??= (async () => {
+    try {
+      const saved = await secureStorage.getItem(VISITOR_KEY);
+      if (saved) return saved;
+      const id = randomId();
+      await secureStorage.setItem(VISITOR_KEY, id);
+      return id;
+    } catch {
+      return randomId();
+    }
+  })());
+
 /** Sent with signup and sign-in, shown on Sessions & devices as for example "Pixel 8". */
 export const deviceInfo = async () => ({
   deviceId: await deviceId(),

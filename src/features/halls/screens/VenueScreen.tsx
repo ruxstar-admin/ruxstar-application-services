@@ -14,6 +14,7 @@ import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { mapsUrl } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -65,6 +66,7 @@ function AddOnLine({ addOn }: { addOn: AddOnView }) {
 }
 
 function VenueView({ venue }: { venue: VenueDetail }) {
+  useVisit(venue.business.id);
   const router = useRouter();
   const book = (hallId?: string) => router.push({ pathname: '/(customer)/halls/book/[id]', params: { id: venue.id, ...(hallId ? { hall: hallId } : {}) } });
   const live = venue.hallList.filter((h) => h.status === 'live');

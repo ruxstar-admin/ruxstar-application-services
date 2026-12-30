@@ -7,6 +7,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Spacing, Typography } from '@/constants/theme';
@@ -19,6 +20,11 @@ import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { ShopReviewService, TeamReviewService } from '@/services/review-service';
 import type { ShopReview } from '@/types/review';
+
+const WHICH = [
+  { key: 'all', label: 'All' },
+  { key: 'waiting', label: 'Without a reply' },
+] as const;
 
 const messageOf = (err: unknown) =>
   err instanceof ApiError && err.kind !== 'network' && err.kind !== 'timeout' ? err.message : 'Could not reach Ruxstar. Check your connection and try again.';
@@ -72,11 +78,17 @@ function ReplySheet({
  * (`id` is the business), or the team's from Work (`id` is the place, and it needs "Reply to reviews").
  */
 export function ReplyReviewsScreen({ team = false }: { team?: boolean }) {
+  const params = useLocalSearchParams<{ unanswered?: string }>();
+  const [waiting, setWaiting] = useState(!team && params.unanswered === '1');
+  return <Reviews key={String(waiting)} team={team} waiting={waiting} setWaiting={setWaiting} />;
+}
+
+function Reviews({ team, waiting, setWaiting }: { team: boolean; waiting: boolean; setWaiting: (only: boolean) => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const service = team ? TeamReviewService : ShopReviewService;
-  const list = usePaginated((cursor) => service.list(token, id, cursor));
+  const list = usePaginated((cursor) => (team ? TeamReviewService.list(token, id, cursor) : ShopReviewService.list(token, id, cursor, waiting)));
   useRefetchOnFocus(list.refresh);
   const [replying, setReplying] = useState<ShopReview | null>(null);
 
@@ -90,6 +102,9 @@ export function ReplyReviewsScreen({ team = false }: { team?: boolean }) {
       <Text style={styles.muted}>
         Customers can review for 30 days after delivery, the event, the last class or the game. Only Ruxstar can remove a review.
       </Text>
+      {team ? null : (
+        <SegmentedTabs options={WHICH} value={waiting ? 'waiting' : 'all'} onChange={(next) => setWaiting(next === 'waiting')} />
+      )}
       {list.loading ? (
         <View style={styles.list}>
           {[0, 1, 2].map((i) => (
@@ -98,6 +113,8 @@ export function ReplyReviewsScreen({ team = false }: { team?: boolean }) {
         </View>
       ) : list.error && !list.items.length ? (
         <EmptyState icon="cloud-offline-outline" title="Could not load the reviews" message={messageOf(list.error)} actionLabel="Try again" onAction={list.retry} />
+      ) : !list.items.length && waiting ? (
+        <Text style={styles.muted}>No reviews are waiting for a reply.</Text>
       ) : !list.items.length ? (
         <EmptyState icon="star-outline" title="No reviews yet" message="Customers are asked for a rating once they've had what they bought." />
       ) : (

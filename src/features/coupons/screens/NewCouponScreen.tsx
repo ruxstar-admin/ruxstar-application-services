@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
@@ -22,10 +22,10 @@ import { couponShops, draftErrors, emptyDraft, newCouponOf } from '../lib/coupon
 
 const errorText = (err: unknown) =>
   err instanceof ApiError && err.status > 0 && err.kind !== 'server' ? err.message : 'Could not reach Ruxstar. Check your connection and try again.';
-function Form({ who, shops, placeId }: { who: 'ruxstar' | 'vendor' | 'team'; shops?: { id: string; name: string }[]; placeId?: string }) {
+function Form({ who, shops, placeId, pick }: { who: 'ruxstar' | 'vendor' | 'team'; shops?: { id: string; name: string }[]; placeId?: string; pick?: string }) {
   const router = useRouter();
   const token = useAuthToken();
-  const [draft, setDraft] = useState(() => ({ ...emptyDraft(), businessIds: shops?.length === 1 ? [shops[0]!.id] : [] }));
+  const [draft, setDraft] = useState(() => ({ ...emptyDraft(), businessIds: shops?.length === 1 ? [shops[0]!.id] : (shops ?? []).filter((s) => s.id === pick).map((s) => s.id) }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const attempt = useRef(new IdempotentAttempt());
@@ -75,6 +75,7 @@ function Form({ who, shops, placeId }: { who: 'ruxstar' | 'vendor' | 'team'; sho
 
 function VendorForm() {
   const router = useRouter();
+  const { business: pick } = useLocalSearchParams<{ business?: string }>();
   const businesses = useVendorBusinesses();
   const shops = couponShops(businesses.data ?? []);
   if (businesses.data && !shops.length) {
@@ -90,7 +91,7 @@ function VendorForm() {
       </ScreenContainer>
     );
   }
-  if (businesses.data) return <Form who="vendor" shops={shops} />;
+  if (businesses.data) return <Form who="vendor" shops={shops} pick={pick} />;
   return (
     <ScreenContainer title="New coupon">
       <AsyncBoundary loading={businesses.loading} error={businesses.error} hasData={false} onRetry={businesses.reload} skeletonRows={5}>

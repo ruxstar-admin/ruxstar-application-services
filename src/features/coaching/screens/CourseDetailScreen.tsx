@@ -13,6 +13,7 @@ import { dayText, timeText, whenLine } from '@/features/events/lib/events';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -43,6 +44,7 @@ function BatchCard({ batch, onEnrol }: { batch: BatchView; onEnrol: (() => void)
 }
 
 function CourseView({ course }: { course: CourseDetail }) {
+  useVisit(course.business.id);
   const router = useRouter();
   const { width } = useWindowDimensions();
   const open = openBatches(course);

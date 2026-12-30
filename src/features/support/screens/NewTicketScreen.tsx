@@ -16,7 +16,7 @@ import type { SupportCategory, SupportContextType, TicketDetail } from '@/types/
 import { PickedPhotos } from '../components/parts';
 import { useSupportSession } from '../hooks/use-support-session';
 import { attachPhotos, pickPhotos } from '../lib/photos';
-import { CATEGORIES, CATEGORY_LABEL, PHOTOS_MAX, SUBJECT_MAX, SUBJECT_MIN, TEXT_MAX, supportErrorText, type NewTicketParams } from '../lib/support';
+import { CATEGORIES, CATEGORY_LABEL, ORDER_MAX, ORDER_ROOM, PHOTOS_MAX, SUBJECT_MAX, SUBJECT_MIN, TEXT_MAX, supportErrorText, withOrder, type NewTicketParams } from '../lib/support';
 
 const CONTEXT_TYPES: readonly SupportContextType[] = ['order', 'business', 'verification', 'post', 'coupon'];
 const isCategory = (value?: string): value is SupportCategory => !!value && Object.hasOwn(CATEGORY_LABEL, value);
@@ -37,6 +37,7 @@ export function NewTicketScreen() {
   const [category, setCategory] = useState<SupportCategory | null>(isCategory(params.category) ? params.category : null);
   const [subject, setSubject] = useState('');
   const [text, setText] = useState('');
+  const [order, setOrder] = useState('');
   const [photos, setPhotos] = useState<ImagePickerAsset[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function NewTicketScreen() {
     try {
       created = await SupportService.create(
         token,
-        { category, subject: subject.trim(), text: text.trim(), ...(context ? { context: { type: context.type, id: context.id } } : {}) },
+        { category, subject: subject.trim(), text: withOrder(order, text), ...(context ? { context: { type: context.type, id: context.id } } : {}) },
         key.current,
       );
     } catch (err) {
@@ -97,11 +98,21 @@ export function NewTicketScreen() {
         placeholder="What is it about?"
       />
       <InputField label="Subject" value={subject} onChangeText={setSubject} maxLength={SUBJECT_MAX} placeholder="For example: Payment taken but no order" />
+      {context?.type === 'business' ? (
+        <InputField
+          label="Order number (optional)"
+          value={order}
+          onChangeText={setOrder}
+          maxLength={ORDER_MAX}
+          placeholder="For example: 90000013"
+          hint="Don't add bank details, passwords or codes to your message."
+        />
+      ) : null}
       <InputField
         label="What happened?"
         value={text}
         onChangeText={setText}
-        maxLength={TEXT_MAX}
+        maxLength={context?.type === 'business' ? TEXT_MAX - ORDER_ROOM : TEXT_MAX}
         multiline
         showCount
         placeholder="Tell us what you expected and what happened instead. Order numbers and dates help."

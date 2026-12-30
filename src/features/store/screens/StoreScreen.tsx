@@ -13,6 +13,7 @@ import { ratingLine } from '@/features/reviews/lib/review';
 import { PhotoStrip } from '@/features/turf/components/PhotoStrip';
 import { mapsUrl } from '@/features/turf/lib/turf';
 import { money } from '@/features/vendor/lib/pod';
+import { useVisit } from '@/hooks/use-visit';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -30,6 +31,7 @@ import { areaText, deliveryFeeText, storeTypeLabel } from '../lib/store';
 const SEARCH_DELAY_MS = 350;
 
 function StoreView({ store, module }: { store: StoreDetail; module: StoreModule }) {
+  useVisit(store.id);
   const words = STORE_WORDS[module];
   const categories = useGroceryCategories(module === 'grocery');
   const [text, setText] = useState('');
