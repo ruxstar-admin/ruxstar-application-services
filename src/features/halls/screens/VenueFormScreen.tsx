@@ -122,8 +122,8 @@ function Form({ rules, venue, businessId }: { rules: HallsRules; venue?: VendorV
       {err('balance') ? <ErrorBanner message={err('balance')!} /> : null}
 
       <Text style={styles.label}>Extra charges and deposit</Text>
-      <InputField label="Electricity (₹, optional)" value={draft.electricity} onChangeText={(v) => set('electricity', v)} keyboardType="decimal-pad" maxLength={9} hint="Blank when it’s in the hall’s price" error={err('electricity')} />
-      <InputField label="Cleaning (₹, optional)" value={draft.cleaning} onChangeText={(v) => set('cleaning', v)} keyboardType="decimal-pad" maxLength={9} hint="Blank when it’s in the hall’s price" error={err('cleaning')} />
+      <InputField label="Electricity (₹, optional)" value={draft.electricity} onChangeText={(v) => set('electricity', v)} keyboardType="decimal-pad" maxLength={9} hint="Empty when it’s in the hall’s price" error={err('electricity')} />
+      <InputField label="Cleaning (₹, optional)" value={draft.cleaning} onChangeText={(v) => set('cleaning', v)} keyboardType="decimal-pad" maxLength={9} hint="Empty when it’s in the hall’s price" error={err('cleaning')} />
       <InputField label="Refundable deposit (₹, optional)" value={draft.deposit} onChangeText={(v) => set('deposit', v)} keyboardType="decimal-pad" maxLength={9} error={err('deposit')} />
       <Text style={styles.hint}>
         Charges are added to every booking. The deposit is paid with the balance and Ruxstar holds it. It goes back 48 hours after the event, unless you report damage by then and Ruxstar agrees.

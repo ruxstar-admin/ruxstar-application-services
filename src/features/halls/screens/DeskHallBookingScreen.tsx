@@ -118,7 +118,7 @@ function BookingView({ booking, venue, reload }: { booking: DeskHallBooking; ven
       <Section title="Money" />
       <HallMoney booking={booking} />
       <View style={styles.summary}>
-        {booking.payment.balanceDueAt && booking.payment.balance ? (
+        {booking.payment.balanceDueAt && booking.payment.balance && booking.payment.due > 0 ? (
           <Text style={styles.label}>{`Balance of ${money(booking.payment.balance)} due by ${dayText(booking.payment.balanceDueAt)}`}</Text>
         ) : null}
         <Text style={styles.value}>{`Your share ${money(booking.vendorShare)}`}</Text>
