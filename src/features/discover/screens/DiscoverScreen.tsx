@@ -298,7 +298,7 @@ export function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Brand.bg, gap: Spacing.three },
-  headerScroll: { flexGrow: 0 },
+  headerScroll: { flexGrow: 0, flexShrink: 0 },
   header: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   headerTitle: { ...Typography.caption, color: Brand.textMuted },
   headerItem: {

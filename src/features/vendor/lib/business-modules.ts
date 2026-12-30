@@ -10,10 +10,10 @@ export const BUSINESS_MODULES: Record<BusinessModule, { label: string; icon: key
   turf: { label: 'Sports & turf', icon: 'football-outline' },
   shop: { label: 'Local shops', icon: 'bag-handle-outline' },
   gigs: { label: 'Freelancers', icon: 'briefcase-outline' },
-  salon: { label: 'Salon & spa', icon: 'cut-outline' },
+  salon: { label: 'Salons & spas', icon: 'cut-outline' },
   clinic: { label: 'Hospitals & clinics', icon: 'medkit-outline' },
-  halls: { label: 'Function halls & banquets', icon: 'business-outline' },
-  gym: { label: 'Gyms & fitness', icon: 'barbell-outline' },
+  halls: { label: 'Function halls', icon: 'business-outline' },
+  gym: { label: 'Gyms', icon: 'barbell-outline' },
   grocery: { label: 'Groceries', icon: 'basket-outline' },
 };
 

@@ -127,6 +127,7 @@ export function PlaceResults({
             <Pressable
               key={k}
               accessibilityRole="tab"
+              accessibilityLabel={PLACE_KINDS[k].label}
               accessibilityState={{ selected: on }}
               onPress={() => {
                 Feedback.tap();
