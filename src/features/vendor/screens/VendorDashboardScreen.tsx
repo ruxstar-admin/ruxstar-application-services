@@ -6,16 +6,23 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { ListRow } from '@/components/ui/ListRow';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { CountTile, CountTiles } from '@/features/vendor/components/CountTile';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
 import { couponShops } from '@/features/coupons/lib/coupons';
-import { MISSING_LABEL, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { MISSING_LABEL, inStatus, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { money } from '@/features/vendor/lib/pod';
 import { BusinessService } from '@/services/business-service';
+
+const COUNTS = [
+  { status: 'open', label: 'Open' },
+  { status: 'closed', label: 'Closed' },
+  { status: 'draft', label: 'Drafts' },
+] as const;
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -38,7 +45,6 @@ export function VendorDashboardScreen() {
   const chosen = all.find((b) => b.id === business);
   const list = chosen ? [chosen] : all;
   const drafts = list.filter((b) => b.status === 'draft' && !b.suspension);
-  const open = businesses.openable.filter((b) => b.open).length;
 
   return (
     <VendorTabScreen title="Dashboard" onRefresh={() => (businesses.reload(), payments.reload())}>
@@ -66,13 +72,16 @@ export function VendorDashboardScreen() {
                 />
               </View>
             ) : (
-              <View style={styles.card}>
-                <View style={styles.stats}>
-                  <Stat value={String(open)} label="Open" />
-                  <Stat value={String(businesses.openable.length - open)} label="Closed" />
-                  <Stat value={String(drafts.length)} label="Drafts" />
-                </View>
-              </View>
+              <CountTiles>
+                {COUNTS.map(({ status, label }) => (
+                  <CountTile
+                    key={status}
+                    value={String(list.filter((b) => inStatus(b, status)).length)}
+                    label={label}
+                    onPress={() => router.navigate({ pathname: '/(vendor)/(tabs)/shops', params: { status } })}
+                  />
+                ))}
+              </CountTiles>
             )}
 
             {drafts.length ? (

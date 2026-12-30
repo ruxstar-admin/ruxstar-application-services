@@ -100,6 +100,10 @@ export function statusOf(b: Business): { label: string; tone: 'neutral' | 'succe
   return b.open ? { label: 'Open', tone: 'success' } : { label: 'Closed', tone: 'neutral' };
 }
 
+export type StatusFilter = 'open' | 'closed' | 'draft';
+/** The dashboard's three counts; on hold and paused are in none of them. */
+export const inStatus = (b: Business, status: StatusFilter) => statusOf(b).label.toLowerCase() === status;
+
 /** "Events and tournaments · Concerts & live shows"; a category and type with the same name show once. */
 export const kindLine = (category: string, type: string) => (category === type ? type : `${category} · ${type}`);
 
