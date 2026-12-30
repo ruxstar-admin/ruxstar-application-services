@@ -27,12 +27,12 @@ import { RepeatWeekly } from '../components/RepeatWeekly';
 import { turfReturn } from '../lib/checkout';
 import { pickedAddOns, turfPrice, type AddOnCounts } from '../lib/price';
 import { repeatDays, weekLines } from '../lib/repeat';
-import { closedWeekdays, noSlotsText, refundTiers, slotLengthText, slotsOf } from '../lib/turf';
+import { closedWeekdays, durationText, noSlotsText, refundTiers, slotLengthText, slotsOf } from '../lib/turf';
 
 const FIRST_REPEAT_WEEKS = 4;
 const LEGEND = ['free', 'peak', 'selected', 'booked', 'blocked'] as const;
 
-function Booking({ ground, rules, firstCourt }: { ground: GroundDetail; rules: TurfRules; firstCourt?: string }) {
+function Booking({ ground, rules, firstCourt, onStale }: { ground: GroundDetail; rules: TurfRules; firstCourt?: string; onStale: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const courts = ground.courtList.filter((c) => c.status === 'live');
@@ -112,6 +112,7 @@ function Booking({ ground, rules, firstCourt }: { ground: GroundDetail; rules: T
       ...(addOns.length ? { addOns } : {}),
       ...(n > 1 ? { weeks: n } : {}),
       ...(coupon.applied ? { coupon: coupon.applied.code } : {}),
+      expectedTotal: price.total,
       returnTo: turfReturn(),
     };
     try {
@@ -130,6 +131,7 @@ function Booking({ ground, rules, firstCourt }: { ground: GroundDetail; rules: T
         if (err instanceof ApiError && err.status === 409) {
           daySlots.reload();
           later.reload();
+          onStale();
         }
       }
       // A booking that timed out may have gone through; trying again with the same key returns it instead of holding the slots twice.
@@ -235,6 +237,10 @@ function Booking({ ground, rules, firstCourt }: { ground: GroundDetail; rules: T
             owner="Ground"
           />
           <Card>
+            <Text style={styles.when}>{`${dayLong(day)}, ${times}`}</Text>
+            <Text style={styles.small}>
+              {[(court.sports.length === 1 ? court.sports[0] : court.sports.find((s) => s.key === sport))?.name, court.name, durationText(selected.length * court.slotMinutes)].filter(Boolean).join(' · ')}
+            </Text>
             <PriceLine label={`Slots${n > 1 ? ` × ${n} weeks` : ''}`} amount={price.slots * n} />
             {price.extras ? <PriceLine label={`Add-ons${n > 1 ? ` × ${n} weeks` : ''}`} amount={price.extras * n} /> : null}
             {price.discount && coupon.applied ? <PriceLine label={`Coupon ${coupon.applied.code}`} amount={price.discount} minus /> : null}
@@ -261,7 +267,7 @@ export function BookGroundScreen() {
   const rules = useAsyncResource(() => TurfService.rules(token), 'turf-rules');
 
   return ground.data && rules.data ? (
-    <Booking ground={ground.data} rules={rules.data} firstCourt={court} />
+    <Booking ground={ground.data} rules={rules.data} firstCourt={court} onStale={ground.reload} />
   ) : (
     <ScreenContainer title="Book a slot">
       <AsyncBoundary
@@ -282,6 +288,7 @@ export function BookGroundScreen() {
 
 const styles = StyleSheet.create({
   bleed: { marginHorizontal: -Spacing.three },
+  when: { ...Typography.bodyStrong, color: Brand.text },
   small: { ...Typography.caption, color: Brand.textMuted },
   skeletons: { gap: Spacing.two },
 });

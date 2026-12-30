@@ -62,7 +62,8 @@ export function slotLengthText(minutes: number): string {
 }
 
 /** "From ₹800 a slot", or why it can't be booked. */
-export const priceFromText = (priceFrom: number | null) => (priceFrom === null ? 'Not taking bookings' : `From ${money(priceFrom)} a slot`);
+export const priceFromText = (priceFrom: number | null, minutes?: number) =>
+  priceFrom === null ? 'Not taking bookings' : `From ${money(priceFrom)} ${minutes ? `for ${durationText(minutes)}` : 'a slot'}`;
 
 /** The ground's two refund steps as shared refund tiers. */
 export function refundTiers(refunds: { fullHours: number; halfHours: number; halfPercent: number }): RefundTier[] {
@@ -179,4 +180,13 @@ export const refundFor = (occurrences: readonly Pick<Occurrence, 'n' | 'refundIf
 export function mapsUrl(venue: { address: string; city: string; point: { lat: number; lng: number } | null }): string {
   const query = venue.point ? `${venue.point.lat},${venue.point.lng}` : `${venue.address}, ${venue.city}`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/** "1 hour", "1½ hours", "45 min" for however long a booking runs. */
+export function durationText(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (rest === 30) return `${hours}½ hours`;
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}${rest ? ` ${rest} min` : ''}`;
 }

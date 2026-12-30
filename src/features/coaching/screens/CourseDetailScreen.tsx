@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
-import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Linking, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { RefundLine } from '@/components/booking';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
@@ -14,15 +14,69 @@ import { ShopCover } from '@/features/pod/components/ShopCover';
 import { ListingReviews } from '@/features/reviews/components/ListingReviews';
 import { money } from '@/features/vendor/lib/pod';
 import { useVisit } from '@/hooks/use-visit';
+import { errorText } from '@/features/events/lib/messages';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
+import { Feedback } from '@/lib/haptics';
 import { CoachingService } from '@/services/coaching-service';
 import type { BatchView, CourseDetail } from '@/types/coaching';
 import { Fact, Facts, Notice, Section } from '../components/Parts';
-import { BATCH_STATUS, CATEGORY_LABEL, MODE_LABEL, classesLine, demoLine, feeText, openBatches, placeLine, seatsLine } from '../lib/coaching';
+import { BATCH_STATUS, CATEGORY_LABEL, MODE_LABEL, classesLine, compareRows, demoLine, feeText, openBatches, placeLine, seatsLine } from '../lib/coaching';
 
-function BatchCard({ batch, onEnrol }: { batch: BatchView; onEnrol: (() => void) | null }) {
+/** Joins or leaves a full batch's waitlist, or with no batch, the course's alert. */
+function WaitButton({ course, batchId, onChange }: { course: CourseDetail; batchId: string | null; onChange: () => void }) {
+  const token = useAuthToken();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const on = batchId ? !!course.waiting?.batches.includes(batchId) : !!course.waiting?.course;
+  const label = batchId ? (on ? 'Leave the waitlist' : 'Join the waitlist') : on ? 'Stop the alert' : 'Tell me when a batch opens';
+  const press = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await CoachingService.wait(token, course.id, batchId, !on);
+      Feedback.success();
+    } catch (err) {
+      Feedback.error();
+      setFailure(errorText(err));
+    } finally {
+      setBusy(false);
+      onChange();
+    }
+  };
+  return (
+    <View style={styles.wait}>
+      <PrimaryButton label={label} variant={batchId || on ? 'outline' : 'primary'} loading={busy} onPress={press} />
+      {failure ? (
+        <Text style={styles.few}>{failure}</Text>
+      ) : on ? (
+        <Text style={styles.small}>{batchId ? 'We’ll alert you once when a place opens. It isn’t held for you.' : 'We’ll alert you once when it takes students.'}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** The batches side by side: fee, mode, days, start, teacher and seats. */
+function CompareBatches({ course, batches }: { course: CourseDetail; batches: BatchView[] }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.compare}>
+      {batches.map((b) => (
+        <View key={b.id} style={styles.column}>
+          <Text style={styles.batchName}>{b.name}</Text>
+          {compareRows(course, b).map((r) => (
+            <View key={r.label} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
+              <Text style={styles.small}>{r.label}</Text>
+              <Text style={styles.value}>{r.value}</Text>
+            </View>
+          ))}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+function BatchCard({ batch, course, onEnrol, onWait }: { batch: BatchView; course: CourseDetail; onEnrol: (() => void) | null; onWait: () => void }) {
   const status = BATCH_STATUS[batch.status];
   const open = batch.status === 'open' && batch.seatsLeft > 0;
   return (
@@ -39,11 +93,13 @@ function BatchCard({ batch, onEnrol }: { batch: BatchView; onEnrol: (() => void)
         {batch.minStudents ? <Text style={styles.small}>{`Runs with at least ${batch.minStudents} students`}</Text> : null}
       </View>
       {open && onEnrol ? <PrimaryButton label={batch.fee ? `Enrol · ${money(batch.fee)}` : 'Enrol for free'} variant="outline" onPress={onEnrol} /> : null}
+      {batch.status === 'full' && course.waiting?.canWait ? <WaitButton course={course} batchId={batch.id} onChange={onWait} /> : null}
     </View>
   );
 }
 
-function CourseView({ course }: { course: CourseDetail }) {
+function CourseView({ course, reload }: { course: CourseDetail; reload: () => void }) {
+  const [comparing, setComparing] = useState(false);
   useVisit(course.business.id);
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -54,7 +110,9 @@ function CourseView({ course }: { course: CourseDetail }) {
   const bookDemo = () => router.push({ pathname: '/(customer)/coaching/book/[id]', params: { id: course.id, kind: 'demo' } });
   const demoOpen = course.canEnrol && course.demoClasses.some((d) => d.seatsLeft > 0);
 
-  const footer = !course.canEnrol ? (
+  const footer = !open.length && course.waiting?.canWait ? (
+    <WaitButton course={course} batchId={null} onChange={reload} />
+  ) : !course.canEnrol ? (
     <PrimaryButton label={course.whyNot ?? 'Not taking students'} disabled onPress={() => undefined} />
   ) : open.length ? (
     <PrimaryButton label={open.length === 1 ? `Enrol · ${feeText(open[0]!.fee)}` : 'Choose a batch and enrol'} onPress={() => enrol(open.length === 1 ? open[0]!.id : undefined)} />
@@ -111,8 +169,12 @@ function CourseView({ course }: { course: CourseDetail }) {
       ) : null}
 
       <Section title="Batches" />
+      {shown.length > 1 ? (
+        <PrimaryButton label={comparing ? 'Hide the comparison' : 'Compare batches'} variant="outline" onPress={() => setComparing(!comparing)} />
+      ) : null}
+      {comparing && shown.length > 1 ? <CompareBatches course={course} batches={shown} /> : null}
       {shown.length ? (
-        shown.map((b) => <BatchCard key={b.id} batch={b} onEnrol={course.canEnrol ? () => enrol(b.id) : null} />)
+        shown.map((b) => <BatchCard key={b.id} batch={b} course={course} onWait={reload} onEnrol={course.canEnrol ? () => enrol(b.id) : null} />)
       ) : (
         <Text style={styles.small}>No batches coming up yet. Check back soon.</Text>
       )}
@@ -158,7 +220,7 @@ export function CourseDetailScreen() {
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
 
   return data ? (
-    <CourseView course={data} />
+    <CourseView course={data} reload={reload} />
   ) : (
     <ScreenContainer title="Course">
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={4}>
@@ -185,5 +247,9 @@ const styles = StyleSheet.create({
   few: { color: Brand.warning },
   small: { ...Typography.caption, color: Brand.textMuted },
   demos: { gap: 2 },
+  wait: { gap: Spacing.one },
+  compare: { gap: Spacing.two },
+  column: { width: 200, gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.border },
+  value: { ...Typography.body, fontSize: 15, color: Brand.text },
   description: { ...Typography.body, lineHeight: 24, color: Brand.textMuted },
 });

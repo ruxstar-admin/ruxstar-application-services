@@ -4,7 +4,7 @@ import { boardLegend, boardModel, cellOf, closedText, emptyDayText, totalsText }
 import { courtDraftOf, courtErrors, emptyCourt, groundErrors, emptyGround, hasCourtErrors, toCourtInput } from '../forms';
 import { turfPrice, pickedAddOns } from '../price';
 import { plusDays, repeatDays, weekLines, weekProblem } from '../repeat';
-import { arrivalChoices, closedWeekdays, daysText, deskCan, hoursText, priceLines, refundTiers, slotsOf, sportKeyOf } from '../turf';
+import { arrivalChoices, closedWeekdays, daysText, deskCan, durationText, hoursText, priceFromText, priceLines, refundTiers, slotsOf, sportKeyOf } from '../turf';
 
 const daySlot = (start: string, end: string, extra: Partial<DaySlot> = {}): DaySlot => ({
   startAt: `2026-11-21T${start}:00+05:30`,
@@ -275,5 +275,14 @@ describe('the desk', () => {
     expect(sportKeyOf('Box Cricket')).toBe('box_cricket');
     expect(sportKeyOf('  5-a-side Football! ')).toBe('a_side_football');
     expect(sportKeyOf('Table tennis (TT)')).toBe('table_tennis_tt');
+  });
+});
+
+describe('durationText and priceFromText', () => {
+  it('says how long a booking runs, and what the lowest price is for', () => {
+    expect([45, 60, 90, 120, 150, 135].map(durationText)).toEqual(['45 min', '1 hour', '1½ hours', '2 hours', '2½ hours', '2 hours 15 min']);
+    expect(priceFromText(80_000, 60)).toBe('From ₹800 for 1 hour');
+    expect(priceFromText(80_000)).toBe('From ₹800 a slot');
+    expect(priceFromText(null, 60)).toBe('Not taking bookings');
   });
 });

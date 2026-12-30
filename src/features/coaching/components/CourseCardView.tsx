@@ -5,7 +5,7 @@ import { dayText } from '@/features/events/lib/events';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { Feedback } from '@/lib/haptics';
 import type { CourseCard } from '@/types/coaching';
-import { CATEGORY_ICON, CATEGORY_LABEL, demoLine, feeLine, placeLine } from '../lib/coaching';
+import { AVAILABILITY, CATEGORY_ICON, CATEGORY_LABEL, demoLine, feeLine, placeLine } from '../lib/coaching';
 
 /** A course on Discover: the photo, then the title, institute, where, the next start and the fee. */
 export function CourseCardView({ course, onPress }: { course: CourseCard; onPress: () => void }) {
@@ -13,19 +13,20 @@ export function CourseCardView({ course, onPress }: { course: CourseCard; onPres
   const place = placeLine(course);
   const fee = feeLine(course);
   const demo = demoLine(course.demo);
+  const state = course.availability ? AVAILABILITY[course.availability] : null;
   const starts = course.nextStart ? `Next batch starts ${dayText(course.nextStart)}` : null;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[course.title, course.business.name, place, starts, fee, demo].filter(Boolean).join(', ')}
+      accessibilityLabel={[course.title, course.business.name, state, place, starts, fee, demo].filter(Boolean).join(', ')}
       onPress={() => {
         Feedback.tap();
         onPress();
       }}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <ShopCover photo={course.photo ? { ...course.photo, smaller: [] } : null} name={course.title} width={width} style={styles.cover} dimmed={!course.openBatches}>
+      <ShopCover photo={course.photo ? { ...course.photo, smaller: [] } : null} name={course.title} width={width} style={styles.cover} dimmed={course.availability ? course.availability !== 'open' : !course.openBatches}>
         {demo ? (
           <View style={styles.overlay}>
             <View style={styles.demo}>
@@ -41,6 +42,8 @@ export function CourseCardView({ course, onPress }: { course: CourseCard; onPres
         <Text style={styles.meta} numberOfLines={1}>
           {starts ? `${course.business.name} · ${starts}` : course.business.name}
         </Text>
+        {/* Its own line, so a long venue never pushes it out. */}
+        {state ? <Text style={[styles.state, course.availability === 'open' && styles.free]}>{state}</Text> : null}
         <View style={styles.facts}>
           <View style={styles.fact}>
             <Ionicons name={course.mode === 'online' ? 'videocam-outline' : 'location-outline'} size={14} color={Brand.textMuted} />
@@ -71,6 +74,7 @@ const styles = StyleSheet.create({
   body: { padding: Spacing.three, gap: Spacing.one },
   title: { ...Typography.heading, fontSize: 17, lineHeight: 23, color: Brand.text },
   meta: { ...Typography.caption, color: Brand.textMuted },
+  state: { ...Typography.caption, color: Brand.warning, fontFamily: Typography.bodyStrong.fontFamily },
   facts: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginTop: Spacing.one },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   factText: { ...Typography.caption, fontSize: 12, color: Brand.textMuted },

@@ -13,7 +13,7 @@ const CARD_AMENITIES = 3;
 export function GroundCardView({ ground, onPress }: { ground: GroundCard; onPress: () => void }) {
   const { width } = useWindowDimensions();
   const sports = sportsText(ground.sports);
-  const price = priceFromText(ground.priceFrom);
+  const price = priceFromText(ground.priceFrom, ground.priceMinutes);
   const courts = ground.courts === 1 ? '1 court' : `${ground.courts} courts`;
 
   return (

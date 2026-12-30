@@ -1,6 +1,6 @@
 import { money } from '@/features/vendor/lib/pod';
-import type { Child, CourseDetail } from '@/types/coaching';
-import { feeLine, orderPrice, seatsLine, studentOptions } from '../coaching';
+import type { BatchView, Child, CourseDetail } from '@/types/coaching';
+import { compareRows, feeLine, orderPrice, seatsLine, studentOptions } from '../coaching';
 import { childErrors, childLine } from '../children';
 
 describe('orderPrice', () => {
@@ -71,5 +71,14 @@ describe('children', () => {
   it('words a child for the list', () => {
     expect(childLine({ birthYear: 2014, enrolments: 2 })).toBe('Born 2014 · 2 classes');
     expect(childLine({ birthYear: null, enrolments: 0 })).toBe('Not enrolled yet');
+  });
+});
+
+describe('compareRows', () => {
+  it('lines up fee, mode, days, teacher and seats, and says when a batch is full', () => {
+    const batch = { id: 'b', name: 'Morning', fee: 0, capacity: 10, seatsLeft: 3, schedule: 'Mon 5–6 pm', firstAt: '2026-12-31T05:00:00Z', classes: 4, coaches: [], status: 'open' } as unknown as BatchView;
+    const values = (b: BatchView) => Object.fromEntries(compareRows({ mode: 'online' }, b).map((r) => [r.label, r.value]));
+    expect(values(batch)).toMatchObject({ Fee: 'Free', 'Days and time': 'Mon 5–6 pm', Teacher: 'Not named yet', 'Seats left': '3 of 10' });
+    expect(values({ ...batch, status: 'full', seatsLeft: 0 })).toMatchObject({ 'Seats left': 'Full' });
   });
 });

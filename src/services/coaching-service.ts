@@ -46,6 +46,9 @@ export const CoachingService = {
   /** A free batch comes back confirmed with no checkout link. */
   enrol: (token: string, batchId: string, body: EnrolBody, options: WriteOptions) =>
     apiPost<PlacedOrder>(`/v1/coaching/batches/${id(batchId)}/enrol`, { ...body, student: { ...body.student } }, token, options),
+  /** Joins a full batch's waitlist, or with null asks to hear when the course takes students again. Asking twice changes nothing. */
+  wait: (token: string, courseId: string, batchId: string | null, on: boolean) =>
+    apiPost<{ waiting: boolean }>(`/v1/coaching/${id(courseId)}/wait${on ? '' : '/stop'}`, { batchId }, token),
   /** One demo per student per course. */
   bookDemo: (token: string, courseId: string, body: DemoBody, options: WriteOptions) =>
     apiPost<PlacedOrder>(`/v1/coaching/${id(courseId)}/demo`, { ...body, student: { ...body.student } }, token, options),
