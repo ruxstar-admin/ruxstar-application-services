@@ -50,6 +50,12 @@ export function addToCart(cart: Cart | null, store: Cart['store'], line: CartLin
   return { cart: { store, lines: next.filter((l) => l.quantity > 0) }, capped: quantity < want };
 }
 
+/** The cart for "Buy now": this many of the line. One already in the cart is set, not added to, so a second tap never doubles it. */
+export function buyNow(cart: Cart | null, store: Cart['store'], line: CartLine, limits: CartLimits, replace = false): AddResult {
+  const mine = cart?.store.id === store.id ? removeLine(cart, line.variantId) : cart;
+  return addToCart(mine, store, line, limits, replace);
+}
+
 /** Sets one line's quantity; it can't go up past its stock or Ruxstar's limit, and 0 removes it. Null once the cart is empty. */
 export function setQuantity(cart: Cart, variantId: string, quantity: number, limits: CartLimits): Cart | null {
   const lines = cart.lines

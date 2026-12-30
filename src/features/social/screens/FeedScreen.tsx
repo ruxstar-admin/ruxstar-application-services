@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type ViewToken } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import { PostCard } from '@/features/social/components/PostCard';
 import { usePostActions } from '@/features/social/hooks/use-post-actions';
 import { usePostMenu } from '@/features/social/hooks/use-post-menu';
 import { useUnreadCount } from '@/features/social/hooks/use-unread-count';
+import { countSeen } from '@/features/social/lib/seen';
 import { useFeedStore, useLatestPosts } from '@/features/social/stores/feed-store';
 import { useOfferCount } from '@/features/team/hooks/use-offer-count';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -21,6 +22,8 @@ import { SocialService } from '@/services/social-service';
 import type { FeedTab, Post } from '@/types/social';
 
 const END_REACHED_THRESHOLD = 0.6;
+/** A post counts as seen once half of it has been on screen for a second. */
+const SEEN = { itemVisiblePercentThreshold: 50, minimumViewTime: 1000 };
 
 const TABS = [
   { key: 'for_you', label: 'For you' },
@@ -80,6 +83,13 @@ export function FeedScreen() {
     (post: Post) => !post.mine && router.push({ pathname: '/(customer)/user/[id]', params: { id: post.author.id } }),
     [router],
   );
+
+  // The list doesn't allow this handler to change, so it reads the token when it runs.
+  const tokenRef = useRef(token);
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
+  const [onSeen] = useState(() => ({ viewableItems }: { viewableItems: ViewToken<Post>[] }) => countSeen(tokenRef.current, viewableItems.map((v) => v.item)));
 
   // Every handler is stable, so a like re-renders only the card it changed.
   const renderItem = useCallback(
@@ -154,6 +164,8 @@ export function FeedScreen() {
           data={items}
           keyExtractor={(post) => post.id}
           renderItem={renderItem}
+          viewabilityConfig={SEEN}
+          onViewableItemsChanged={onSeen}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           onEndReached={feed.loadMore}

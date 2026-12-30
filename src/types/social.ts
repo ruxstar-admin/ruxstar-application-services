@@ -1,4 +1,6 @@
 import type { ApptModule } from './appointments';
+import type { Rating } from './review';
+import type { ProductCard, StorePhoto } from './store';
 
 export interface Page<T> {
   items: T[];
@@ -39,6 +41,38 @@ export interface PostBusiness {
   listing?: string | null;
 }
 
+/** The one button a post shows for its item. */
+export type OfferAction = 'buy' | 'cart' | 'customize' | 'enroll' | 'demo' | 'rooms' | 'slot' | 'hire' | 'book' | 'dates' | 'join';
+
+/** Something a business sells now. `id` is the item, `page` what its public page opens by. */
+export interface Offer {
+  id: string;
+  page: string;
+  title: string;
+  photo: StorePhoto | null;
+  price: number | null;
+  mrp: number | null;
+  per: 'page' | 'unit' | 'month' | 'night' | 'slot' | 'session' | null;
+  rating: Rating;
+  available: boolean;
+  whyNot: string | null;
+  actions: OfferAction[];
+  /** Local shops and groceries: the product's card, with its choices. */
+  product: ProductCard | null;
+}
+export type PostOffer = Offer & { action: OfferAction };
+
+/** What a business post led to. Orders count for the last post the customer opened, within 7 days. */
+export interface PostStats {
+  since: string;
+  views: number;
+  productClicks: number;
+  shopVisits: number;
+  orders: number;
+  earned: number;
+  conversion: number | null;
+}
+
 /** The event a business or community post links to. */
 export interface PostEvent {
   id: string;
@@ -75,6 +109,8 @@ export interface Post {
   /** That community's name, for the line above the post. */
   community?: { id: string; name: string } | null;
   event?: PostEvent | null;
+  /** What the business sells that it is about, at today's price and stock. */
+  offer?: PostOffer | null;
   visibility: PostVisibility;
   /** Pinned by the community's admins: it shows under Announcements and its members were told. */
   announcement: boolean;

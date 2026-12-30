@@ -17,6 +17,7 @@ import { SharedPassport } from '@/features/passport/components/SharedPassport';
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
 import { AREAS, type ProfileArea } from '@/features/profile/lib/areas';
 import { ProfilePosts } from '@/features/social/components/ProfilePosts';
+import { ProfileShop } from '@/features/social/components/ProfileShop';
 import { useFeedStore } from '@/features/social/stores/feed-store';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -40,10 +41,10 @@ export function UserProfileScreen() {
   const router = useRouter();
   const token = useAuthToken();
   const markFeedDirty = useFeedStore((s) => s.markDirty);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: opened } = useLocalSearchParams<{ id: string; tab?: string }>();
   const { data, loading, error, reload } = useAsyncResource(() => ProfileService.getUser(token, id));
   const relation = useAsyncResource(() => SocialService.relation(token, id));
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('personal');
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>(opened === 'business' ? 'business' : 'personal');
   const [menuOpen, setMenuOpen] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -170,7 +171,10 @@ export function UserProfileScreen() {
           {onPassport ? (
             <SharedPassport owner={id} entries={shared} />
           ) : vendor && tab === 'business' ? (
-            <ProfilePosts key="business" owner={id} kind="business" empty={{ icon: 'storefront-outline', title: 'No business posts yet' }} />
+            <>
+              <ProfileShop owner={id} />
+              <ProfilePosts key="business" owner={id} kind="business" empty={{ icon: 'storefront-outline', title: 'No business posts yet' }} />
+            </>
           ) : (
             <ProfilePosts key="personal" owner={id} kind="personal" empty={{ icon: 'images-outline', title: 'No posts yet' }} />
           )}

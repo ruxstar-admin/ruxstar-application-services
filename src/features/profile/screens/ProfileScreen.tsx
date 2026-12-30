@@ -19,6 +19,7 @@ import { ProfileChecklist, type ProfileStep } from '@/features/profile/component
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
 import { ProfilePhotoSheet } from '@/features/profile/components/ProfilePhotoSheet';
 import { ProfilePosts } from '@/features/social/components/ProfilePosts';
+import { ProfileShop } from '@/features/social/components/ProfileShop';
 import { useFeedStore } from '@/features/social/stores/feed-store';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -197,6 +198,8 @@ export function ProfileScreen() {
                     }}
                   />
                 ) : (
+                  <>
+                  <ProfileShop key={`shop-${refreshes}`} owner={data.id} />
                   <ProfilePosts
                     key={`business-${postsVersion}-${refreshes}`}
                     owner={data.id}
@@ -209,6 +212,7 @@ export function ProfileScreen() {
                       onAction: () => router.push('/(vendor)/(tabs)/dashboard'),
                     }}
                   />
+                  </>
                 )}
               </Animated.View>
 

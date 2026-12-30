@@ -11,7 +11,11 @@ import type {
   Person,
   Post,
   PostBusiness,
+  Offer,
+  OfferAction,
   PostEvent,
+  PostOffer,
+  PostStats,
   PostKind,
   PostPhoto,
   PostVisibility,
@@ -45,6 +49,7 @@ export interface ApiPost {
   communityId: string | null;
   community?: { id: string; name: string } | null;
   event?: PostEvent | null;
+  offer?: PostOffer | null;
   visibility: PostVisibility;
   announcement: boolean;
 }
@@ -125,6 +130,15 @@ export const SocialService = {
   /** Someone's posts on one profile tab. `ref` is a username or a user id. */
   userPosts: (token: string, ref: string, kind: PostKind, cursor?: string, business?: string) =>
     mapPage(apiGetPage<ApiPost>(`/v1/social/users/${encodeURIComponent(ref)}/posts`, token, { kind, cursor, business }), toPost),
+  /** Someone's businesses that are open to customers. */
+  businessesOf: async (token: string, ref: string) => (await apiGet<{ items: PostBusiness[] }>(`/v1/social/users/${encodeURIComponent(ref)}/businesses`, token)).items,
+  /** What a business sells now, up to 60, the newest first. */
+  offers: async (token: string, businessId: string, q?: string) =>
+    (await apiGet<{ items: Offer[] }>(`/v1/social/businesses/${encodeURIComponent(businessId)}/offers${q ? `?q=${encodeURIComponent(q)}` : ''}`, token)).items,
+  /** What one of your business posts led to. */
+  stats: (token: string, id: string) => apiGet<PostStats>(`${path(id)}/stats`, token),
+  /** Counts that business posts were seen, or that their item or shop was opened from them. */
+  seen: (token: string, device: string, what: 'view' | 'product' | 'shop', posts: string[]) => apiPost<Done>('/v1/social/posts/seen', { device, what, posts }, token),
   saved: (token: string, cursor?: string) => mapPage(apiGetPage<ApiPost>('/v1/social/saved', token, { cursor }), toPost),
   getPost: async (token: string, id: string) => toPost(await apiGet<ApiPost>(path(id), token)),
 
@@ -138,7 +152,7 @@ export const SocialService = {
    */
   createPost: async (
     token: string,
-    post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string; visibility?: PostVisibility; announcement?: boolean; eventId?: string },
+    post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string; visibility?: PostVisibility; announcement?: boolean; eventId?: string; tag?: { id: string; action: OfferAction } },
   ) => toPost(await apiPost<ApiPost>('/v1/social/posts', post, token)),
   /** `visibility` only for a community post. */
   updatePost: async (token: string, id: string, text: string, visibility?: PostVisibility) =>

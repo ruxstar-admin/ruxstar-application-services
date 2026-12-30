@@ -16,6 +16,7 @@ import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { Mentions } from '@/features/social/components/Mentions';
+import { TagPicker, type PickedTag } from '@/features/social/components/TagPicker';
 import { PhotoStrip, StripTile } from '@/features/social/components/PhotoStrip';
 import { openEvents } from '@/features/social/lib/listing';
 import { useFeedStore } from '@/features/social/stores/feed-store';
@@ -120,6 +121,10 @@ export function CreatePostScreen() {
   );
   const linkable = events.data ?? [];
   const [eventId, setEventId] = useState('');
+  // Something the business sells. Changing the business drops it, and says so.
+  const [tagged, setTagged] = useState<(PickedTag & { businessId: string }) | null>(null);
+  const tag = tagged?.businessId === businessId ? tagged : null;
+  const taggable = kind === 'business' && !editing && !draft && !!businessId && (forTeam || (!!at && at.module !== 'events'));
   const destination = forTeam ? teamOf : at?.name;
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [shape, setShape] = useState<Shape>('original');
@@ -220,6 +225,7 @@ export function CreatePostScreen() {
           ...(inCommunity ? { communityId, visibility: membersOnly ? 'members' : 'public' } : {}),
           ...(canAnnounce && announcement ? { announcement: true } : {}),
           ...(linkable.some((e) => e.id === eventId) ? { eventId } : {}),
+          ...(taggable && tag ? { tag: { id: tag.offer.id, action: tag.action } } : {}),
         });
         addPost(post);
       }
@@ -413,6 +419,13 @@ export function CreatePostScreen() {
           options={[{ key: '', label: 'No event' }, ...linkable.map((e) => ({ key: e.id, label: e.title }))]}
           onChange={setEventId}
         />
+      ) : null}
+
+      {taggable && businessId ? (
+        <>
+          {tagged && !tag ? <Text style={styles.note}>{`${tagged.offer.title} belongs to another business, so it isn’t on this post.`}</Text> : null}
+          <TagPicker key={businessId} businessId={businessId} business={destination} value={tag} onChange={(t) => setTagged(t && { ...t, businessId })} />
+        </>
       ) : null}
 
       {scoped ? (

@@ -17,6 +17,7 @@ import { PostText } from '@/features/social/components/PostText';
 import { usePostActions } from '@/features/social/hooks/use-post-actions';
 import { usePostMenu } from '@/features/social/hooks/use-post-menu';
 import { useFeedStore, useLatestPost } from '@/features/social/stores/feed-store';
+import { countSeen } from '@/features/social/lib/seen';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
@@ -78,6 +79,7 @@ export function PostDetailScreen() {
   const resource = useAsyncResource(async () => {
     const loaded = await SocialService.getPost(token, id);
     setLoadedAt(Date.now());
+    countSeen(token, [loaded]);
     return loaded;
   });
   const post = useLatestPost(resource.data, loadedAt);

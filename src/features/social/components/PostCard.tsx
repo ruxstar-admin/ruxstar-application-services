@@ -9,7 +9,9 @@ import { SHEET_CLOSE_MS } from '@/constants/motion';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { SharePostSheet } from '@/features/chat/components/SharePostSheet';
 import { VerifiedTick } from '@/features/kyc/components/VerifiedTick';
+import { OfferLine } from '@/features/social/components/OfferLine';
 import { PostImages } from '@/features/social/components/PostImages';
+import { PostResults } from '@/features/social/components/PostResults';
 import { PostText } from '@/features/social/components/PostText';
 import { EVENT_STATUS, listingOf } from '@/features/social/lib/listing';
 import { Feedback } from '@/lib/haptics';
@@ -34,7 +36,7 @@ function BusinessLine({ business, action }: { business: PostBusiness; action: bo
           {business.name}
         </Text>
       </Pressable>
-      {business.orderable ? (
+      {business.orderable && action ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Order from ${business.name}`}
@@ -189,7 +191,9 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onOpenCom
       ) : null}
       {post.text ? <PostText text={post.text} style={styles.text} /> : null}
       <PostImages photos={post.photos} onDoubleTap={() => !post.likedByMe && onLike(post)} />
-      {post.business ? <BusinessLine business={post.business} action={!post.event} /> : null}
+      {post.business ? <BusinessLine business={post.business} action={!post.event && !post.offer} /> : null}
+      {post.business && post.offer ? <OfferLine key={post.offer.id} post={post} offer={post.offer} /> : null}
+      {post.business && post.mine ? <PostResults postId={post.id} /> : null}
       {post.event ? <EventLine event={post.event} /> : null}
 
       <View style={styles.actions}>
