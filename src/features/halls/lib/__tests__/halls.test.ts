@@ -48,7 +48,7 @@ describe('sessions and prices', () => {
     expect(sessionPriceText({ price: 3_000_000, weekendPrice: 4_000_000 })).toBe(`${money(3_000_000)}, ${money(4_000_000)} on weekends`);
     expect(sessionPriceText({ price: 3_000_000, weekendPrice: null })).toBe(money(3_000_000));
     expect(packageText({ kind: 'catering', food: 'veg', platePrice: 65_000, minPlates: 200 })).toBe(`Veg · ${money(65_000)} a plate, at least 200 plates`);
-    expect(packageText({ kind: 'hall_only', food: null, platePrice: null, minPlates: null })).toBe('The hall alone; bring your own caterer');
+    expect(packageText({ kind: 'hall_only', food: null, platePrice: null, minPlates: null })).toBe('The hall alone, no food');
     expect(priceFromText(null)).toBe('Not taking bookings');
   });
 });
