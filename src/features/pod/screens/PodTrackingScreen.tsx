@@ -45,7 +45,8 @@ import { pickupLine } from '@/features/pod/lib/shop';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { RateDeliveryCard } from '@/features/reviews/components/RateDeliveryCard';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
-import { contactSupport } from '@/features/support/lib/support';
+import { DeliveryHelp } from '@/features/support/components/DeliveryHelp';
+import { contactSupport, deliveryActive } from '@/features/support/lib/support';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { pickedText } from '@/features/pod/lib/courier-choice';
@@ -334,13 +335,17 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
         </View>
       ) : null}
 
-      <View style={styles.help}>
-        <TextLink
-          muted
-          label="Get help with this order"
-          onPress={() => router.push(contactSupport('orders', { type: 'order', id: order.id, label: `Order #${order.orderNo}` }))}
-        />
-      </View>
+      {deliveryActive(order) ? (
+        <DeliveryHelp type="order" id={order.id} orderNo={order.orderNo} />
+      ) : (
+        <View style={styles.help}>
+          <TextLink
+            muted
+            label="Get help with this order"
+            onPress={() => router.push(contactSupport('orders', { type: 'order', id: order.id, label: `Order #${order.orderNo}` }))}
+          />
+        </View>
+      )}
 
       <ConfirmSheet
         visible={confirming}

@@ -93,6 +93,10 @@ export interface NewTicketParams {
 export const contactSupport = (category: SupportCategory, context?: SupportContextRef & { label: string }): Href =>
   supportRoutes(false).create({ category, ...(context ? { contextType: context.type, contextId: context.id, contextLabel: context.label } : {}) });
 
+/** Still to come to the door: the shop has it, or it's on the way. Pickup orders aren't. */
+export const deliveryActive = (order: { status: string; method?: string | null }) =>
+  order.method !== 'pickup' && ['accepted', 'printing', 'ready', 'packed', 'out_for_delivery'].includes(order.status);
+
 /** "Reply to reopen until 21 Nov", or why it can't be. */
 export function reopenLine(status: SupportStatus, reopenUntil: string | null): string | null {
   if (status === 'closed') return 'This ticket is closed. Open a new one if you still need help.';

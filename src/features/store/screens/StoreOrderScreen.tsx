@@ -20,7 +20,8 @@ import { RiderCard } from '@/features/pod/components/RiderCard';
 import { RateDeliveryCard } from '@/features/reviews/components/RateDeliveryCard';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
 import { mapsUrl } from '@/features/turf/lib/turf';
-import { contactSupport } from '@/features/support/lib/support';
+import { DeliveryHelp } from '@/features/support/components/DeliveryHelp';
+import { contactSupport, deliveryActive } from '@/features/support/lib/support';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { CourierCard } from '@/features/pod/components/CourierCard';
@@ -275,6 +276,8 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
       </Card>
       {!order.return && !cancelled ? <Text style={styles.small}>{order.returnRule}</Text> : null}
       <OrderInvoices refs={order.invoices} paymentOf={order.id} />
+
+      {deliveryActive(order) ? <DeliveryHelp type="payment" id={order.id} orderNo={order.orderNo} /> : null}
 
       {order.canCancel ? (
         <TextLink

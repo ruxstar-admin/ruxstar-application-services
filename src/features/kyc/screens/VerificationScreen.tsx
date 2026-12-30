@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
+import { openLegal } from '@/lib/legal';
 import { ROLES } from '@/constants/roles';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { RuxstarCard } from '@/features/kyc/components/RuxstarCard';
@@ -204,6 +205,7 @@ export function VerificationScreen() {
   return (
     <ScreenContainer title="Verification">
       <Text style={styles.intro}>Verify once to get your Ruxstar Card, the Verified tick and the vendor portal.</Text>
+      <TextLink label="How selling works" onPress={() => openLegal('sell')} />
       <AsyncBoundary loading={loading} error={error} hasData={!!data} onRetry={reload} skeletonRows={4}>
         {data ? (
           <>
