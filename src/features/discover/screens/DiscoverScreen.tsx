@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Dropdown, DropdownRow } from '@/components/ui/Dropdown';
 import { PlaceResults } from '@/features/appointments/components/PlaceResults';
@@ -18,6 +17,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { AllBusinesses } from '../components/AllBusinesses';
+import { CategoryGrid } from '../components/CategoryGrid';
 import { NearestShopCard } from '@/features/pod/components/NearestShopCard';
 import { ShopCardView } from '@/features/pod/components/ShopCardView';
 import { PropertyResults } from '@/features/stays/components/PropertyResults';
@@ -102,7 +102,8 @@ function Results({ filters }: { filters: ShopFilters }) {
   );
 }
 
-function HeaderButton({ icon, label, spoken, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; spoken: string; onPress: () => void }) {
+/** One of your own lists. Words only: the icons belong to the categories below. */
+function HeaderButton({ label, spoken, onPress }: { label: string; spoken: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -113,9 +114,6 @@ function HeaderButton({ icon, label, spoken, onPress }: { icon: keyof typeof Ion
       }}
       style={({ pressed }) => [styles.headerItem, pressed && styles.pressed]}
     >
-      <View style={styles.headerButton}>
-        <Ionicons name={icon} size={20} color={Brand.text} />
-      </View>
       <Text style={styles.headerLabel} numberOfLines={1}>
         {label}
       </Text>
@@ -195,13 +193,13 @@ export function DiscoverScreen() {
         contentContainerStyle={styles.header}
         accessibilityRole="toolbar"
       >
-        {eventsOpen ? <HeaderButton icon="ticket-outline" label="Tickets" spoken="Your tickets" onPress={() => router.push('/(customer)/events/tickets')} /> : null}
-        {coachingOpen ? <HeaderButton icon="school-outline" label="Classes" spoken="Your classes" onPress={() => router.push('/(customer)/coaching/classes')} /> : null}
-        {turfOpen ? <HeaderButton icon="football-outline" label="Grounds" spoken="Your ground bookings" onPress={() => router.push('/(customer)/turf/bookings')} /> : null}
-        {staysOpen ? <HeaderButton icon="bed-outline" label="Stays" spoken="Your stays" onPress={() => router.push('/(customer)/stays/mine')} /> : null}
+        <Text style={styles.headerTitle}>Yours</Text>
+        {eventsOpen ? <HeaderButton label="Tickets" spoken="Your tickets" onPress={() => router.push('/(customer)/events/tickets')} /> : null}
+        {coachingOpen ? <HeaderButton label="Classes" spoken="Your classes" onPress={() => router.push('/(customer)/coaching/classes')} /> : null}
+        {turfOpen ? <HeaderButton label="Grounds" spoken="Your ground bookings" onPress={() => router.push('/(customer)/turf/bookings')} /> : null}
+        {staysOpen ? <HeaderButton label="Stays" spoken="Your stays" onPress={() => router.push('/(customer)/stays/mine')} /> : null}
         {salonOpen ? (
           <HeaderButton
-            icon="cut-outline"
             label="Salon"
             spoken="Your salon appointments"
             onPress={() => router.push({ pathname: '/(customer)/appointments/[module]', params: { module: 'salon' } })}
@@ -209,16 +207,15 @@ export function DiscoverScreen() {
         ) : null}
         {clinicOpen ? (
           <HeaderButton
-            icon="medkit-outline"
             label="Clinic"
             spoken="Your clinic appointments"
             onPress={() => router.push({ pathname: '/(customer)/appointments/[module]', params: { module: 'clinic' } })}
           />
         ) : null}
-        {hallsOpen ? <HeaderButton icon="business-outline" label="Halls" spoken="Your hall bookings" onPress={() => router.push('/(customer)/halls')} /> : null}
-        {gymOpen ? <HeaderButton icon="barbell-outline" label="Gym" spoken="Your gym memberships" onPress={() => router.push('/(customer)/gym')} /> : null}
-        <HeaderButton icon="receipt-outline" label="Orders" spoken="Your orders" onPress={() => router.push('/(customer)/orders')} />
-        <HeaderButton icon="wallet-outline" label="Payments" spoken="Your payments" onPress={() => router.push('/(customer)/payments')} />
+        {hallsOpen ? <HeaderButton label="Halls" spoken="Your hall bookings" onPress={() => router.push('/(customer)/halls')} /> : null}
+        {gymOpen ? <HeaderButton label="Gym" spoken="Your gym memberships" onPress={() => router.push('/(customer)/gym')} /> : null}
+        <HeaderButton label="Orders" spoken="Your orders" onPress={() => router.push('/(customer)/orders')} />
+        <HeaderButton label="Payments" spoken="Your payments" onPress={() => router.push('/(customer)/payments')} />
       </ScrollView>
       <View style={styles.search}>
         <InputField
@@ -280,7 +277,13 @@ export function DiscoverScreen() {
       ) : category === 'pod' ? (
         <Results key={`${q}|${product}`} filters={filters} />
       ) : catalog.data ? (
-        <AllBusinesses modules={browsable} beta={beta} q={q} onPick={pickCategory} />
+        <AllBusinesses
+          modules={browsable}
+          beta={beta}
+          q={q}
+          onPick={pickCategory}
+          header={<CategoryGrid modules={categories.filter((c) => c.live).map((c) => c.module)} beta={beta} onPick={pickCategory} />}
+        />
       ) : catalog.error ? (
         <EmptyState icon="cloud-offline-outline" title="Could not load businesses" message="Check your connection and try again." actionLabel="Try again" onAction={catalog.reload} />
       ) : (
@@ -296,19 +299,18 @@ export function DiscoverScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Brand.bg, gap: Spacing.three },
   headerScroll: { flexGrow: 0 },
-  header: { flexGrow: 1, justifyContent: 'space-around', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
-  headerItem: { width: 64, alignItems: 'center', gap: Spacing.one },
-  headerLabel: { ...Typography.caption, fontSize: 12, color: Brand.textMuted },
-  headerButton: {
-    width: 46,
-    height: 46,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
+  header: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
+  headerTitle: { ...Typography.caption, color: Brand.textMuted },
+  headerItem: {
+    minHeight: 36,
     justifyContent: 'center',
-    backgroundColor: Brand.surface,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
     borderWidth: 1,
     borderColor: Brand.border,
+    backgroundColor: Brand.surface,
   },
+  headerLabel: { ...Typography.caption, color: Brand.text },
   pressed: { opacity: 0.7 },
   search: { paddingHorizontal: Spacing.three },
   filters: { gap: Spacing.two },

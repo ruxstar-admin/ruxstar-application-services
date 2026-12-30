@@ -146,12 +146,15 @@ export function AllBusinesses({
   modules,
   beta,
   q,
+  header,
   onPick,
 }: {
   modules: readonly BusinessModule[];
   /** Open to this person only as a tester or Ruxstar staff; their sections carry a Beta badge. */
   beta: ReadonlySet<BusinessModule>;
   q: string;
+  /** Above the businesses, scrolling with them. */
+  header?: ReactNode;
   onPick: (module: BusinessModule) => void;
 }) {
   const [round, setRound] = useState(0);
@@ -168,6 +171,7 @@ export function AllBusinesses({
       keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRound((r) => r + 1)} tintColor={Brand.primarySoft} />}
     >
+      {header}
       {modules.map((m) => (
         <Section key={m} module={m} beta={beta.has(m)} q={q} round={round} onSeeAll={() => onPick(m)} onShown={mark} />
       ))}
