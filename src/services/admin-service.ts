@@ -1,9 +1,11 @@
-import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPut } from '@/lib/api-client';
+import { apiDelete, apiGet, apiGetPage, apiGetText, apiPatch, apiPost, apiPut } from '@/lib/api-client';
 import type {
   Access,
   AccountDetail,
   AccountRow,
   AccountStatus,
+  Approval,
+  ApprovalChange,
   AuditEntry,
   AuditFilter,
   BusinessCase,
@@ -25,6 +27,7 @@ import type {
   ReviewCase,
   ReviewStatus,
   ReviewTrack,
+  StaffGrant,
   StaffMember,
   StaffPayout,
   CourierCharge,
@@ -109,9 +112,15 @@ export const AdminService = {
     apiPost<AccountDetail>(`/v1/ruxstar/users/${id}/sign-out`, undefined, token, keyed(key)),
 
   staff: (token: string) => apiGet<StaffMember[]>('/v1/ruxstar/staff', token),
-  saveStaff: (token: string, userId: string, title: string, permissions: Permission[], key: string) =>
-    apiPut<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, { title, permissions }, keyed(key)),
+  saveStaff: (token: string, userId: string, grant: StaffGrant, key: string) =>
+    apiPut<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, { ...grant }, keyed(key)),
   removeStaff: (token: string, userId: string, key: string) => apiDelete<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, undefined, keyed(key)),
+
+  approvals: (token: string, status: Approval['status'], cursor?: string) => apiGetPage<Approval>('/v1/ruxstar/approvals', token, { status, cursor }),
+  /** Nothing changes until a second person approves it. */
+  askApproval: (token: string, ask: ApprovalChange, reason: string, key: string) => apiPost<Approval>('/v1/ruxstar/approvals', { ...ask, reason }, token, keyed(key)),
+  decideApproval: (token: string, id: string, approve: boolean, note: string | undefined, key: string) =>
+    apiPost<Approval>(`/v1/ruxstar/approvals/${id}/decide`, { approve, ...(note ? { note } : {}) }, token, keyed(key)),
 
   payouts: (token: string, status: PayoutStatus, cursor?: string, paidSince?: string) =>
     apiGetPage<StaffPayout>('/v1/ruxstar/payouts', token, { status, cursor, paidSince }),
@@ -207,5 +216,7 @@ export const AdminService = {
     apiPatch<ConsoleSport>(`/v1/ruxstar/turf/sports/${sportKey}`, { ...patch }, token),
 
   /** Newest first. `from` is inclusive and `to` exclusive. */
+  /** The same entries as a CSV file, up to 5,000. */
+  auditCsv: (token: string, filter: AuditFilter) => apiGetText('/v1/ruxstar/audit/export', token, { ...filter }, { timeoutMs: 60_000 }),
   audit: (token: string, filter: AuditFilter, cursor?: string) => apiGetPage<AuditEntry>('/v1/ruxstar/audit', token, { ...filter, cursor }),
 };

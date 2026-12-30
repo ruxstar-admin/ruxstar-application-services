@@ -6,43 +6,64 @@ import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
+import { KeyedSelectField } from '@/components/ui/KeyedSelectField';
+import { MultiChoiceChips } from '@/components/ui/MultiChoiceChips';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { titleCase } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
-import { newIdempotencyKey } from '@/lib/api-client';
+import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
-import type { AccountRow, Permission, StaffMember } from '@/types/admin';
+import type { AccountRow, Permission, StaffGrant, StaffMember } from '@/types/admin';
+import type { BusinessModule } from '@/types/business';
 import { useAccess } from '../access';
 import { PeopleSearch } from '../components/filters';
 import { Card, Note, Row, Section, consoleStyles, errorText } from '../components/parts';
-import { PERMISSION_AREA } from '../labels';
+import { SENT, useSecondPerson } from '../components/SecondPerson';
+import { MODULE_LABEL, PERMISSION_AREA } from '../labels';
 import { matchesPerson } from '../lib/filters';
 
 /** Lists longer than this get a filter box. */
 const FILTER_FROM = 5;
 
-/** A title plus the permissions it carries, grouped by section. */
+const MODULES = (Object.entries(MODULE_LABEL) as [BusinessModule | 'delivery' | 'ledger', string][])
+  .filter((entry): entry is [BusinessModule, string] => entry[0] !== 'delivery' && entry[0] !== 'ledger')
+  .map(([key, label]) => ({ key, label }));
+const cityList = (text: string) => [...new Set(text.split(',').map((c) => c.trim()).filter(Boolean))];
+const ADMINS = { key: 'admins', label: 'Ruxstar admins' };
+
+/** A title, who they report to, the permissions it carries by section, and the modules and cities it covers. Heads can give only what they have. */
 function Grant({
-  title: startTitle,
-  permissions: startPermissions,
+  userId,
+  before,
+  staff,
   confirm,
   onCancel,
   onSave,
 }: {
-  title: string;
-  permissions: Permission[];
+  userId: string;
+  before: StaffMember | undefined;
+  staff: StaffMember[];
   confirm: string;
   onCancel: () => void;
-  onSave: (title: string, permissions: Permission[]) => Promise<void>;
+  onSave: (grant: StaffGrant) => Promise<void>;
 }) {
-  const { catalog } = useAccess();
-  const [title, setTitle] = useState(startTitle);
-  const [picked, setPicked] = useState<Set<Permission>>(new Set(startPermissions));
+  const access = useAccess();
+  const catalog = access.catalog.filter((p) => access.admin || access.permissions.includes(p.key));
+  const modules = MODULES.filter((m) => !access.onlyModules.length || access.onlyModules.includes(m.key));
+  const [title, setTitle] = useState(before?.title ?? '');
+  const [picked, setPicked] = useState<Set<Permission>>(new Set(before?.permissions));
+  const [managerId, setManagerId] = useState(before?.manager?.id ?? ADMINS.key);
+  const [leads, setLeads] = useState(before?.leads ?? false);
+  const [limited, setLimited] = useState(!!before?.onlyModules.length);
+  const [onlyModules, setOnlyModules] = useState<BusinessModule[]>(before?.onlyModules ?? []);
+  const [cities, setCities] = useState((before?.onlyCities ?? []).map(titleCase).join(', '));
+  const managers = [ADMINS, ...staff.filter((m) => m.status === 'active' && m.user.id !== userId).map((m) => ({ key: m.user.id, label: `${m.user.name || 'No name'} (@${m.user.username})` }))];
   const [busy, setBusy] = useState(false);
   const areas = [...new Set(catalog.map((p) => p.key.split('.')[0]!))];
 
@@ -54,11 +75,24 @@ function Grant({
       return next;
     });
 
-  const valid = title.trim().length >= 2 && picked.size > 0;
+  const citiesError = cityList(cities).some((c) => c.length < 2) ? 'Enter city names, separated by commas' : undefined;
+  const noModule = limited && onlyModules.length === 0;
+  const valid = title.trim().length >= 2 && picked.size > 0 && !citiesError && !noModule;
 
   return (
     <View style={styles.grant}>
       <InputField label="Title" hint="What they do, for example Support lead" value={title} onChangeText={setTitle} maxLength={60} />
+      {access.admin ? (
+        <>
+          <KeyedSelectField label="Reports to" value={managerId} options={managers} onChange={setManagerId} fallback={() => before?.manager?.name ?? ''} />
+          <ToggleRow
+            title="Department head"
+            subtitle="Can add people to their own team and change them, with only the access they have themselves."
+            value={leads}
+            onValueChange={setLeads}
+          />
+        </>
+      ) : null}
       {areas.map((area) => (
         <View key={area}>
           <Section>{PERMISSION_AREA[area] ?? area}</Section>
@@ -69,7 +103,24 @@ function Grant({
             ))}
         </View>
       ))}
+      <Section>Limits</Section>
+      <ToggleRow
+        title="Only some modules"
+        subtitle="Off gives every module. On closes payouts, refunds, invoices, coupons and the audit log."
+        value={limited}
+        onValueChange={setLimited}
+      />
+      {limited ? <MultiChoiceChips options={modules} value={onlyModules} onChange={setOnlyModules} /> : null}
+      <InputField
+        label="Only these cities"
+        value={cities}
+        onChangeText={setCities}
+        placeholder="All of India"
+        hint="Separate with commas. Leave empty for all of India. People, payouts and settings have no city, so a city limit closes them."
+        error={citiesError}
+      />
       {picked.size === 0 ? <Text style={consoleStyles.muted}>Pick at least one permission.</Text> : null}
+      {noModule ? <Text style={consoleStyles.muted}>Pick at least one module.</Text> : null}
       <PrimaryButton
         label={confirm}
         disabled={!valid}
@@ -77,10 +128,13 @@ function Grant({
         onPress={async () => {
           setBusy(true);
           try {
-            await onSave(
-              title.trim(),
-              catalog.map((p) => p.key).filter((k) => picked.has(k)),
-            );
+            await onSave({
+              title: title.trim(),
+              permissions: access.catalog.map((p) => p.key).filter((k) => picked.has(k)),
+              ...(access.admin ? { managerId: managerId === ADMINS.key ? null : managerId, leads } : {}),
+              onlyModules: limited ? modules.map((m) => m.key).filter((k) => onlyModules.includes(k)) : [],
+              onlyCities: cityList(cities),
+            });
           } finally {
             setBusy(false);
           }
@@ -92,11 +146,12 @@ function Grant({
 }
 
 /** Find the person to add. Admins and current staff show but can't be picked. */
-function AddMember({ staff, onAdded, onCancel }: { staff: StaffMember[]; onAdded: (m: StaffMember) => void; onCancel: () => void }) {
+function AddMember({ staff, onAdded, onSent, onCancel }: { staff: StaffMember[]; onAdded: (m: StaffMember) => void; onSent: () => void; onCancel: () => void }) {
   const token = useAuthToken();
   const [chosen, setChosen] = useState<AccountRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
+  const second = useSecondPerson(onSent);
   const current = useMemo(() => new Set(staff.filter((m) => m.status === 'active').map((m) => m.user.id)), [staff]);
 
   if (chosen) {
@@ -106,20 +161,25 @@ function AddMember({ staff, onAdded, onCancel }: { staff: StaffMember[]; onAdded
         <Row name={chosen.name || chosen.username} avatarUrl={chosen.avatarUrl} title={chosen.name || 'No name'} subtitle={`@${chosen.username}`} />
         {error ? <ErrorBanner message={error} /> : null}
         <Grant
-          title={before?.title ?? ''}
-          permissions={before?.permissions ?? []}
+          userId={chosen.id}
+          before={before}
+          staff={staff}
           confirm="Add to staff"
           onCancel={() => setChosen(null)}
-          onSave={async (title, permissions) => {
+          onSave={async (grant) => {
+            setError(null);
             try {
-              onAdded(await AdminService.saveStaff(token, chosen.id, title, permissions, key.current));
+              onAdded(await AdminService.saveStaff(token, chosen.id, grant, key.current));
               Feedback.success();
             } catch (err) {
+              if (!keepIdempotencyKey(err)) key.current = newIdempotencyKey();
+              if (second.needed(err, { kind: 'staff', target: chosen.id, change: grant })) return;
               Feedback.error();
               setError(errorText(err));
             }
           }}
         />
+        {second.panel}
       </Card>
     );
   }
@@ -142,7 +202,7 @@ function AddMember({ staff, onAdded, onCancel }: { staff: StaffMember[]; onAdded
   );
 }
 
-function Member({ m, onChanged }: { m: StaffMember; onChanged: (m: StaffMember, message: string) => void }) {
+function Member({ m, staff, onChanged }: { m: StaffMember; staff: StaffMember[]; onChanged: (m: StaffMember, message: string) => void }) {
   const token = useAuthToken();
   const [open, setOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -150,6 +210,11 @@ function Member({ m, onChanged }: { m: StaffMember; onChanged: (m: StaffMember, 
   const keys = useRef({ save: newIdempotencyKey(), remove: newIdempotencyKey() });
   const active = m.status === 'active';
   const name = m.user.name || 'They';
+  const second = useSecondPerson(() => setOpen(false));
+  const covers = [
+    m.onlyModules.length ? m.onlyModules.map((k) => MODULE_LABEL[k]).join(', ') : null,
+    m.onlyCities.length ? m.onlyCities.map(titleCase).join(', ') : null,
+  ].filter(Boolean);
 
   return (
     <Card>
@@ -158,26 +223,33 @@ function Member({ m, onChanged }: { m: StaffMember; onChanged: (m: StaffMember, 
         avatarUrl={m.user.avatarUrl}
         title={m.user.name || 'No name'}
         subtitle={`${m.title} · ${m.permissions.length === 1 ? '1 permission' : `${m.permissions.length} permissions`} · ${active ? `since ${timeAgo(m.grantedAt)}` : `removed ${timeAgo(m.updatedAt)}`}`}
-        right={active ? null : <Badge label="Removed" />}
+        right={active ? m.leads ? <Badge label="Head" /> : null : <Badge label="Removed" />}
         onPress={() => setOpen(!open)}
       />
+      {active && (m.manager || covers.length) ? (
+        <Text style={consoleStyles.muted}>{[m.manager ? `Reports to ${m.manager.name}` : null, covers.length ? `Only ${covers.join(' in ')}` : null].filter(Boolean).join(' · ')}</Text>
+      ) : null}
+      {second.panel}
       {open ? (
         <>
           {error ? <ErrorBanner message={error} /> : null}
           <Grant
-            title={m.title}
-            permissions={m.permissions}
+            userId={m.user.id}
+            before={m}
+            staff={staff}
             confirm={active ? 'Save changes' : 'Bring back'}
             onCancel={() => setOpen(false)}
-            onSave={async (title, permissions) => {
+            onSave={async (grant) => {
               setError(null);
               try {
-                const done = await AdminService.saveStaff(token, m.user.id, title, permissions, keys.current.save);
+                const done = await AdminService.saveStaff(token, m.user.id, grant, keys.current.save);
                 keys.current.save = newIdempotencyKey();
                 Feedback.success();
                 setOpen(false);
                 onChanged(done, active ? 'Saved.' : m.user.name ? `${m.user.name} is back on staff.` : 'Back on staff.');
               } catch (err) {
+                if (!keepIdempotencyKey(err)) keys.current.save = newIdempotencyKey();
+                if (second.needed(err, { kind: 'staff', target: m.user.id, change: grant })) return;
                 Feedback.error();
                 setError(errorText(err));
               }
@@ -225,6 +297,9 @@ export function StaffScreen() {
 
 function StaffList() {
   const token = useAuthToken();
+  const access = useAccess();
+  // Finding someone to add needs the people list, which has no city.
+  const canAdd = access.admin || (access.permissions.includes('users.view') && !access.onlyCities.length);
   const { data: staff, loading, error, reload, setData } = useAsyncResource(() => AdminService.staff(token));
   const [adding, setAdding] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -238,7 +313,11 @@ function StaffList() {
 
   return (
     <>
-      <Text style={consoleStyles.muted}>Give team members only the sections they need. Admins have everything and are not listed.</Text>
+      <Text style={consoleStyles.muted}>
+        {access.admin
+          ? 'Give team members only the sections they need. Admins have everything and are not listed.'
+          : `The people in your team. You can give them only the access you have yourself.${canAdd ? '' : ' Ask an admin to add someone new.'}`}
+      </Text>
       {done ? <Note>{done}</Note> : null}
       <AsyncBoundary loading={loading} error={error} hasData={!!staff} onRetry={reload}>
         {staff ? (
@@ -247,15 +326,19 @@ function StaffList() {
               <AddMember
                 staff={staff}
                 onCancel={() => setAdding(false)}
+                onSent={() => {
+                  setAdding(false);
+                  setDone(SENT);
+                }}
                 onAdded={(m) => {
                   put(m);
                   setAdding(false);
                   setDone(`${m.user.name || 'They'} added to staff.`);
                 }}
               />
-            ) : (
+            ) : canAdd ? (
               <PrimaryButton label="Add a team member" onPress={() => setAdding(true)} />
-            )}
+            ) : null}
             {staff.length > FILTER_FROM ? (
               <InputField
                 value={query}
@@ -276,6 +359,7 @@ function StaffList() {
                 <Member
                   key={m.user.id}
                   m={m}
+                  staff={staff}
                   onChanged={(changed, message) => {
                     put(changed);
                     setDone(message);

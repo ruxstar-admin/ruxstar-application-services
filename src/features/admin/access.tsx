@@ -3,11 +3,25 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { ApiError } from '@/lib/api-error';
 import { AdminService } from '@/services/admin-service';
 import type { Access, Permission } from '@/types/admin';
+import type { BusinessModule } from '@/types/business';
 
-/** `'admin'` sections are for admins only; the rest need the permission named. */
-export type Need = Permission | 'admin' | null;
+/** `'admin'` sections are for admins only and `'leads'` for them and department heads; the rest need the permission named. */
+export type Need = Permission | 'admin' | 'leads' | null;
 
-export const allows = (access: Access, need: Need) => need === null || access.admin || (need !== 'admin' && access.permissions.includes(need));
+export const allows = (access: Access, need: Need) =>
+  need === null || access.admin || (need === 'leads' ? access.leads : need !== 'admin' && access.permissions.includes(need));
+
+/** `module`: nothing here for staff limited to other modules. `closed`: nothing here belongs to one city, or to one city or module. */
+export interface Scope {
+  module?: BusinessModule | readonly BusinessModule[];
+  closed?: 'city' | 'limited';
+}
+
+/** Whether a section has anything for someone limited to some modules or cities. */
+export const within = (access: Access, { module, closed }: Scope) =>
+  !(closed && access.onlyCities.length > 0) &&
+  !(closed === 'limited' && access.onlyModules.length > 0) &&
+  !(module && access.onlyModules.length > 0 && ![module].flat().some((m) => access.onlyModules.includes(m)));
 
 type State = { access: Access } | { failed: 'ended' | 'offline' } | null;
 

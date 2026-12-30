@@ -1,15 +1,16 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { TAB_SCREEN_OPTIONS } from '@/constants/motion';
-import { useCan } from '@/features/admin/access';
+import { useAccess, useCan, within } from '@/features/admin/access';
 import { Feedback } from '@/lib/haptics';
 
 export default function AdminTabs() {
-  const kyc = useCan('kyc.view');
-  const postReports = useCan('reports.view');
+  const hasPeople = within(useAccess(), { closed: 'city' });
+  const kyc = useCan('kyc.view') && hasPeople;
+  const postReports = useCan('reports.view') && hasPeople;
   const orderProblems = useCan('orders.view');
   const reports = postReports || orderProblems;
-  const people = useCan('users.view');
+  const people = useCan('users.view') && hasPeople;
 
   return (
     <Tabs backBehavior="history" screenOptions={TAB_SCREEN_OPTIONS} screenListeners={{ tabPress: Feedback.select }}>

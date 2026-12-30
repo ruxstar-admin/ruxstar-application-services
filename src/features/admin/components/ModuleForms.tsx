@@ -18,6 +18,7 @@ import { PAUSED_HINT, PAUSED_LABEL, pausedLine, pausedProblem, readPaused } from
 import { useCan } from '../access';
 import { MODULE_LABEL } from '../labels';
 import { Card, Fact, Facts, Section, consoleStyles, errorText } from './parts';
+import { useSecondPerson } from './SecondPerson';
 
 const percentOf = (bps: number) => String(bps / 100);
 const rupeesOf = (paise: number) => String(paise / 100);
@@ -36,6 +37,7 @@ export function Withdrawals({ m, onSaved }: { m: ModuleSettings & { payouts: Non
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
+  const second = useSecondPerson();
 
   const feePaise = paiseOf(fee);
   const minPaise = paiseOf(minimum);
@@ -60,8 +62,9 @@ export function Withdrawals({ m, onSaved }: { m: ModuleSettings & { payouts: Non
         setMinimum(rupeesOf(done.payouts.minimum));
       }
     } catch (err) {
-      Feedback.error();
       if (!keepIdempotencyKey(err)) key.current = newIdempotencyKey();
+      if (second.needed(err, { kind: 'module', target: m.module, change: { payoutFee: feePaise, minPayout: minPaise } })) return;
+      Feedback.error();
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -95,6 +98,7 @@ export function Withdrawals({ m, onSaved }: { m: ModuleSettings & { payouts: Non
       />
       <PrimaryButton label="Save withdrawal settings" variant="outline" onPress={save} loading={busy} disabled={!!feeError || !!minError || !changed} />
       {error ? <ErrorBanner message={error} /> : null}
+      {second.panel}
     </>
   );
 }
@@ -120,6 +124,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newIdempotencyKey());
+  const second = useSecondPerson();
 
   const riderRate = { base: paiseOf(riderBase), includedKm: wholeOf(riderKm), perKm: paiseOf(riderPerKm) };
   const shopFeeMax = { base: paiseOf(shopBase), perKm: paiseOf(shopPerKm) };
@@ -157,8 +162,9 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
       Feedback.success();
       onSaved(done);
     } catch (err) {
-      Feedback.error();
       if (!keepIdempotencyKey(err)) key.current = newIdempotencyKey();
+      if (second.needed(err, { kind: 'module', target: m.module, change: { riderRate, shopFeeMax, offerMinutes, areas: areaList, couriers, pausedCouriers } })) return;
+      Feedback.error();
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -226,6 +232,7 @@ export function DeliveryRates({ m, onSaved }: { m: ModuleSettings & { delivery: 
       />
       <PrimaryButton label="Save delivery rates" variant="outline" onPress={save} loading={busy} disabled={invalid || !changed} />
       {error ? <ErrorBanner message={error} /> : null}
+      {second.panel}
     </>
   );
 }
@@ -243,6 +250,7 @@ export function ModuleCore({ m, onSaved }: { m: ModuleSettings; onSaved: (m: Mod
   const [saved, setSaved] = useState(false);
   const [turningOff, setTurningOff] = useState(false);
   const key = useRef(newIdempotencyKey());
+  const second = useSecondPerson();
 
   const bps = Math.round(Number(commission) * 100);
   const commissionValid = commission.trim() !== '' && Number.isFinite(bps) && bps >= 0 && bps <= 10000;
@@ -264,8 +272,9 @@ export function ModuleCore({ m, onSaved }: { m: ModuleSettings; onSaved: (m: Mod
       setFee(rupeesOf(done.platformFee));
       setSaved(true);
     } catch (err) {
-      Feedback.error();
       if (!keepIdempotencyKey(err)) key.current = newIdempotencyKey();
+      if (second.needed(err, { kind: 'module', target: m.module, change: patch })) return;
+      Feedback.error();
       setError({ text: errorText(err), money: MONEY_KEYS.includes(field) });
     } finally {
       setBusy(null);
@@ -306,6 +315,7 @@ export function ModuleCore({ m, onSaved }: { m: ModuleSettings; onSaved: (m: Mod
         {error && !error.money ? <ErrorBanner message={error.text} /> : null}
       </Card>
 
+      {second.panel}
       <Section>Commission and fee</Section>
       <Card>
         {canManage ? (

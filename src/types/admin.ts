@@ -31,13 +31,22 @@ export type Permission =
   | 'coupons.manage'
   | 'support.view'
   | 'support.manage'
-  | 'audit.view';
+  | 'audit.view'
+  | 'institutions.view'
+  | 'institutions.manage'
+  | 'approvals.decide';
 
 export interface Access {
   /** Admins have every permission and manage staff. */
   admin: boolean;
   title: string | null;
   permissions: Permission[];
+  /** Department heads add and change people in their own team. */
+  leads: boolean;
+  /** Empty for every module. */
+  onlyModules: BusinessModule[];
+  /** Lower case. Empty for all of India. */
+  onlyCities: string[];
   /** Every permission staff can be given. */
   catalog: { key: Permission; label: string }[];
 }
@@ -240,10 +249,44 @@ export interface StaffMember {
   user: { id: string; name: string; username: string; phone: string; avatarUrl: string | null };
   title: string;
   permissions: Permission[];
+  /** Null when they report to Ruxstar's admins. */
+  manager: { id: string; name: string } | null;
+  leads: boolean;
+  onlyModules: BusinessModule[];
+  onlyCities: string[];
   status: 'active' | 'revoked';
   grantedAt: string;
   updatedAt: string;
 }
+
+/** What is left out stays as it is. */
+export interface StaffGrant {
+  title: string;
+  permissions: Permission[];
+  managerId?: string | null;
+  leads?: boolean;
+  onlyModules?: BusinessModule[];
+  onlyCities?: string[];
+}
+
+/** A sensitive change staff asked for, which a second person approves or rejects. */
+export interface Approval {
+  id: string;
+  kind: 'module' | 'staff' | 'release';
+  label: string;
+  module: string;
+  changes: { field: string; from: unknown; to: unknown }[];
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  askedBy: { id: string; name: string };
+  askedAt: string;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+  note: string | null;
+  canDecide: boolean;
+}
+
+export type ApprovalChange = { kind: 'module'; target: ModuleName; change: ModulePatch } | { kind: 'staff'; target: string; change: StaffGrant } | { kind: 'release'; target: string };
 
 // Vendors' businesses.
 

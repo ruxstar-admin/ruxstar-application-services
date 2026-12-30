@@ -77,6 +77,10 @@ export const ACTION_LABEL: Record<string, string> = {
   'staff.grant': 'Added to staff',
   'staff.update': 'Changed staff access',
   'staff.revoke': 'Removed from staff',
+  'approval.ask': "Asked for a second person's approval",
+  'approval.approve': 'Approved a change',
+  'approval.reject': 'Rejected a change',
+  'audit.export': 'Downloaded the audit log',
   'module_settings.update': 'Changed module settings',
   'module_settings.tester_add': 'Added a module tester',
   'module_settings.tester_remove': 'Removed a module tester',
@@ -283,6 +287,10 @@ export const PERMISSION_AREA: Record<string, string> = {
   orders: 'Print orders',
   support: 'Help tickets',
   audit: 'Audit log',
+  approvals: 'Approvals',
+  payouts: 'Payouts',
+  coupons: 'Coupons',
+  institutions: 'Institutions',
 };
 
 export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });

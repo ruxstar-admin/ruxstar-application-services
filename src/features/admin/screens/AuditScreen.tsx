@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { ListRow } from '@/components/ui/ListRow';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -13,6 +14,8 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { Feedback } from '@/lib/haptics';
+import { shareText } from '@/lib/share-file';
 import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { AuditEntry, AuditFilter } from '@/types/admin';
@@ -142,6 +145,8 @@ export function AuditScreen({ target: startTarget = '', actor: startActor = '' }
   const [state, setState] = useState(() => ({ choice: { ...NO_AUDIT_FILTER, target: startTarget, actor: startActor } as AuditChoice, at: Date.now() }));
   const [personLabel, setPersonLabel] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const { choice, at } = state;
 
   const change = (patch: Partial<AuditChoice>) => setState((s) => ({ choice: { ...s.choice, ...patch }, at: Date.now() }));
@@ -161,12 +166,30 @@ export function AuditScreen({ target: startTarget = '', actor: startActor = '' }
 
   const filter = auditQuery(choice, at);
   const filtered = auditFiltered(choice);
+
+  const download = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const shared = await shareText(await AdminService.auditCsv(token, filter), { name: 'ruxstar-audit-log.csv', mimeType: 'text/csv' });
+      if (shared) Feedback.success();
+      else setDownloadError("This device can't share files. Download from a phone or the website instead.");
+    } catch (err) {
+      Feedback.error();
+      setDownloadError(errorText(err));
+    } finally {
+      setDownloading(false);
+    }
+  };
   const who = choice.actor ? (personLabel ?? `Person …${choice.actor.slice(-6)}`) : 'Anyone';
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={consoleStyles.pad}>
         <ScreenHeader title="Audit log" onBack={() => router.back()} />
+        <TextLink label={downloading ? 'Preparing the file…' : 'Download as CSV'} onPress={download} />
+        {downloadError ? <ErrorBanner message={downloadError} /> : null}
       </View>
       <FilterBar
         onClear={

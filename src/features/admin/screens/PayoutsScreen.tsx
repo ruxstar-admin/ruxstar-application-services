@@ -14,7 +14,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
-import { IdempotentAttempt } from '@/lib/api-client';
+import { IdempotentAttempt, newIdempotencyKey } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
@@ -22,6 +22,7 @@ import { AdminService } from '@/services/admin-service';
 import type { HeldOrder, PayoutStatus, StaffPayout } from '@/types/admin';
 import { useCan } from '../access';
 import { Card, Fact, Facts, ListFooter, Note, ReasonSheet, Row, consoleStyles, errorText } from '../components/parts';
+import { SENT, needsSecondPerson } from '../components/SecondPerson';
 
 type Tab = PayoutStatus | 'held';
 
@@ -161,6 +162,7 @@ function HeldDetail({ order, balances, onReleased }: { order: HeldOrder; balance
   const canManage = useCan('payouts.manage');
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(new IdempotentAttempt());
 
@@ -173,7 +175,19 @@ function HeldDetail({ order, balances, onReleased }: { order: HeldOrder; balance
       Feedback.success();
       setAsking(false);
       onReleased();
-    } catch (err) {
+    } catch (failed) {
+      let err = failed;
+      if (needsSecondPerson(err)) {
+        try {
+          await AdminService.askApproval(token, { kind: 'release', target: order.id }, reason, newIdempotencyKey());
+          Feedback.success();
+          setAsking(false);
+          setSent(true);
+          return;
+        } catch (askFailed) {
+          err = askFailed;
+        }
+      }
       Feedback.error();
       key.current.settle(err);
       setAsking(false);
@@ -204,6 +218,7 @@ function HeldDetail({ order, balances, onReleased }: { order: HeldOrder; balance
       {!balances && !order.problemOpen && canManage ? <PrimaryButton label="Release now" variant="outline" onPress={() => setAsking(true)} /> : null}
       {!balances && !order.problemOpen && !canManage ? <Note>Releasing needs the “Release held money and check payouts” permission.</Note> : null}
       {error ? <ErrorBanner message={error} /> : null}
+      {sent ? <Note>{SENT}</Note> : null}
       <ReasonSheet
         visible={asking}
         title={`Release ${money(order.amount)}?`}

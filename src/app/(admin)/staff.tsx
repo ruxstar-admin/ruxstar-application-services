@@ -3,7 +3,7 @@ import { StaffScreen } from '@/features/admin/screens/StaffScreen';
 
 export default function StaffRoute() {
   return (
-    <Needs need="admin">
+    <Needs need="leads">
       <StaffScreen />
     </Needs>
   );
