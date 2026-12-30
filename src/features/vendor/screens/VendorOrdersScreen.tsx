@@ -9,6 +9,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Spacing } from '@/constants/theme';
 import { OrderRow } from '@/features/pod/components/OrderRow';
 import { SHOP_STATUS_LABEL } from '@/features/pod/lib/order';
+import { StoreOrderRow } from '@/features/store/components/StoreOrderRow';
+import { STORE_PATHS } from '@/features/store/lib/module';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -16,7 +18,7 @@ import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { titleCase } from '@/features/vendor/lib/pod';
 import { BusinessService } from '@/services/business-service';
-import { ShopOrderService } from '@/services/order-service';
+import { ShopOrderService, type Sale } from '@/services/order-service';
 import type { ShopOrderView } from '@/types/order';
 
 const VIEWS = [
@@ -25,6 +27,8 @@ const VIEWS = [
   { key: 'past', label: 'Past' },
 ] as const;
 const ALL = 'all';
+/** Businesses whose sales are orders; the rest take bookings. */
+const SELLS: readonly string[] = ['pod', 'shop', 'grocery'];
 
 const EMPTY: Record<ShopOrderView, { title: string; message: string }> = {
   new: { title: 'No new orders', message: 'Paid orders to your shops wait here for you to accept.' },
@@ -32,14 +36,40 @@ const EMPTY: Record<ShopOrderView, { title: string; message: string }> = {
   past: { title: 'No past orders', message: 'Delivered, turned down and cancelled orders show here.' },
 };
 
+function SaleRow({ sale }: { sale: Sale }) {
+  const router = useRouter();
+  if (sale.kind !== 'print' && sale.store) {
+    const { store, kind } = sale;
+    return (
+      <StoreOrderRow
+        order={store}
+        subtitle={`${store.business.name} · ${store.customer.name}`}
+        amount={store.vendorShare}
+        module={kind}
+        onPress={() => router.push({ pathname: STORE_PATHS[kind].deskOrder, params: { id: store.id } })}
+      />
+    );
+  }
+  const order = sale.print;
+  if (!order) return null;
+  return (
+    <OrderRow
+      order={order}
+      subtitle={`${order.shop.name} · ${order.method === 'pickup' ? 'Pickup' : titleCase(order.address.city)}`}
+      amount={order.price.payout}
+      statusLabel={SHOP_STATUS_LABEL}
+      onPress={() => router.push({ pathname: '/(vendor)/sale/[id]', params: { id: order.id } })}
+    />
+  );
+}
+
 /** Paid orders to every shop the vendor runs, each marked with its shop: new ones to accept, ones being made, and past ones. */
 export function VendorOrdersScreen() {
-  const router = useRouter();
   const token = useAuthToken();
   const [view, setView] = useState<ShopOrderView>('new');
   const [business, setBusiness] = useState<string>(ALL);
-  const shops = useAsyncResource(() => BusinessService.list(token).then((all) => all.filter((b) => b.module === 'pod')));
-  const list = usePaginated((cursor) => ShopOrderService.list(token, { view, business: business === ALL ? undefined : business }, cursor));
+  const shops = useAsyncResource(() => BusinessService.list(token).then((all) => all.filter((b) => SELLS.includes(b.module))));
+  const list = usePaginated((cursor) => ShopOrderService.all(token, { view, business: business === ALL ? undefined : business }, cursor));
   useRefetchOnFocus(list.refresh);
 
   const first = useRef(true);
@@ -74,15 +104,8 @@ export function VendorOrdersScreen() {
         <EmptyState icon="receipt-outline" title={EMPTY[view].title} message={EMPTY[view].message} />
       ) : (
         <View>
-          {list.items.map((order) => (
-            <OrderRow
-              key={order.id}
-              order={order}
-              subtitle={`${order.shop.name} · ${order.method === 'pickup' ? 'Pickup' : titleCase(order.address.city)}`}
-              amount={order.price.payout}
-              statusLabel={SHOP_STATUS_LABEL}
-              onPress={() => router.push({ pathname: '/(vendor)/sale/[id]', params: { id: order.id } })}
-            />
+          {list.items.map((sale) => (
+            <SaleRow key={(sale.print ?? sale.store)!.id} sale={sale} />
           ))}
           {list.hasMore ? <PrimaryButton label="Show more" variant="outline" onPress={list.loadMore} loading={list.loadingMore} /> : null}
         </View>

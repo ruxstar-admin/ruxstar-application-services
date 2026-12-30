@@ -1,5 +1,6 @@
 import { File } from 'expo-file-system';
 import { apiDelete, apiGet, apiGetPage, apiPost, apiPut, apiPostBytes, type WriteOptions } from '@/lib/api-client';
+import type { DeskStoreOrder } from '@/types/store';
 import type {
   AssignChoice,
   DeliveryOptions,
@@ -17,6 +18,13 @@ import type {
 } from '@/types/order';
 
 const UPLOAD_TIMEOUT_MS = 3 * 60_000;
+/** One paid order to any of the vendor's shops: `print` for print shops, `store` for local shops and groceries. */
+export interface Sale {
+  kind: WaitingOrder['kind'];
+  print: ShopOrder | null;
+  store: DeskStoreOrder | null;
+}
+
 const id = (value: string) => encodeURIComponent(value);
 
 /** `/v1/pod`: a customer's print orders, from upload to delivery. */
@@ -61,6 +69,9 @@ export const OrderService = {
 export const ShopOrderService = {
   list: (token: string, filters: { view?: ShopOrderView; business?: string }, cursor?: string) =>
     apiGetPage<ShopOrder>('/v1/vendor/orders', token, { ...filters, cursor }),
+  /** Orders to every print shop, local shop and grocery store, newest first. */
+  all: (token: string, filters: { view?: ShopOrderView; business?: string; from?: string; to?: string }, cursor?: string) =>
+    apiGetPage<Sale>('/v1/vendor/orders/all', token, { ...filters, cursor }),
   /** Paid orders not accepted yet, in print, shops and groceries, the soonest to run out first. */
   waiting: async (token: string) => (await apiGetPage<WaitingOrder>('/v1/vendor/orders/waiting', token)).items,
   get: (token: string, orderId: string) => apiGet<ShopOrder>(`/v1/vendor/orders/${id(orderId)}`, token),
