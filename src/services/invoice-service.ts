@@ -17,9 +17,9 @@ const EXPORT_TIMEOUT_MS = 60_000;
 export const InvoiceService = {
   list: (token: string, audience: InvoiceAudience, filter: InvoiceFilter = {}, cursor?: string) => apiGetPage<Invoice>(BASE[audience], token, { ...filter, cursor }),
   get: (token: string, audience: InvoiceAudience, id: string) => apiGet<Invoice>(`${BASE[audience]}/${encodeURIComponent(id)}`, token),
-  /** A business's documents issued from `from` to `to` (YYYY-MM-DD, India time, up to a year) as CSV, for GST returns. */
-  exportCsv: (token: string, range: { from: string; to: string }, business?: string) =>
-    apiGetText('/v1/vendor/invoices/export', token, { ...range, business }, { timeoutMs: EXPORT_TIMEOUT_MS }),
+  /** A business's documents issued from `from` to `to` (YYYY-MM-DD, India time, up to a year) as CSV, for GST returns, narrowed like the list. */
+  exportCsv: (token: string, range: { from: string; to: string }, only: Pick<InvoiceFilter, 'business' | 'kind' | 'module'> = {}) =>
+    apiGetText('/v1/vendor/invoices/export', token, { ...range, ...only }, { timeoutMs: EXPORT_TIMEOUT_MS }),
 };
 
 /** The console's GST settings. Reading needs `modules.view`, changing them `modules.manage`; every change is audited. */

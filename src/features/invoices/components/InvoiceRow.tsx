@@ -12,10 +12,12 @@ interface InvoiceRowProps {
   /** Who it's from or for, after the number. */
   detail?: string;
   onPress: () => void;
+  /** The order it is for, as a link of its own. */
+  order?: { orderNo: number; onPress: () => void };
 }
 
 /** One GST document in a list: what it is, its number and date, and its amount. Credit notes read as money back. */
-export function InvoiceRow({ doc, detail, onPress }: InvoiceRowProps) {
+export function InvoiceRow({ doc, detail, onPress, order }: InvoiceRowProps) {
   const credit = doc.kind === 'credit_note';
   const amount = `${credit ? '−' : ''}${money(doc.total)}`;
   const title = refTitle(doc);
@@ -40,6 +42,11 @@ export function InvoiceRow({ doc, detail, onPress }: InvoiceRowProps) {
         <Text style={styles.muted} numberOfLines={1}>
           {[doc.number, detail, indiaDay(doc.issuedAt)].filter(Boolean).join(' · ')}
         </Text>
+        {order ? (
+          <Pressable accessibilityRole="link" accessibilityLabel={`Open order #${order.orderNo}`} hitSlop={8} onPress={order.onPress} style={styles.order}>
+            <Text style={styles.orderText}>{`Order #${order.orderNo}`}</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.right}>
         <Text style={[styles.amount, credit && styles.credit]}>{amount}</Text>
@@ -66,6 +73,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, gap: 2 },
   title: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   muted: { ...Typography.caption, color: Brand.textMuted },
+  order: { alignSelf: 'flex-start', paddingVertical: 2 },
+  orderText: { ...Typography.caption, color: Brand.primarySoft, textDecorationLine: 'underline' },
   right: { alignItems: 'flex-end', gap: Spacing.one },
   amount: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   credit: { color: Brand.warning },

@@ -61,6 +61,8 @@ export interface Invoice {
     type: 'pod_order' | 'event_order' | 'coaching_order' | 'turf_booking' | 'stay_reservation' | 'shop_order' | 'gig_order' | 'salon_booking' | 'clinic_booking' | 'hall_booking' | 'gym_membership' | 'grocery_order';
     id: string;
     orderNo: number;
+    /** On a business's list, the event or course a booking is for, whose list of people it opens. */
+    listingId?: string;
   };
   business: { id: string; name: string };
   seller: InvoiceParty;
@@ -93,6 +95,8 @@ export interface InvoiceFilter {
   orderId?: string;
   /** Businesses and the console: one business's documents. */
   business?: string;
+  /** Businesses: one kind of sale. */
+  module?: GstModule;
   /** Console: an exact document number. */
   number?: string;
   /** Console: an order number. */

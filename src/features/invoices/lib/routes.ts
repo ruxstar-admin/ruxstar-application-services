@@ -58,6 +58,11 @@ export function orderHref(invoice: Pick<Invoice, 'order'>, audience: InvoiceAudi
   if (audience === 'vendor' && type === 'grocery_order') return { pathname: '/(customer)/grocery-desk/order/[id]', params: { id } } as const;
   if (audience === 'vendor' && type === 'gym_membership') return { pathname: '/(customer)/gym-desk/member/[id]', params: { id } } as const;
   if (audience === 'vendor' && type === 'gig_order') return { pathname: '/(customer)/freelance/orders/[id]', params: { id } } as const;
+  if (audience === 'vendor' && type === 'stay_reservation') return { pathname: '/(customer)/stays-desk/order/[id]', params: { id } } as const;
+  if (audience === 'vendor' && type === 'turf_booking') return { pathname: '/(customer)/ground-desk/booking/[id]', params: { id } } as const;
+  const { listingId } = invoice.order;
+  if (audience === 'vendor' && type === 'event_order' && listingId) return { pathname: '/(vendor)/events/[id]/bookings', params: { id: listingId } } as const;
+  if (audience === 'vendor' && type === 'coaching_order' && listingId) return { pathname: '/(vendor)/courses/[id]/students', params: { id: listingId } } as const;
   if (audience === 'staff' && type === 'gig_order') return { pathname: '/(admin)/gig-order/[id]', params: { id } } as const;
   return null;
 }

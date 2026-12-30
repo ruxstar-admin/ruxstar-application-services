@@ -1,6 +1,7 @@
 import { istParts } from '@/lib/dates';
 import type { Page } from '@/types/social';
-import type { Invoice, InvoiceAudience, InvoiceKind, InvoiceRef } from '@/types/invoice';
+import type { BusinessModule } from '@/types/business';
+import type { GstModule, Invoice, InvoiceAudience, InvoiceKind, InvoiceRef } from '@/types/invoice';
 
 export const KIND_LABEL: Record<InvoiceKind, string> = {
   tax_invoice: 'Tax invoice',
@@ -129,7 +130,14 @@ export function financialYearToDate(now: number): Period {
   };
 }
 
-export const csvName = (period: Pick<Period, 'from' | 'to'>) => `ruxstar-gst-${period.from}-to-${period.to}.csv`;
+/** The kind of sale on a business's documents. Local shops are "ecommerce" in GST. */
+export const saleKind = (module: BusinessModule): GstModule => (module === 'shop' ? 'ecommerce' : module);
+export const businessModule = (kind: GstModule): BusinessModule => (kind === 'ecommerce' ? 'shop' : kind);
+
+/** What the CSV will have in it: "Nov 2026 · Tax invoices · Local shops". Same as the website. */
+export const exportScope = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+export const csvName = (period: Pick<Period, 'from' | 'to'>, filtered = false) => `ruxstar-gst-${period.from}-to-${period.to}${filtered ? '-filtered' : ''}.csv`;
 export const pdfName = (number: string) => `${number.replace(/[\\/:*?"<>|]/g, '-')}.pdf`;
 
 /** Pages fetched at most per call while looking for a month's documents. */

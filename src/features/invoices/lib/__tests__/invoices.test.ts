@@ -1,5 +1,5 @@
 import type { Invoice, InvoiceLine } from '@/types/invoice';
-import { csvName, financialYearToDate, indiaDay, kindNote, monthPeriod, pageInPeriod, pdfName, percent, recentMonths, taxRows } from '../invoices';
+import { businessModule, csvName, exportScope, financialYearToDate, indiaDay, kindNote, monthPeriod, pageInPeriod, pdfName, percent, recentMonths, saleKind, taxRows } from '../invoices';
 
 const line = (rateBps: number): InvoiceLine => ({
   description: 'Poster',
@@ -100,6 +100,14 @@ describe('names and numbers', () => {
   it('makes safe file names', () => {
     expect(pdfName('INV/26-27/00001')).toBe('INV-26-27-00001.pdf');
     expect(csvName({ from: '2026-11-01', to: '2026-11-30' })).toBe('ruxstar-gst-2026-11-01-to-2026-11-30.csv');
+    expect(csvName({ from: '2026-11-01', to: '2026-11-30' }, true)).toBe('ruxstar-gst-2026-11-01-to-2026-11-30-filtered.csv');
+  });
+
+  it('knows local shops by their GST name, and says what the CSV has', () => {
+    expect(saleKind('shop')).toBe('ecommerce');
+    expect(businessModule('ecommerce')).toBe('shop');
+    expect(businessModule(saleKind('pod'))).toBe('pod');
+    expect(exportScope(['Nov 2026', null, 'Local shops', undefined])).toBe('Nov 2026 · Local shops');
   });
 });
 
