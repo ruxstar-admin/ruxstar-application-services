@@ -14,6 +14,7 @@ import { STORE_PATHS } from '@/features/store/lib/module';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { DateRange } from '@/features/vendor/components/DateRange';
 import type { Days } from '@/features/vendor/lib/days';
+import { SELLS } from '@/features/vendor/lib/vendor-links';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -30,8 +31,6 @@ const VIEWS = [
   { key: 'past', label: 'Past' },
 ] as const;
 const ALL = 'all';
-/** Businesses whose sales are orders; the rest take bookings. */
-const SELLS: readonly string[] = ['pod', 'shop', 'grocery'];
 
 const EMPTY: Record<ShopOrderView, { title: string; message: string }> = {
   new: { title: 'No new orders', message: 'Paid orders to your shops wait here for you to accept.' },

@@ -30,6 +30,8 @@ export interface StoreSetup {
   delivery: boolean;
   /** Its own people deliver. Off: only Ruxstar partners, in Ruxstar's delivery areas. Only the owner's setup has it. */
   ownDelivery?: boolean;
+  /** The owner is warned when a size or pack has this many left or fewer. Only the owner's setup has it. */
+  lowStockAt?: number;
   pickup: boolean;
   /** Road km it delivers to; null for anywhere in its city. */
   radiusKm: number | null;
@@ -362,6 +364,7 @@ export type StoreSetupBody = Partial<StoreSetup>;
 
 /** The owner's setup, with Ruxstar's return days for when returns are on. */
 export interface StoreSetupOne extends StoreSetup {
+  lowStockAt: number;
   returnDays: number;
 }
 
@@ -400,6 +403,8 @@ export interface VendorProductsQuery {
   q?: string;
   /** Only products with a variant at or under this stock. */
   lowStock?: number;
+  /** By the shop's own low-stock number; low leaves out what is sold out. */
+  stock?: 'low' | 'out';
 }
 
 export interface ConsoleStore extends StoreCard {

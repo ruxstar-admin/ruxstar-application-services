@@ -6,6 +6,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { ListRow } from '@/components/ui/ListRow';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { DashboardCards } from '@/features/vendor/components/DashboardCards';
 import { CountTile, CountTiles } from '@/features/vendor/components/CountTile';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
@@ -60,6 +61,7 @@ export function VendorDashboardScreen() {
             />
           </View>
         ) : null}
+        {list.length ? <DashboardCards key={business ?? 'all'} business={business} businesses={list} /> : null}
         {list.length ? (
           <>
             {chosen ? (

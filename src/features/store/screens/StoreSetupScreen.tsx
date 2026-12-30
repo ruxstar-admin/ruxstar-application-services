@@ -55,6 +55,7 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
   const [feeKm, setFeeKm] = useState(setup.deliveryFee.includedKm);
   const [feePerKm, setFeePerKm] = useState(setup.deliveryFee.perKm ? rupeesText(setup.deliveryFee.perKm) : '');
   const [minOrder, setMinOrder] = useState(setup.minOrder ? rupeesText(setup.minOrder) : '');
+  const [lowAt, setLowAt] = useState(String(setup.lowStockAt ?? 5));
   const [returns, setReturns] = useState(setup.returns);
   const [notes, setNotes] = useState(setup.notes ?? '');
   const [problem, setProblem] = useState<string | null>(null);
@@ -84,6 +85,7 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
       minOrder: paiseOf(minOrder) ?? 0,
       returns,
       notes: notes.trim() || null,
+      ...(Number(lowAt) >= 1 ? { lowStockAt: Math.min(Number(lowAt), 1000) } : {}),
     };
     try {
       if (times) await VendorGroceryService.saveSetup(token, businessId, { ...body, ...deliveryTimesBody(times) });
@@ -162,6 +164,16 @@ function Form({ businessId, setup, feeMax, maxSlots, module, onSaved }: FormProp
         keyboardType="decimal-pad"
         placeholder="0"
         hint="Carts below this can't check out."
+      />
+
+      <Text style={styles.section}>Stock</Text>
+      <InputField
+        label="Warn me when this many are left"
+        value={lowAt}
+        onChangeText={(t) => setLowAt(t.replace(/\D/g, '').slice(0, 4))}
+        keyboardType="number-pad"
+        placeholder="5"
+        hint="For each size or pack. Your dashboard lists what is running low."
       />
 
       <Text style={styles.section}>Returns</Text>

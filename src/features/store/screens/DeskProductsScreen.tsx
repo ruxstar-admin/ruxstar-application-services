@@ -19,19 +19,19 @@ import { useDeskStore } from '../hooks/use-desk-store';
 import { rememberProducts } from '../lib/desk-products';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 
-type Filter = 'all' | 'live' | 'hidden' | 'low' | 'removed';
+type Filter = 'all' | 'live' | 'hidden' | 'low' | 'out' | 'removed';
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'live', label: 'On sale' },
   { key: 'hidden', label: 'Off sale' },
   { key: 'low', label: 'Low stock' },
+  { key: 'out', label: 'Sold out' },
   { key: 'removed', label: 'Taken down' },
 ];
-const LOW_STOCK = 3;
 const SEARCH_DELAY_MS = 350;
 
 const queryOf = (filter: Filter, q: string): VendorProductsQuery => ({
-  ...(filter === 'low' ? { lowStock: LOW_STOCK } : filter === 'all' ? {} : { status: filter }),
+  ...(filter === 'low' || filter === 'out' ? { stock: filter } : filter === 'all' ? {} : { status: filter }),
   ...(q ? { q } : {}),
 });
 
@@ -64,8 +64,8 @@ function Products({ storeId, query, canEdit, module }: { storeId: string; query:
       ListEmptyComponent={
         <EmptyState
           icon="pricetags-outline"
-          title={query.q || query.status || query.lowStock ? 'Nothing here' : 'No products yet'}
-          message={query.q || query.status || query.lowStock ? 'Try another filter or word.' : `Products the ${STORE_WORDS[module].place} adds show up here with their stock.`}
+          title={query.q || query.status || query.stock ? 'Nothing here' : 'No products yet'}
+          message={query.q || query.status || query.stock ? 'Try another filter or word.' : `Products the ${STORE_WORDS[module].place} adds show up here with their stock.`}
         />
       }
       renderItem={({ item }) => (
@@ -90,9 +90,10 @@ function Products({ storeId, query, canEdit, module }: { storeId: string; query:
 /** A shop's or grocery store's products with their stock: filter, search, update stock in place, and for the owner, add products. */
 export function DeskProductsScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // The dashboard opens it on low or sold-out stock.
+  const { id, stock } = useLocalSearchParams<{ id: string; stock?: string }>();
   const { store, can } = useDeskStore(id, module);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>(() => FILTERS.find((f) => f.key === stock)?.key ?? 'all');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   useEffect(() => {
