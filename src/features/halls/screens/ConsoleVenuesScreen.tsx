@@ -13,6 +13,7 @@ import { Card, ListFooter, Row, consoleStyles, errorText } from '@/features/admi
 import { plural } from '@/features/stays/lib/stays';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { ConsoleHallsService } from '@/services/hall-service';
 import type { ConsoleVenue, ConsoleVenueFilter, VenueStatus } from '@/types/halls';
 import { VENUE_STATUS } from '../lib/halls';
@@ -86,7 +87,7 @@ export function ConsoleVenuesScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<VenueStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<VenueStatus>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);

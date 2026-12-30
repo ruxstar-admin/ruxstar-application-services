@@ -3,7 +3,7 @@ import { money } from '@/features/vendor/lib/pod';
 import type { StatsModuleBlock } from '@/types/admin';
 import { MODULE_LABEL } from '../labels';
 import { MODULE_ICON } from '../lib/modules';
-import { MODULE_LIST, MODULE_ORDERS, listingsLabel, ordersWord } from '../lib/stats';
+import { listingsHref, listingsLabel, ordersWord } from '../lib/stats';
 import { MetricTile, TileCard } from './tiles';
 
 const count = (n: number) => n.toLocaleString('en-IN');
@@ -12,14 +12,13 @@ const count = (n: number) => n.toLocaleString('en-IN');
 export function ModuleStats({ block, cell, flat, title, unlinked }: { block: StatsModuleBlock; cell: number; flat?: boolean; title?: string; unlinked?: boolean }) {
   const router = useRouter();
   const go = (href: Href) => (unlinked ? undefined : () => router.push(href));
-  const list = go(MODULE_LIST[block.module]);
   const businesses = (state: 'live' | 'draft' | 'suspended') => go({ pathname: '/(admin)/businesses', params: { module: block.module, state } });
   const orders = (when: 'today' | 'week' | 'open') => {
     if (block.module === 'pod') return go({ pathname: '/(admin)/pod-orders', params: { when } });
     if (block.module === 'shop') return go({ pathname: '/(admin)/store-orders', params: { when } });
     if (block.module === 'grocery') return go({ pathname: '/(admin)/grocery-orders', params: { when } });
     if (block.module === 'gigs') return go({ pathname: '/(admin)/gig-orders', params: { when } });
-    return go(MODULE_ORDERS[block.module] ?? MODULE_LIST[block.module]);
+    return undefined;
   };
   const word = ordersWord(block.module);
   const { businesses: b, listings: l, orders: o, money: m } = block;
@@ -35,8 +34,8 @@ export function ModuleStats({ block, cell, flat, title, unlinked }: { block: Sta
       ) : null}
       {l ? (
         <>
-          <MetricTile label={listingsLabel(l.kind)} value={count(l.live)} width={cell} onPress={list} />
-          <MetricTile label="Taken down" value={count(l.takenDown)} tone="quiet" width={cell} onPress={list} />
+          <MetricTile label={listingsLabel(l.kind)} value={count(l.live)} width={cell} onPress={go(listingsHref(block.module, 'live'))} />
+          <MetricTile label="Taken down" value={count(l.takenDown)} tone="quiet" width={cell} onPress={go(listingsHref(block.module, 'takenDown'))} />
         </>
       ) : null}
       {o ? (

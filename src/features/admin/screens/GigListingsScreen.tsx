@@ -12,6 +12,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { GIG_STATUS, cardPriceLine } from '@/features/gigs/lib/gigs';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { ConsoleGigsService } from '@/services/gigs-service';
 import type { ConsoleGig, ConsoleGigsQuery, GigStatus } from '@/types/gigs';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
@@ -79,7 +80,7 @@ export function GigListingsScreen() {
   const { freelancer, label } = useLocalSearchParams<{ freelancer?: string; label?: string }>();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<GigStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<GigStatus>(STATUSES);
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(t);

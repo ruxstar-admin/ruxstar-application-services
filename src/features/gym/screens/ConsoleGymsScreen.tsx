@@ -12,6 +12,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '@/features/admin/components/parts';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { ConsoleGymService } from '@/services/gym-service';
 import type { ConsoleGym, ConsoleGymFilter, GymStatus } from '@/types/gym';
 import { GYM_STATUS, priceFromText } from '../lib/gym';
@@ -85,7 +86,7 @@ export function ConsoleGymsScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<GymStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<GymStatus>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);

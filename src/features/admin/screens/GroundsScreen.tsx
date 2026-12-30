@@ -13,6 +13,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { GROUND_STATUS, sportsText } from '@/features/turf/lib/turf';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { AdminService } from '@/services/admin-service';
 import type { ConsoleGround, ConsoleGroundFilter, GroundStatus } from '@/types/turf';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
@@ -83,7 +84,7 @@ export function GroundsScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<GroundStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<GroundStatus>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);

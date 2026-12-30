@@ -7,6 +7,7 @@ import {
   queueFiltered,
   queueQuery,
   shiftDay,
+  statusFrom,
   whenLabel,
   whenRange,
 } from '../filters';
@@ -56,6 +57,16 @@ describe('time filters', () => {
     expect(whenLabel({ kind: 'range', from: '2026-11-10', to: '2026-11-03' }, NOW)).toBe('3 Nov – 10 Nov');
     expect(whenLabel({ kind: 'range', from: '2026-11-03', to: '2026-11-03' }, NOW)).toBe('3 Nov');
     expect(whenLabel({ kind: 'range', from: '2025-12-28', to: '2026-01-03' }, NOW)).toBe('28 Dec 2025 – 3 Jan');
+  });
+});
+
+describe('a list opened from a dashboard number', () => {
+  const options = [{ key: 'all' }, { key: 'live' }, { key: 'removed' }] as const;
+
+  it('starts on the status asked for, and on all when there is none or the list has no such status', () => {
+    expect(statusFrom('removed', options)).toBe('removed');
+    expect(statusFrom(undefined, options)).toBe('all');
+    expect(statusFrom('suspended', options)).toBe('all');
   });
 });
 

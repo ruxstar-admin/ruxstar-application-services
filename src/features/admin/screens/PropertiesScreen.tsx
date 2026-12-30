@@ -13,6 +13,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { KIND_LABEL, PROPERTY_STATUS, priceFromText } from '@/features/stays/lib/stays';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { ConsoleStaysService } from '@/services/stays-service';
 import type { ConsoleProperty, ConsolePropertyFilter, PropertyStatus } from '@/types/stays';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
@@ -82,7 +83,7 @@ export function PropertiesScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [city, setCity] = useState('');
-  const [status, setStatus] = useState<PropertyStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<PropertyStatus>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setCity(text.trim()), SEARCH_DELAY_MS);

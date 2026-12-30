@@ -12,6 +12,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { CATEGORY_LABEL, COURSE_STATUS, MODE_LABEL } from '@/features/coaching/lib/coaching';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { AdminService } from '@/services/admin-service';
 import type { CourseFilter } from '@/types/admin';
 import type { VendorCourse } from '@/types/coaching';
@@ -85,7 +86,7 @@ export function CoursesScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<Status | 'all'>('all');
+  const [status, setStatus] = useStatusParam<Status>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);

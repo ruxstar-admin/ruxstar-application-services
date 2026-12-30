@@ -1,5 +1,5 @@
 import type { StatsModuleBlock } from '@/types/admin';
-import { asOfText, blockEmpty, hasQueues, isStatsModule, listingsLabel, ordersWord, shownBlocks } from '../stats';
+import { asOfText, blockEmpty, hasQueues, isStatsModule, listingsHref, listingsLabel, ordersWord, shownBlocks } from '../stats';
 
 const NOW = Date.parse('2026-11-15T10:00:00.000Z');
 
@@ -18,6 +18,21 @@ describe('asOfText', () => {
 
   it('gives the time after an hour', () => {
     expect(asOfText('2026-11-15T08:00:00.000Z', NOW)).toMatch(/^Counted at /);
+  });
+});
+
+describe('listingsHref', () => {
+  it('opens the counted listings, already on live or taken down', () => {
+    expect(listingsHref('events', 'live')).toEqual({ pathname: '/(admin)/events', params: { status: 'live' } });
+    expect(listingsHref('events', 'takenDown')).toEqual({ pathname: '/(admin)/events', params: { status: 'removed' } });
+    expect(listingsHref('gym', 'takenDown')).toEqual({ pathname: '/(admin)/gyms', params: { status: 'suspended' } });
+    expect(listingsHref('clinic', 'live')).toEqual({ pathname: '/(admin)/places/[module]', params: { module: 'clinic', status: 'live' } });
+  });
+
+  it('opens products and gigs, not the shops and freelancers', () => {
+    expect(listingsHref('shop', 'live')).toEqual({ pathname: '/(admin)/store-products', params: { status: 'live' } });
+    expect(listingsHref('grocery', 'takenDown')).toEqual({ pathname: '/(admin)/grocery-products', params: { status: 'removed' } });
+    expect(listingsHref('gigs', 'live')).toEqual({ pathname: '/(admin)/gig-listings', params: { status: 'live' } });
   });
 });
 

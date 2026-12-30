@@ -396,7 +396,7 @@ export interface ModuleTester {
 /** Console events list: `q` matches the title or the organiser's name. */
 export interface EventFilter {
   q?: string;
-  status?: 'draft' | 'live' | 'cancelled';
+  status?: 'draft' | 'live' | 'cancelled' | 'removed';
 }
 
 /** Console courses list: `q` matches the title or the institute's name. */

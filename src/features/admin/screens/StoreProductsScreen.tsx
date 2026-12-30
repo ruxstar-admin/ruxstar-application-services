@@ -14,6 +14,7 @@ import { PRODUCT_STATUS } from '@/features/store/lib/store';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { consoleStoreApi } from '@/services/store-service';
 import type { ConsoleProduct, ConsoleProductsQuery, ProductStatus, StoreModule } from '@/types/store';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
@@ -80,7 +81,7 @@ export function StoreProductsScreen({ module = 'shop' }: { module?: StoreModule 
   const { shop, label } = useLocalSearchParams<{ shop?: string; label?: string }>();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<ProductStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<ProductStatus>(STATUSES);
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(t);

@@ -96,6 +96,9 @@ export function auditQuery(c: AuditChoice, now: number): AuditFilter {
   };
 }
 
+/** The status a link asked for when the list has it, else all of them. */
+export const statusFrom = <T extends string>(asked: string | undefined, options: readonly { key: T | 'all' }[]): T | 'all' => options.find((o) => o.key === asked)?.key ?? 'all';
+
 export type Assigned = 'all' | 'me' | 'none';
 
 export interface QueueChoice {

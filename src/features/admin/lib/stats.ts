@@ -24,12 +24,15 @@ export const MODULE_LIST: Record<StatsModule, Href> = {
   delivery: { pathname: '/(admin)/modules/[module]', params: { module: 'delivery' } },
 };
 
-/** Modules whose orders the console lists on their own. */
-export const MODULE_ORDERS: Partial<Record<StatsModule, Href>> = {
-  shop: '/(admin)/store-orders',
-  grocery: '/(admin)/grocery-orders',
-  gigs: '/(admin)/gig-orders',
-};
+/** Where the listings counted on the dashboard are: a store's products and a freelancer's gigs have lists of their own. */
+export function listingsHref(module: StatsModule, state: 'live' | 'takenDown'): Href {
+  const status = state === 'live' ? 'live' : module === 'gym' ? 'suspended' : 'removed';
+  if (module === 'shop') return { pathname: '/(admin)/store-products', params: { status } };
+  if (module === 'grocery') return { pathname: '/(admin)/grocery-products', params: { status } };
+  if (module === 'gigs') return { pathname: '/(admin)/gig-listings', params: { status } };
+  if (module === 'salon' || module === 'clinic') return { pathname: '/(admin)/places/[module]', params: { module, status } };
+  return { pathname: MODULE_LIST[module], params: { status } } as Href;
+}
 
 const LISTINGS: Record<ListingKind, string> = {
   event: 'Live events',

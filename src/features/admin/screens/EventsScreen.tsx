@@ -12,6 +12,7 @@ import { Brand, Spacing } from '@/constants/theme';
 import { EVENT_STATUS, dayText, hostName, soldLine } from '@/features/events/lib/events';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { AdminService } from '@/services/admin-service';
 import type { EventFilter } from '@/types/admin';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
@@ -24,6 +25,7 @@ const STATUSES = [
   { key: 'live', label: 'Published' },
   { key: 'draft', label: 'Drafts' },
   { key: 'cancelled', label: 'Cancelled' },
+  { key: 'removed', label: 'Taken down' },
 ] as const satisfies readonly { key: Status | 'all'; label: string }[];
 
 /** Waits this long after the last keystroke before searching. */
@@ -82,7 +84,7 @@ export function EventsScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<Status | 'all'>('all');
+  const [status, setStatus] = useStatusParam<Status>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);

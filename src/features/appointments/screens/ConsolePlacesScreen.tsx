@@ -14,6 +14,7 @@ import { plural } from '@/features/stays/lib/stays';
 import { GROUND_STATUS } from '@/features/turf/lib/turf';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
+import { useStatusParam } from '@/features/admin/hooks/use-status-param';
 import { consoleAppointmentsOf } from '@/services/appointment-service';
 import type { ApptModule, ConsolePlace, ConsolePlaceFilter, PlaceStatus } from '@/types/appointments';
 import { WORDS } from '../lib/appointments';
@@ -90,7 +91,7 @@ export function ConsolePlacesScreen({ module }: { module: ApptModule }) {
   const words = WORDS[module];
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<PlaceStatus | 'all'>('all');
+  const [status, setStatus] = useStatusParam<PlaceStatus>(STATUSES);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
