@@ -81,7 +81,7 @@ function Results({ query }: { query: ConsoleGigOrdersQuery }) {
 /** Every freelance order, or one freelancer's, by status, order number or words; problems wait here for a decision. */
 export function GigOrdersScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ freelancer?: string; label?: string; status?: string }>();
+  const params = useLocalSearchParams<{ freelancer?: string; label?: string; status?: string; when?: string }>();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<Status>(() => STATUSES.find((s) => s.key === params.status)?.key ?? 'all');
@@ -89,7 +89,13 @@ export function GigOrdersScreen() {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(t);
   }, [text]);
-  const query: ConsoleGigOrdersQuery = { ...(params.freelancer ? { freelancer: params.freelancer } : {}), ...(q ? { q } : {}), ...(status === 'all' ? {} : { status }) };
+  const period = params.when === 'today' || params.when === 'week' || params.when === 'open' ? params.when : undefined;
+  const query: ConsoleGigOrdersQuery = {
+    ...(params.freelancer ? { freelancer: params.freelancer } : {}),
+    ...(q ? { q } : {}),
+    ...(period ? { when: period } : {}),
+    ...(status === 'all' || period ? {} : { status }),
+  };
 
   return (
     <SafeAreaView style={styles.container}>

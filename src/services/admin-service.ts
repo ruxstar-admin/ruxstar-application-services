@@ -93,8 +93,14 @@ export const AdminService = {
   settleOrder: (token: string, orderId: string, body: { outcome: SettleOutcome; amount?: number; note: string }, key: string) =>
     apiPost<StaffOrder>(`/v1/ruxstar/reports/orders/${orderId}/settle`, { ...body }, token, keyed(key)),
 
-  findAccounts: (token: string, q: string, status?: AccountStatus, cursor?: string) =>
-    apiGetPage<AccountRow>('/v1/ruxstar/users', token, { q: q.trim() || undefined, status, cursor }),
+  findAccounts: (token: string, q: string, status?: AccountStatus, cursor?: string, extra?: { verified?: boolean; joined?: 'today' | 'week' }) =>
+    apiGetPage<AccountRow>('/v1/ruxstar/users', token, {
+      q: q.trim() || undefined,
+      status,
+      cursor,
+      ...(extra?.verified ? { verified: 'true' } : {}),
+      ...(extra?.joined ? { joined: extra.joined } : {}),
+    }),
   getAccount: (token: string, id: string) => apiGet<AccountDetail>(`/v1/ruxstar/users/${id}`, token),
   suspend: (token: string, id: string, reason: string, key: string) =>
     apiPost<AccountDetail>(`/v1/ruxstar/users/${id}/suspend`, { reason }, token, keyed(key)),
@@ -107,10 +113,18 @@ export const AdminService = {
     apiPut<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, { title, permissions }, keyed(key)),
   removeStaff: (token: string, userId: string, key: string) => apiDelete<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, undefined, keyed(key)),
 
-  payouts: (token: string, status: PayoutStatus, cursor?: string) => apiGetPage<StaffPayout>('/v1/ruxstar/payouts', token, { status, cursor }),
+  payouts: (token: string, status: PayoutStatus, cursor?: string, paidSince?: string) =>
+    apiGetPage<StaffPayout>('/v1/ruxstar/payouts', token, { status, cursor, paidSince }),
   /** Asks Cashfree now; it is sent again only if Cashfree never got it. */
   checkPayout: (token: string, id: string) => apiPost<StaffPayout>(`/v1/ruxstar/payouts/${id}/check`, undefined, token),
-  heldOrders: (token: string, orderNo?: number, cursor?: string) => apiGetPage<HeldOrder>('/v1/ruxstar/held-orders', token, { orderNo, cursor }),
+  heldOrders: (token: string, orderNo?: number, cursor?: string, balances?: { module?: string }) =>
+    apiGetPage<HeldOrder>('/v1/ruxstar/held-orders', token, {
+      orderNo,
+      cursor,
+      ...(balances ? { balances: 'true', module: balances.module } : {}),
+    }),
+  podOrders: (token: string, when?: 'today' | 'week' | 'open', cursor?: string) =>
+    apiGetPage<{ id: string; orderNo: number; status: string; createdAt: string }>('/v1/ruxstar/pod-orders', token, { when, cursor }),
   /** The reason (5 to 300 characters) goes to the audit log; the vendor is told it was released early. */
   releaseHeld: (token: string, id: string, reason: string, key: string) =>
     apiPost<{ id: string; orderNo: number; amount: number; releasedAt: string }>(`/v1/ruxstar/held-orders/${id}/release`, { reason }, token, keyed(key)),

@@ -42,7 +42,10 @@ export const SupportService = {
 
 /** The console's help desk, `/v1/ruxstar/support`. Seeing it needs `support.view`; answering, `support.manage`. */
 export const SupportDeskService = {
-  queue: (token: string, filter: QueueFilter, cursor?: string) => apiGetPage<StaffTicket>('/v1/ruxstar/support/tickets', token, { ...filter, cursor }),
+  queue: (token: string, filter: QueueFilter, cursor?: string) => {
+    const { overdue, ...rest } = filter;
+    return apiGetPage<StaffTicket>('/v1/ruxstar/support/tickets', token, { ...rest, ...(overdue ? { overdue: 'true' } : {}), cursor });
+  },
   summary: (token: string) => apiGet<SupportSummary>('/v1/ruxstar/support/summary', token),
   agents: (token: string) => apiGet<SupportAgent[]>('/v1/ruxstar/support/agents', token),
   get: (token: string, id: string) => apiGet<StaffTicketDetail>(desk(id), token),

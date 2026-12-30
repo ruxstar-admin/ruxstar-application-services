@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InputField } from '@/components/ui/InputField';
@@ -112,11 +112,16 @@ const countsLine = (s: SupportSummary) =>
 /** Help tickets for the Ruxstar team, latest activity first, filtered by state, topic and who has them. */
 export function SupportQueueScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ status?: string; assignee?: string; overdue?: string }>();
   const token = useAuthToken();
   const summary = useAsyncResource(() => SupportDeskService.summary(token));
   useRefetchOnFocus(summary.reload);
   const [text, setText] = useState('');
-  const [choice, setChoice] = useState<QueueChoice>(QUEUE_DEFAULT);
+  const [choice, setChoice] = useState<QueueChoice>(() => {
+    const status = params.status === 'waiting' || params.status === 'resolved' ? params.status : 'open';
+    const assigned = params.assignee === 'me' || params.assignee === 'none' ? params.assignee : 'all';
+    return { ...QUEUE_DEFAULT, status, assigned, ...(params.overdue === '1' ? { overdue: true, status: 'open' } : {}) };
+  });
   const [sheet, setSheet] = useState<'status' | 'assigned' | 'topic' | null>(null);
 
   useEffect(() => {
@@ -124,7 +129,7 @@ export function SupportQueueScreen() {
     return () => clearTimeout(t);
   }, [text]);
 
-  const change = (patch: Partial<QueueChoice>) => setChoice((c) => ({ ...c, ...patch }));
+  const change = (patch: Partial<QueueChoice>) => setChoice((c) => ({ ...c, ...patch, ...(patch.status && patch.status !== c.status ? { overdue: false } : {}) }));
   const filter = queueQuery(choice);
   const filtered = queueFiltered(choice);
   const s = summary.data;

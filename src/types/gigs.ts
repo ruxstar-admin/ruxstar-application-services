@@ -380,6 +380,8 @@ export interface ConsoleGigOrdersQuery {
   status?: GigOrderStatus;
   freelancer?: string;
   q?: string;
+  /** Dashboard drill-down. `open` is under way unless a status is also set. */
+  when?: 'today' | 'week' | 'open';
 }
 
 export interface DecideInput {

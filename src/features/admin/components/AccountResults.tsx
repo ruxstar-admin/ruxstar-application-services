@@ -18,9 +18,21 @@ export function AccountBadge({ status }: { status: AccountStatus }) {
 }
 
 /** Accounts matching a search. Remount (by `key`) when the query or filter changes. */
-export function AccountResults({ q, status, onPick }: { q: string; status?: AccountStatus; onPick: (a: AccountRow) => void }) {
+export function AccountResults({
+  q,
+  status,
+  verified,
+  joined,
+  onPick,
+}: {
+  q: string;
+  status?: AccountStatus;
+  verified?: boolean;
+  joined?: 'today' | 'week';
+  onPick: (a: AccountRow) => void;
+}) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => AdminService.findAccounts(token, q, status, cursor));
+  const list = usePaginated((cursor) => AdminService.findAccounts(token, q, status, cursor, { verified, joined }));
 
   if (list.loading) {
     return (

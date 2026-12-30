@@ -104,20 +104,23 @@ export interface QueueChoice {
   topic: SupportCategory | 'all';
   /** A ticket number, as typed. */
   q: string;
+  /** Past the reply-by time. Forces the open list. */
+  overdue?: boolean;
 }
 
 export const QUEUE_DEFAULT: QueueChoice = { status: 'open', assigned: 'all', topic: 'all', q: '' };
 
-export const queueFiltered = (c: QueueChoice) => c.status !== QUEUE_DEFAULT.status || c.assigned !== 'all' || c.topic !== 'all' || !!c.q.trim();
+export const queueFiltered = (c: QueueChoice) => c.status !== QUEUE_DEFAULT.status || c.assigned !== 'all' || c.topic !== 'all' || !!c.q.trim() || !!c.overdue;
 
 /** The help-ticket queue's query for these choices. */
 export function queueQuery(c: QueueChoice): QueueFilter {
   const q = c.q.trim();
   return {
-    status: c.status,
+    status: c.overdue ? 'open' : c.status,
     ...(q ? { q } : {}),
     ...(c.assigned === 'all' ? {} : { assignee: c.assigned }),
     ...(c.topic === 'all' ? {} : { category: c.topic }),
+    ...(c.overdue ? { overdue: true } : {}),
   };
 }
 

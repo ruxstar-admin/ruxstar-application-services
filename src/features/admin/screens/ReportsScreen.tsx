@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FlatList, Image, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
@@ -316,8 +316,10 @@ const SUBJECTS = [
 export function ReportsScreen() {
   const canReports = useCan('reports.view');
   const canOrders = useCan('orders.view');
+  const params = useLocalSearchParams<{ subject?: string }>();
   const subjects = SUBJECTS.filter((s) => (s.key === 'orders' ? canOrders : canReports));
-  const [subject, setSubject] = useState<Subject>(canReports ? 'posts' : 'orders');
+  const asked = subjects.find((s) => s.key === params.subject)?.key;
+  const [subject, setSubject] = useState<Subject>(asked ?? (canReports ? 'posts' : 'orders'));
   const [status, setStatus] = useState<ReportStatus>('open');
   return (
     <ConsoleScreen title="Reports">

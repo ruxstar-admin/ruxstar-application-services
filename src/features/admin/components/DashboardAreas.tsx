@@ -19,11 +19,11 @@ export function WaitingArea({ q, cell }: { q: NonNullable<Stats['queues']>; cell
     <TileCard title="Waiting for Ruxstar" icon="alert-circle-outline" tint="amber">
       {q.kyc !== null ? <MetricTile label="Verification to review" value={count(q.kyc)} tone={waiting(q.kyc)} width={cell} onPress={go('/(admin)/(tabs)/kyc')} /> : null}
       {q.helpTickets !== null ? (
-        <MetricTile label="Help tickets to answer" value={count(q.helpTickets)} tone={waiting(q.helpTickets)} width={cell} onPress={go('/(admin)/support')} />
+        <MetricTile label="Help tickets to answer" value={count(q.helpTickets)} tone={waiting(q.helpTickets)} width={cell} onPress={go({ pathname: '/(admin)/support', params: { status: 'open' } })} />
       ) : null}
-      {q.reports !== null ? <MetricTile label="Open reports" value={count(q.reports)} tone={waiting(q.reports)} width={cell} onPress={go('/(admin)/(tabs)/reports')} /> : null}
+      {q.reports !== null ? <MetricTile label="Open reports" value={count(q.reports)} tone={waiting(q.reports)} width={cell} onPress={go({ pathname: '/(admin)/(tabs)/reports', params: { subject: 'posts' } })} /> : null}
       {q.orderProblems !== null ? (
-        <MetricTile label="Print order problems" value={count(q.orderProblems)} tone={waiting(q.orderProblems)} width={cell} onPress={go('/(admin)/(tabs)/reports')} />
+        <MetricTile label="Print order problems" value={count(q.orderProblems)} tone={waiting(q.orderProblems)} width={cell} onPress={go({ pathname: '/(admin)/(tabs)/reports', params: { subject: 'orders' } })} />
       ) : null}
       {q.staysObjections !== null ? (
         <MetricTile label="PG objections" value={count(q.staysObjections)} tone={waiting(q.staysObjections)} width={cell} onPress={go('/(admin)/objections')} />
@@ -54,10 +54,10 @@ export function HelpArea({ desk, cell }: { desk: SupportSummary; cell: number })
   const go = useGo();
   return (
     <TileCard title="Help tickets" icon="help-buoy-outline" tint="blue">
-      <MetricTile label="Past reply-by" value={count(desk.overdue)} tone={waiting(desk.overdue)} width={cell} onPress={go('/(admin)/support')} />
-      <MetricTile label="With nobody on them" value={count(desk.unassigned)} tone={waiting(desk.unassigned)} width={cell} onPress={go('/(admin)/support')} />
-      <MetricTile label="Assigned to you" value={count(desk.mine)} width={cell} onPress={go('/(admin)/support')} />
-      <MetricTile label="Waiting on the person" value={count(desk.waiting)} tone="quiet" width={cell} onPress={go('/(admin)/support')} />
+      <MetricTile label="Past reply-by" value={count(desk.overdue)} tone={waiting(desk.overdue)} width={cell} onPress={go({ pathname: '/(admin)/support', params: { overdue: '1' } })} />
+      <MetricTile label="With nobody on them" value={count(desk.unassigned)} tone={waiting(desk.unassigned)} width={cell} onPress={go({ pathname: '/(admin)/support', params: { status: 'open', assignee: 'none' } })} />
+      <MetricTile label="Assigned to you" value={count(desk.mine)} width={cell} onPress={go({ pathname: '/(admin)/support', params: { status: 'open', assignee: 'me' } })} />
+      <MetricTile label="Waiting on the person" value={count(desk.waiting)} tone="quiet" width={cell} onPress={go({ pathname: '/(admin)/support', params: { status: 'waiting' } })} />
     </TileCard>
   );
 }
@@ -68,10 +68,10 @@ export function PeopleArea({ people, staff, cell }: { people: NonNullable<Stats[
   return (
     <TileCard title="People" icon="people-outline" tint="purple">
       <MetricTile label="Accounts" value={count(people.total)} width={cell} onPress={list} />
-      <MetricTile label="Joined today" value={count(people.joinedToday)} width={cell} onPress={list} />
-      <MetricTile label="Joined this week" value={count(people.joinedThisWeek)} width={cell} onPress={list} />
-      <MetricTile label="Verified" value={count(people.verified)} tone="good" width={cell} onPress={list} />
-      <MetricTile label="On hold" value={count(people.onHold)} tone="quiet" width={cell} onPress={list} />
+      <MetricTile label="Joined today" value={count(people.joinedToday)} width={cell} onPress={go({ pathname: '/(admin)/(tabs)/people', params: { joined: 'today' } })} />
+      <MetricTile label="Joined this week" value={count(people.joinedThisWeek)} width={cell} onPress={go({ pathname: '/(admin)/(tabs)/people', params: { joined: 'week' } })} />
+      <MetricTile label="Verified" value={count(people.verified)} tone="good" width={cell} onPress={go({ pathname: '/(admin)/(tabs)/people', params: { verified: '1' } })} />
+      <MetricTile label="On hold" value={count(people.onHold)} tone="quiet" width={cell} onPress={go({ pathname: '/(admin)/(tabs)/people', params: { status: 'locked' } })} />
       {staff ? <MetricTile label="Ruxstar staff" value={count(staff.active)} width={cell} onPress={go('/(admin)/staff')} /> : null}
     </TileCard>
   );
@@ -79,7 +79,7 @@ export function PeopleArea({ people, staff, cell }: { people: NonNullable<Stats[
 
 export function MoneyArea({ m, cell }: { m: NonNullable<Stats['money']>; cell: number }) {
   const go = useGo();
-  const payouts = go('/(admin)/payouts');
+  const payouts = (params: Record<string, string>) => go({ pathname: '/(admin)/payouts', params });
   return (
     <TileCard title="Money" icon="wallet-outline" tint="green">
       <MetricTile label="Collected today" value={money(m.collectedToday)} tone="good" width={cell} />
@@ -87,16 +87,16 @@ export function MoneyArea({ m, cell }: { m: NonNullable<Stats['money']>; cell: n
       <MetricTile label="This month" value={money(m.collectedThisMonth)} width={cell} />
       <MetricTile label="Refunded today" value={money(m.refundsToday)} width={cell} />
       <MetricTile label="Refunded this month" value={money(m.refundsThisMonth)} width={cell} />
-      <MetricTile label="Held for vendors and partners" value={money(m.held)} width={cell} onPress={payouts} />
-      <MetricTile label={payoutLabel('Withdrawals on the way', m.payouts.pending)} value={money(m.payouts.pending.amount)} width={cell} onPress={payouts} />
+      <MetricTile label="Held for vendors and partners" value={money(m.held)} width={cell} onPress={payouts({ tab: 'held', balances: '1' })} />
+      <MetricTile label={payoutLabel('Withdrawals on the way', m.payouts.pending)} value={money(m.payouts.pending.amount)} width={cell} onPress={payouts({ tab: 'pending' })} />
       <MetricTile
         label={payoutLabel('Failed withdrawals', m.payouts.failed)}
         value={money(m.payouts.failed.amount)}
         tone={waiting(m.payouts.failed.count)}
         width={cell}
-        onPress={payouts}
+        onPress={payouts({ tab: 'failed' })}
       />
-      <MetricTile label={payoutLabel('Paid out this month', m.payouts.paidThisMonth)} value={money(m.payouts.paidThisMonth.amount)} width={cell} onPress={payouts} />
+      <MetricTile label={payoutLabel('Paid out this month', m.payouts.paidThisMonth)} value={money(m.payouts.paidThisMonth.amount)} width={cell} onPress={payouts({ tab: 'paid', paidSince: 'month' })} />
     </TileCard>
   );
 }

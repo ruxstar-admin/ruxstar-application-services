@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -85,10 +85,11 @@ function Results({ filter }: { filter: BusinessFilter }) {
 /** Every vendor's businesses, searchable and filtered by state. */
 export function BusinessesScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ module?: string; state?: string }>();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [state, setState] = useState<BusinessState | 'all'>('all');
-  const [module, setModule] = useState<BusinessModule | 'all'>('all');
+  const [state, setState] = useState<BusinessState | 'all'>(STATES.some((s) => s.key === params.state) ? (params.state as BusinessState) : 'all');
+  const [module, setModule] = useState<BusinessModule | 'all'>(MODULES.some((m) => m.key === params.module) ? (params.module as BusinessModule) : 'all');
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);

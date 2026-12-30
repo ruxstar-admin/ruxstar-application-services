@@ -460,6 +460,8 @@ export interface ConsoleStoreOrdersQuery {
   status?: StoreOrderStatus;
   /** `open`: requested or approved. `rejected`: the shop turned it down; Ruxstar can still approve. */
   returns?: 'open' | 'rejected';
+  /** Dashboard drill-down. When set, it replaces a single status. */
+  when?: 'today' | 'week' | 'open';
 }
 
 /** `refund`: the items are back (or needn't be), refund now. */

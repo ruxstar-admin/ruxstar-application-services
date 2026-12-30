@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
@@ -95,9 +95,9 @@ function PayoutDetail({ payout, onChecked }: { payout: StaffPayout; onChecked: (
   );
 }
 
-function Payouts({ status }: { status: PayoutStatus }) {
+function Payouts({ status, paidSince }: { status: PayoutStatus; paidSince?: string }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => AdminService.payouts(token, status, cursor));
+  const list = usePaginated((cursor) => AdminService.payouts(token, status, cursor, paidSince));
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -156,7 +156,7 @@ function Payouts({ status }: { status: PayoutStatus }) {
   );
 }
 
-function HeldDetail({ order, onReleased }: { order: HeldOrder; onReleased: () => void }) {
+function HeldDetail({ order, balances, onReleased }: { order: HeldOrder; balances?: boolean; onReleased: () => void }) {
   const token = useAuthToken();
   const canManage = useCan('payouts.manage');
   const [asking, setAsking] = useState(false);
@@ -200,8 +200,9 @@ function HeldDetail({ order, onReleased }: { order: HeldOrder; onReleased: () =>
         ) : null}
       </Facts>
       {order.problemOpen ? <Note>A customer reported a problem. Settle it in Reports first, so a refund can still come out of the share.</Note> : null}
-      {!order.problemOpen && canManage ? <PrimaryButton label="Release now" variant="outline" onPress={() => setAsking(true)} /> : null}
-      {!order.problemOpen && !canManage ? <Note>Releasing needs the “Release held money and check payouts” permission.</Note> : null}
+      {balances ? <Note>This is the pending balance the dashboard total adds up. Releasing early stays on a delivered print order.</Note> : null}
+      {!balances && !order.problemOpen && canManage ? <PrimaryButton label="Release now" variant="outline" onPress={() => setAsking(true)} /> : null}
+      {!balances && !order.problemOpen && !canManage ? <Note>Releasing needs the “Release held money and check payouts” permission.</Note> : null}
       {error ? <ErrorBanner message={error} /> : null}
       <ReasonSheet
         visible={asking}
@@ -217,7 +218,7 @@ function HeldDetail({ order, onReleased }: { order: HeldOrder; onReleased: () =>
   );
 }
 
-function Held() {
+function Held({ balances }: { balances?: { module?: string } }) {
   const token = useAuthToken();
   const [text, setText] = useState('');
   const [orderNo, setOrderNo] = useState<number | undefined>();
@@ -237,13 +238,13 @@ function Held() {
           accessibilityLabel="Find an order by its number"
         />
       </View>
-      <HeldList key={orderNo ?? 'all'} orderNo={orderNo} token={token} />
+      <HeldList key={`${orderNo ?? 'all'}|${balances?.module ?? ''}`} orderNo={orderNo} token={token} balances={balances} />
     </>
   );
 }
 
-function HeldList({ orderNo, token }: { orderNo: number | undefined; token: string }) {
-  const list = usePaginated((cursor) => AdminService.heldOrders(token, orderNo, cursor));
+function HeldList({ orderNo, token, balances }: { orderNo: number | undefined; token: string; balances?: { module?: string } }) {
+  const list = usePaginated((cursor) => AdminService.heldOrders(token, orderNo, cursor, balances));
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -284,6 +285,7 @@ function HeldList({ orderNo, token }: { orderNo: number | undefined; token: stri
             {expanded ? (
               <HeldDetail
                 order={o}
+                balances={!!balances}
                 onReleased={() => {
                   setOpen(null);
                   setDone(`Released. ${o.vendor.name} can withdraw ${money(o.amount)} now and was told.`);
@@ -301,7 +303,10 @@ function HeldList({ orderNo, token }: { orderNo: number | undefined; token: stri
 /** Vendors' and delivery partners' withdrawals by status, and order shares still on hold that the team can release early. */
 export function PayoutsScreen() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('pending');
+  const params = useLocalSearchParams<{ tab?: string; balances?: string; module?: string; paidSince?: string }>();
+  const [tab, setTab] = useState<Tab>(TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : 'pending');
+  const balances = params.balances === '1' ? { module: params.module || undefined } : undefined;
+  const paidSince = params.paidSince === 'month' ? 'month' : undefined;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -311,7 +316,7 @@ export function PayoutsScreen() {
       <View style={styles.controls}>
         <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
       </View>
-      {tab === 'held' ? <Held /> : <Payouts key={tab} status={tab} />}
+      {tab === 'held' ? <Held balances={balances} /> : <Payouts key={`${tab}|${paidSince ?? ''}`} status={tab} paidSince={tab === 'paid' ? paidSince : undefined} />}
     </SafeAreaView>
   );
 }

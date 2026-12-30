@@ -96,6 +96,8 @@ export interface QueueFilter {
   category?: SupportCategory;
   assignee?: 'me' | 'none';
   q?: string;
+  /** Past the reply-by time. The API then lists only open tickets. */
+  overdue?: boolean;
 }
 
 export interface StaffReply {

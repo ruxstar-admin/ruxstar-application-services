@@ -72,9 +72,10 @@ function Results({ query, module }: { query: ConsoleStoreOrdersQuery; module: St
 /** Every local shop or grocery order, or one store's, with returns that are open or a store turned down. */
 export function StoreOrdersScreen({ module = 'shop' }: { module?: StoreModule }) {
   const router = useRouter();
-  const { shop, label, returns } = useLocalSearchParams<{ shop?: string; label?: string; returns?: string }>();
+  const { shop, label, returns, when } = useLocalSearchParams<{ shop?: string; label?: string; returns?: string; when?: string }>();
+  const period = when === 'today' || when === 'week' || when === 'open' ? when : undefined;
   const [view, setView] = useState<View_>(returns === 'open' || returns === 'rejected' ? returns : 'all');
-  const query: ConsoleStoreOrdersQuery = { ...(shop ? { shop } : {}), ...(view === 'all' ? {} : { returns: view }) };
+  const query: ConsoleStoreOrdersQuery = { ...(shop ? { shop } : {}), ...(period ? { when: period } : {}), ...(view === 'all' || period ? {} : { returns: view }) };
 
   return (
     <SafeAreaView style={styles.container}>
