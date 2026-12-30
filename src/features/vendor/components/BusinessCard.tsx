@@ -6,6 +6,7 @@ import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { canOpen } from '@/features/vendor/hooks/use-vendor-businesses';
 import { moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
 import { setupLine } from '@/features/vendor/lib/setup';
+import { businessLinks, type BusinessLink } from '@/features/vendor/lib/vendor-links';
 import { Feedback } from '@/lib/haptics';
 import type { Business } from '@/types/business';
 
@@ -16,10 +17,28 @@ interface BusinessCardProps {
   busy: boolean;
   onPress: () => void;
   onToggle: (open: boolean) => void;
+  onLink: (link: BusinessLink) => void;
+  onMore: () => void;
 }
 
-/** A business in the portal's grid: cover, status, name, and an Open switch when it can open. */
-export function BusinessCard({ business, beta = false, busy, onPress, onToggle }: BusinessCardProps) {
+function CardLink({ label, name, onPress }: { label: string; name: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${label}, ${name}`}
+      onPress={() => {
+        Feedback.tap();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+    >
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A business in the portal's grid: cover, status, name, shortcuts, and an Open switch when it can open. A draft goes on with its setup. */
+export function BusinessCard({ business, beta = false, busy, onPress, onToggle, onLink, onMore }: BusinessCardProps) {
   const info = moduleInfo(business.module);
   const status = statusOf(business);
   const cover = business.photos[0];
@@ -28,35 +47,49 @@ export function BusinessCard({ business, beta = false, busy, onPress, onToggle }
   const subtitle = business.status === 'draft' ? setupLine(business) : [info.label, place].filter(Boolean).join(' · ');
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${business.name}, ${status.label}`}
-      onPress={() => {
-        Feedback.tap();
-        onPress();
-      }}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-    >
-      <View style={styles.coverWrap}>
-        {cover ? (
-          <Image source={{ uri: cover.url }} style={styles.cover} contentFit="cover" transition={150} />
-        ) : (
-          <View style={[styles.cover, styles.coverEmpty]}>
-            <Ionicons name={info.icon} size={32} color={Brand.textMuted} />
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${business.name}, ${status.label}`}
+        onPress={() => {
+          Feedback.tap();
+          onPress();
+        }}
+        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+      >
+        <View style={styles.coverWrap}>
+          {cover ? (
+            <Image source={{ uri: cover.url }} style={styles.cover} contentFit="cover" transition={150} />
+          ) : (
+            <View style={[styles.cover, styles.coverEmpty]}>
+              <Ionicons name={info.icon} size={32} color={Brand.textMuted} />
+            </View>
+          )}
+          <View style={styles.badge}>
+            {switchable ? null : <Badge label={status.label} tone={status.tone} />}
+            {beta ? <Badge label="Beta" tone="accent" /> : null}
           </View>
-        )}
-        <View style={styles.badge}>
-          <Badge label={status.label} tone={status.tone} />
-          {beta ? <Badge label="Beta" tone="accent" /> : null}
         </View>
-      </View>
-      <View style={styles.body}>
-        <Text style={styles.name} numberOfLines={2}>
-          {business.name}
-        </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {subtitle}
-        </Text>
+        <View style={styles.body}>
+          <Text style={styles.name} numberOfLines={2}>
+            {business.name}
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        </View>
+      </Pressable>
+      <View style={styles.links}>
+        {business.status === 'draft' ? (
+          <CardLink label="Resume setup" name={business.name} onPress={onPress} />
+        ) : (
+          <>
+            {businessLinks(business).map((l) => (
+              <CardLink key={l.label} label={l.label} name={business.name} onPress={() => onLink(l)} />
+            ))}
+            <CardLink label="More" name={business.name} onPress={onMore} />
+          </>
+        )}
       </View>
       {switchable ? (
         <View style={styles.toggle}>
@@ -68,11 +101,11 @@ export function BusinessCard({ business, beta = false, busy, onPress, onToggle }
             disabled={busy}
             trackColor={{ false: Brand.disabled, true: Brand.success }}
             thumbColor={Brand.text}
-            accessibilityLabel={`${business.name} ${business.open ? 'open' : 'closed'}`}
+            accessibilityLabel={`${business.name} open`}
           />
         </View>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -86,6 +119,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pressed: { opacity: 0.7 },
+  open: { flexGrow: 1 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one, paddingHorizontal: Spacing.two, paddingBottom: Spacing.three },
+  link: { minHeight: 36, justifyContent: 'center', paddingHorizontal: Spacing.two + 2, borderRadius: Radius.pill, backgroundColor: Brand.surfaceAlt },
+  linkText: { ...Typography.caption, fontFamily: Fonts.semibold, color: Brand.text },
   coverWrap: { position: 'relative' },
   cover: { width: '100%', aspectRatio: 4 / 3, backgroundColor: Brand.surfaceAlt },
   coverEmpty: { alignItems: 'center', justifyContent: 'center' },

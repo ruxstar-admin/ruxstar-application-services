@@ -1,19 +1,25 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { ListRow } from '@/components/ui/ListRow';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { BusinessCard } from '@/features/vendor/components/BusinessCard';
 import { ResumeSignup } from '@/features/vendor/components/ResumeSignup';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
+import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
 import { betaModules, inStatus } from '@/features/vendor/lib/business-modules';
+import { ALL_ORDERS, moreBusinessLinks, type BusinessLink } from '@/features/vendor/lib/vendor-links';
 import { Feedback } from '@/lib/haptics';
+import type { Business } from '@/types/business';
 
 const ALL = 'all';
 const STATUSES = [
@@ -42,7 +48,7 @@ function AddButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Every business as a card, each with its own Open switch, and Add business at the top. */
+/** Every business as a card, each with its own Open switch and shortcuts, and Add business at the top. */
 export function VendorBusinessesScreen() {
   const router = useRouter();
   const businesses = useVendorBusinesses();
@@ -54,6 +60,13 @@ export function VendorBusinessesScreen() {
   const filter = STATUSES.find((s) => s.key === params.status);
   const shown = filter ? list.filter((b) => inStatus(b, filter.key)) : list;
   const show = (status: string) => router.setParams({ status });
+  const [, chooseBusiness] = useBusinessChoice(businesses.data);
+  const [more, setMore] = useState<Business | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const follow = (b: Business, link: BusinessLink) => {
+    if (link.href === ALL_ORDERS) chooseBusiness(b.id);
+    router.push(link.href);
+  };
   const canAdd = !!businesses.data && list.length < MAX_BUSINESSES;
 
   return (
@@ -84,6 +97,11 @@ export function VendorBusinessesScreen() {
                 busy={businesses.busy.has(b.id)}
                 onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]', params: { id: b.id } })}
                 onToggle={(open) => businesses.setOne(b, open)}
+                onLink={(link) => follow(b, link)}
+                onMore={() => {
+                  setMore(b);
+                  setMoreOpen(true);
+                }}
               />
             ))}
           </View>
@@ -98,6 +116,20 @@ export function VendorBusinessesScreen() {
         )}
         {list.length >= MAX_BUSINESSES ? <Text style={styles.hint}>{`You have the most businesses one vendor can run (${MAX_BUSINESSES}).`}</Text> : null}
       </AsyncBoundary>
+      <BottomSheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={more?.name}>
+        {more
+          ? moreBusinessLinks(more).map((l) => (
+              <ListRow
+                key={l.label}
+                title={l.label}
+                onPress={() => {
+                  setMoreOpen(false);
+                  follow(more, l);
+                }}
+              />
+            ))
+          : null}
+      </BottomSheet>
     </VendorTabScreen>
   );
 }
