@@ -169,6 +169,8 @@ export interface AppNotification {
   deliveryVerification?: boolean;
   /** A hold on one of your businesses, or its lifting: tapping opens it in the vendor portal. */
   businessId?: string;
+  /** A design still waiting for your answer, with its picture. */
+  design?: { orderId: string; pictureId: string; url: string; answerBy: string };
   /** News about your print order: tapping opens it. */
   orderId?: string;
   /** A new or cancelled order to your shop: tapping opens it in the vendor portal. */

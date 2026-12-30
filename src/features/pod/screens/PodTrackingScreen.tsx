@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { CustomerDesign } from '@/features/pod/components/DesignCheck';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { Badge } from '@/components/ui/Badge';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -75,7 +76,7 @@ function News({ order }: { order: Order }) {
       <View style={styles.news}>
         <Text style={styles.strong}>Cancelled</Text>
         {order.reason ? <Text style={styles.muted}>{order.reason}</Text> : null}
-        <Text style={styles.muted}>{full ? refundLine(full) : 'Nothing was charged.'}</Text>
+        <Text style={styles.muted}>{full ? refundLine(full) : order.designCheck?.state === 'expired' ? `${money(order.price.total)} was paid and isn't refunded.` : 'Nothing was charged.'}</Text>
       </View>
     );
   }
@@ -246,6 +247,7 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
       <OrderBusiness label="From" name={order.shop.name} onPress={() => router.push({ pathname: '/(customer)/pod/shop/[id]', params: { id: order.shop.id } })} />
 
       <News order={order} />
+      <CustomerDesign order={order} onChanged={onChanged} />
       {pickedText(order, false) ? <Text style={styles.muted}>{pickedText(order, false)}</Text> : null}
       {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
       {order.delivery?.rider && order.delivery.status !== 'cancelled' && !isClosed(order.status) ? <RiderCard delivery={order.delivery} code={order.delivery.dropCode} /> : null}

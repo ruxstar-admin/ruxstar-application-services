@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
+import { DesignAnswer } from '@/features/pod/components/DesignCheck';
 import { NotificationRow } from '@/features/social/components/NotificationRow';
 import { notificationHref } from '@/features/social/lib/notification-target';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -48,7 +49,12 @@ export function NotificationsScreen() {
           data={list.items}
           keyExtractor={(n) => n.id}
           renderItem={({ item }) => (
-            <NotificationRow notification={item} onOpen={openerFor(item)} />
+            <>
+              <NotificationRow notification={item} onOpen={openerFor(item)} />
+              {item.design ? (
+                <DesignAnswer orderId={item.design.orderId} picture={{ id: item.design.pictureId, url: item.design.url }} answerBy={item.design.answerBy} onAnswered={list.refresh} />
+              ) : null}
+            </>
           )}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
           contentContainerStyle={styles.list}

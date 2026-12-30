@@ -20,6 +20,7 @@ import { cleanAddress } from '@/features/pod/lib/address';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
 import { checkoutReturn, customSizeHint, customSizeOf, fileLine, isCustomSize, pagesLine, pickedPages, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
+import { DesignChoice } from '@/features/pod/components/DesignCheck';
 import { designLine, designUrl } from '@/features/pod/lib/print-design';
 import { customerTerms } from '@/features/pod/lib/terms';
 import { byGroup, pickupLine, readyLine } from '@/features/pod/lib/shop';
@@ -124,6 +125,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const [method, setMethod] = useState<'delivery' | 'pickup'>('delivery');
   const pickup = method === 'pickup' ? shop.pickup : null;
   const [note, setNote] = useState('');
+  const [showDesign, setShowDesign] = useState(false);
   const [couponCode, setCouponCode] = useState<string | null>(null);
   /** Null is the recommended one. */
   const [courierId, setCourierId] = useState<number | null>(null);
@@ -294,6 +296,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       pageRanges,
       ...(pickup ? { method, contact: { name: address.name.trim(), phone: address.phone } } : { address: cleanAddress(address) }),
       note: note.trim() || undefined,
+      designCheck: (!perPage && showDesign) || undefined,
       couponCode: quote?.coupon?.code,
       courier: picked && { id: picked.id, charge: picked.charge, due: picked.due },
       returnTo: checkoutReturn(),
@@ -549,6 +552,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         cityError={cityOk ? undefined : `${shop.name} delivers to ${shop.cities.map(titleCase).join(', ') || shop.city} only`}
       />
       <InputField label="Note for the shop" value={note} onChangeText={setNote} maxLength={500} multiline showCount placeholder="Optional: colours, placement, deadline…" />
+      {!perPage ? <DesignChoice value={showDesign} onChange={setShowDesign} /> : null}
 
       {couriers?.length ? <CourierChoices couriers={couriers} value={quote?.courier ?? courierId} onChange={setCourierId} /> : null}
 

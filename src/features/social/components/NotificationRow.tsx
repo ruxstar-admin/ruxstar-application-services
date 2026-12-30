@@ -22,6 +22,7 @@ const TYPE_ICONS: Partial<Record<string, keyof typeof Ionicons.glyphMap>> = {
   'report.resolved': 'shield-outline',
   'order.placed': 'cube-outline',
   'order.updated': 'cube-outline',
+  'order.design': 'image-outline',
   'payout.updated': 'wallet-outline',
   'review.posted': 'star-outline',
   'review.replied': 'chatbox-outline',

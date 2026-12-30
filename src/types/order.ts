@@ -80,6 +80,17 @@ export interface OrderProblem {
   resolution: { outcome: 'refunded' | 'partial' | 'dismissed'; amount: number; note: string; at: string } | null;
 }
 
+/** `wanted` waits for the shop's picture, `sent` for the customer, `changes` for a new picture. `expired`: never answered, cancelled without a refund. */
+export interface DesignCheck {
+  state: 'wanted' | 'sent' | 'changes' | 'approved' | 'expired';
+  /** The latest one. Its link works for 10 minutes. */
+  picture: { id: string; url: string } | null;
+  round: number;
+  changes: string | null;
+  sentAt: string | null;
+  answerBy: string | null;
+}
+
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -295,6 +306,8 @@ export interface Order {
   /** It can be rated, or changed, until then. Null: not now. */
   rateDeliveryUntil?: string | null;
   problem: OrderProblem | null;
+  /** Set when the customer asked to see the design before it is printed. */
+  designCheck?: DesignCheck;
   /** GST invoices and credit notes, oldest first. Missing on orders paid before invoicing started. */
   invoices?: InvoiceRef[];
   createdAt: string;

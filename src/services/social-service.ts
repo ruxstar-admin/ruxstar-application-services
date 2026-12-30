@@ -64,6 +64,7 @@ interface ApiComment {
 }
 
 interface ApiNotification {
+  design?: AppNotification['design'];
   id: string;
   kind: 'social' | 'account';
   type: string;
@@ -105,6 +106,7 @@ const toNotification = (n: ApiNotification): AppNotification => ({
   body: n.body,
   createdAt: n.createdAt,
   read: n.read,
+  design: n.design,
   ...notificationLink(n.link.screen, n.link.id),
 });
 

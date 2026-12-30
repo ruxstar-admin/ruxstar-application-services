@@ -17,6 +17,7 @@ import { TextLink } from '@/components/ui/TextLink';
 import { OrderBusiness } from '@/features/pod/components/OrderBusiness';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { ProblemCard } from '@/features/pod/components/ProblemCard';
+import { ShopDesign } from '@/features/pod/components/DesignCheck';
 import { choiceLine, filesKept, isClosed, nextSteps, progressOf, quantityLine, SHOP_STATUS_LABEL, STATUS_TONE, statusLabel, stepAction } from '@/features/pod/lib/order';
 import { saveFile } from '@/features/pod/lib/save-file';
 import { FileRow } from '@/features/pod/components/FileRow';
@@ -43,6 +44,7 @@ export interface OrderDesk<T extends ShopOrder | TeamOrder> extends DeliveryDesk
   move: (token: string, orderId: string, status: ShopStatus, reason: string | undefined, options: WriteOptions, parcel?: Parcel) => Promise<T>;
   fileLink: (token: string, orderId: string, fileId: string) => Promise<{ url: string }>;
   refund: (token: string, orderId: string, amount: number, reason: string, options: WriteOptions) => Promise<T>;
+  sendDesign: (token: string, orderId: string, jpeg: Uint8Array<ArrayBuffer>, idempotencyKey: string) => Promise<T>;
   delay: (token: string, orderId: string, days: number, reason: string, options: WriteOptions) => Promise<T>;
 }
 
@@ -207,7 +209,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
         <View style={styles.news}>
           <Text style={styles.strong}>{order.reason ? 'Cancelled' : 'The customer cancelled'}</Text>
           {order.reason ? <Text style={styles.muted}>{order.reason}</Text> : null}
-          <Text style={styles.muted}>They were refunded in full. Nothing to make.</Text>
+          <Text style={styles.muted}>{order.designCheck?.state === 'expired' ? 'Nothing to make, and there is no payout for this order.' : 'They were refunded in full. Nothing to make.'}</Text>
         </View>
       ) : order.status === 'refunded' ? (
         <View style={styles.news}>
@@ -240,6 +242,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
         </View>
       ) : null}
 
+      <ShopDesign order={order} send={desk.sendDesign} canSend={can('orders.move')} onChanged={onChanged} />
       <ReadyDate order={order} delay={desk.delay} canManage={can('orders.move')} onChanged={onChanged} />
       {pickedText(order, true) ? <Text style={styles.muted}>{pickedText(order, true)}</Text> : null}
       {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}

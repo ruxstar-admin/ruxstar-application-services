@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { money, OPTION_LABELS } from '@/features/vendor/lib/pod';
-import type {
+import type { DesignCheck,
   DeliveryStatus,
   Order,
   OrderDelivery,
@@ -198,7 +198,9 @@ export function pickedPages(range: string, total: number): { count: number; erro
 export const fileLine = (file: PrintFile) => `${file.pages} ${file.pages === 1 ? 'page' : 'pages'}${file.pageRange ? ` (${file.pageRange})` : ''} · ${fileSize(file.bytes)}`;
 
 /** What the shop can move a paid order to next. Turning down is only before accepting; a rider's trip is theirs to move. */
-export function nextSteps(order: Pick<ShopOrder, 'status'> & { method?: Order['method']; delivery?: ShopOrder['delivery']; sending?: ShopOrder['sending'] }): ShopStatus[] {
+export function nextSteps(order: Pick<ShopOrder, 'status'> & { method?: Order['method']; delivery?: ShopOrder['delivery']; sending?: ShopOrder['sending']; designCheck?: Pick<DesignCheck, 'state'> }): ShopStatus[] {
+  // The customer sees the design first; it can't be printed until they approve it.
+  if (order.status === 'accepted' && order.designCheck && order.designCheck.state !== 'approved') return [];
   if (tripActive(order.delivery) || (order.sending && order.sending.state !== 'stuck')) return [];
   switch (order.status) {
     case 'placed':

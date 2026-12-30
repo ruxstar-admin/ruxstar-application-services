@@ -46,13 +46,16 @@ export const OrderService = {
   designLink: (token: string, fileId: string) => apiPost<DesignLink>(`/v1/pod/files/${id(fileId)}/design-link`, {}, token),
   design: (token: string, fileId: string, link: Pick<DesignLink, 'exp' | 't'>) =>
     apiGet<{ design: PrintDesign | null }>(`/v1/pod/designs/${id(fileId)}`, token, { exp: String(link.exp), t: link.t }),
-  place: (token: string, body: Omit<OrderChoice, 'courier'> & { courier?: { id: number; charge: number; due: string | null }; address?: OrderAddress; contact?: Pick<OrderAddress, 'name' | 'phone'>; note?: string; returnTo: string }, options: WriteOptions) =>
+  place: (token: string, body: Omit<OrderChoice, 'courier'> & { designCheck?: boolean; courier?: { id: number; charge: number; due: string | null }; address?: OrderAddress; contact?: Pick<OrderAddress, 'name' | 'phone'>; note?: string; returnTo: string }, options: WriteOptions) =>
     apiPost<{ order: Order; checkoutUrl: string }>('/v1/pod/orders', { ...body }, token, options),
   /** A fresh checkout link for an order still waiting for payment. */
   pay: (token: string, orderId: string, returnTo: string) => apiPost<{ checkoutUrl: string }>(`/v1/pod/orders/${id(orderId)}/pay`, { returnTo }, token),
   list: (token: string, cursor?: string) => apiGetPage<Order>('/v1/pod/orders', token, { cursor }),
   /** While it waits for payment, the API asks Cashfree whether it was paid. */
   get: (token: string, orderId: string) => apiGet<Order>(`/v1/pod/orders/${id(orderId)}`, token),
+  /** Approves the picture of the design, or says what to change. */
+  answerDesign: (token: string, orderId: string, body: { answer: 'approve' | 'changes'; pictureId: string; changes?: string }, options: WriteOptions) =>
+    apiPost<Order>(`/v1/pod/orders/${id(orderId)}/design`, { ...body }, token, options),
   /** How the delivery itself went, apart from reviews. Sending it again changes it. */
   rateDelivery: (token: string, orderId: string, body: { stars: number; text: string | null }) => apiPut<Order>(`/v1/pod/orders/${id(orderId)}/delivery-rating`, token, { ...body }),
   cancel: (token: string, orderId: string, options: WriteOptions) => apiPost<Order>(`/v1/pod/orders/${id(orderId)}/cancel`, undefined, token, options),
@@ -89,6 +92,9 @@ export const ShopOrderService = {
   /** While it is being made: the ready date moves on by `days`, and the customer sees why. */
   delay: (token: string, orderId: string, days: number, reason: string, options: WriteOptions) =>
     apiPost<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/ready-date`, { days, reason }, token, options),
+  /** A picture of the design for the customer to approve, once the order is accepted. */
+  sendDesign: (token: string, orderId: string, jpeg: Uint8Array<ArrayBuffer>, idempotencyKey: string) =>
+    apiPostBytes<ShopOrder>(`/v1/vendor/orders/${id(orderId)}/design`, { data: jpeg, type: 'image/jpeg' }, token, { headers: { 'Idempotency-Key': idempotencyKey }, timeoutMs: UPLOAD_TIMEOUT_MS }),
   deliveryOptions: (token: string, orderId: string) => apiGet<DeliveryOptions>(`/v1/vendor/orders/${id(orderId)}/delivery`, token),
   /** A ready order, with someone on the team or offered to Ruxstar partners in the shop's city. */
   assign: (token: string, orderId: string, choice: AssignChoice, options: WriteOptions) =>
@@ -113,6 +119,9 @@ export const TeamOrderService = {
   /** `orders.move`, like the owner's. */
   delay: (token: string, orderId: string, days: number, reason: string, options: WriteOptions) =>
     apiPost<TeamOrder>(`/v1/employment/orders/${id(orderId)}/ready-date`, { days, reason }, token, options),
+  /** A picture of the design for the customer to approve, once the order is accepted. */
+  sendDesign: (token: string, orderId: string, jpeg: Uint8Array<ArrayBuffer>, idempotencyKey: string) =>
+    apiPostBytes<TeamOrder>(`/v1/employment/orders/${id(orderId)}/design`, { data: jpeg, type: 'image/jpeg' }, token, { headers: { 'Idempotency-Key': idempotencyKey }, timeoutMs: UPLOAD_TIMEOUT_MS }),
   /** `orders.move`, like the owner's. */
   deliveryOptions: (token: string, orderId: string) => apiGet<DeliveryOptions>(`/v1/employment/orders/${id(orderId)}/delivery`, token),
   assign: (token: string, orderId: string, choice: AssignChoice, options: WriteOptions) =>
