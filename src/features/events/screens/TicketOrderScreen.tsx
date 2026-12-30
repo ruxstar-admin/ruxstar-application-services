@@ -30,7 +30,7 @@ import { ORDER_STATUS, dayText, hostName, linesText, timeText, whenLine } from '
 import { errorText } from '../lib/messages';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
-function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; reload: () => void; openPay: boolean; fresh: boolean }) {
+function OrderView({ order, reload, setOrder, openPay, fresh }: { order: TicketOrder; reload: () => void; setOrder: (order: TicketOrder) => void; openPay: boolean; fresh: boolean }) {
   const router = useRouter();
   const token = useAuthToken();
   const [paying, setPaying] = useState(false);
@@ -106,6 +106,12 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
         <Badge label={status.label} tone={status.tone} />
       </View>
 
+      {order.sharedBy ? (
+        <View style={styles.note}>
+          <Ionicons name="gift-outline" size={18} color={Brand.primarySoft} />
+          <Text style={styles.noteText}>{`From ${order.sharedBy}. Show the QR code at the gate. Only the person who booked can cancel it.`}</Text>
+        </View>
+      ) : null}
       {pending ? <PendingPayment /> : null}
       {unpaid && !pending && order.payBy ? (
         <View style={styles.note}>
@@ -140,7 +146,9 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
       {showsPasses ? (
         <View style={styles.passes}>
           {order.tickets.map((t, i) => (
-            <TicketPass key={t.id} ticket={t} title={order.event.title} startsAt={order.event.startsAt} index={i} total={order.tickets.length} />
+            <TicketPass key={t.id} ticket={t} title={order.event.title} startsAt={order.event.startsAt} index={i} total={order.tickets.length}
+              sharedOn={order.sharedBy || order.status !== 'confirmed' || order.event.cancelled ? undefined : { orderId: order.id, onChanged: setOrder }}
+            />
           ))}
         </View>
       ) : null}
@@ -148,7 +156,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
       <View style={styles.summary}>
         <Text style={styles.label}>{`Booking #${order.orderNo}`}</Text>
         <Text style={styles.value}>{order.team ? `${order.team} · ${order.tickets.length} players` : linesText(order.lines)}</Text>
-        <Text style={styles.value}>{order.price.total ? `${money(order.price.total)}${order.status === 'awaiting_payment' ? ' to pay' : ''}${order.price.platformFee ? `, including a ${money(order.price.platformFee)} fee` : ''}` : 'Free'}</Text>
+        {order.sharedBy ? null : <Text style={styles.value}>{order.price.total ? `${money(order.price.total)}${order.status === 'awaiting_payment' ? ' to pay' : ''}${order.price.platformFee ? `, including a ${money(order.price.platformFee)} fee` : ''}` : 'Free'}</Text>}
         {order.price.discount ? <Text style={styles.label}>{discountLine(order.price.discount, order.coupon, 'Organiser')}</Text> : null}
         <Text style={styles.label}>{`By ${hostName(order)}`}</Text>
       </View>
@@ -194,10 +202,10 @@ function OrderView({ order, reload, openPay, fresh }: { order: TicketOrder; relo
 export function TicketOrderScreen() {
   const token = useAuthToken();
   const { id, pay, fresh } = useLocalSearchParams<{ id: string; pay?: string; fresh?: string }>();
-  const { data, loading, error, reload } = useAsyncResource(() => EventsService.order(token, id), id);
+  const { data, loading, error, reload, setData } = useAsyncResource(() => EventsService.order(token, id), id);
   useRefetchOnFocus(useCallback(() => reload(), [reload]));
   return data ? (
-    <OrderView order={data} reload={reload} openPay={pay === '1'} fresh={fresh === '1' || pay === '1'} />
+    <OrderView order={data} reload={reload} setOrder={setData} openPay={pay === '1'} fresh={fresh === '1' || pay === '1'} />
   ) : (
     <ScreenContainer title="Your tickets">
       <AsyncBoundary loading={loading} error={error} hasData={false} onRetry={reload} skeletonRows={4}>

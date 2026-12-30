@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import type { OfflineList } from '@/types/events';
-import { checkLocal, findOffline, insideToday, lookupKind, repeatFilter } from '../gate';
+import { checkLocal, checkOutLocal, entryOutcome, findOffline, insideToday, lookupKind, repeatFilter } from '../gate';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn() }));
 jest.mock('expo-crypto', () => ({ digestStringAsync: jest.fn(), CryptoDigestAlgorithm: { SHA256: 'SHA-256' } }));
@@ -40,6 +40,43 @@ describe('checking tickets without a connection', () => {
   it('counts who is in today across the list and the queue', () => {
     expect(insideToday(list, [{ ticketId: 't1', at: NOW, manual: false, fresh: true }], NOW)).toBe(2);
     expect(insideToday(list, [], '2026-11-17T05:00:00.000Z')).toBe(0);
+  });
+});
+
+describe('gates that scan people out, without a connection', () => {
+  const gate = { gates: [], exits: true, reentry: true };
+  const at = (hhmm: string) => `2026-11-16T${hhmm}:00.000Z`;
+  const entry = { ticketId: 't1', at: at('14:01'), manual: false, fresh: true, kind: 'entry' as const };
+  const exit = { ticketId: 't1', at: at('14:05'), manual: false, fresh: false, kind: 'exit' as const };
+  const now = at('14:10');
+
+  it('stops a ticket whose holder is still inside, and lets them back in once they left', () => {
+    const inside = checkLocal(list, list.tickets[0], { days, queue: [entry], gate, now });
+    expect(inside).toMatchObject({ result: 'inside', admit: false });
+    expect(entryOutcome(inside).color).toBe('red');
+    expect(checkLocal(list, list.tickets[0], { days, queue: [entry, exit], gate, now })).toMatchObject({ result: 'ok', message: 'Welcome back, Ravi.' });
+  });
+
+  it('keeps people out after they leave when coming back is off', () => {
+    const res = checkLocal(list, list.tickets[0], { days, queue: [entry, exit], gate: { ...gate, reentry: false }, now });
+    expect(res).toMatchObject({ result: 'inside', admit: false });
+  });
+
+  it('knows from the saved list who had already left', () => {
+    const left = { ...list, tickets: [{ ...list.tickets[1]!, o: true }] };
+    expect(checkLocal(left, left.tickets[0], { days, queue: [], gate, now }).result).toBe('ok');
+    expect(checkOutLocal(left, left.tickets[0], { queue: [], now }).result).toBe('not_inside');
+  });
+
+  it('scans people out once, and saves an exit it can’t match for the server to check', () => {
+    expect(checkOutLocal(list, list.tickets[0], { queue: [entry], now })).toMatchObject({ result: 'ok', message: 'Goodbye, Ravi.' });
+    expect(checkOutLocal(list, list.tickets[0], { queue: [entry, exit], now }).message).toBe('They were already scanned out.');
+    expect(checkOutLocal(list, list.tickets[0], { queue: [], now }).message).toMatch(/saved and checked/);
+    expect(checkOutLocal(list, undefined, { queue: [], now }).result).toBe('unknown');
+  });
+
+  it('doesn’t count an exit as someone coming in', () => {
+    expect(insideToday(list, [exit], now)).toBe(1);
   });
 });
 

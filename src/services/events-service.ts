@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, type WriteOptions } from '@/lib/api-client';
+import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, apiPut, type WriteOptions } from '@/lib/api-client';
 import type { CouponCheck } from '@/types/coupon';
 import type {
   Booking,
@@ -6,19 +6,32 @@ import type {
   CheckInBody,
   CommunityEventCard,
   CommunityEventInput,
+  DeskBooking,
   DeskEvent,
+  DeskSales,
+  EventAlert,
   EventCard,
+  EventCollege,
   EventDetail,
   EventFilters,
   EventInput,
+  EventInvite,
   EventRules,
+  EventStaff,
+  ExitResult,
+  GateSetup,
   Guest,
   GuestsView,
+  LiveGates,
   LookupTicket,
   MyTicketsView,
   MyWait,
   OfflineList,
+  ScanEntry,
+  ScanKind,
   ScanResult,
+  StaffAccess,
+  StaffChange,
   SyncResult,
   SyncScan,
   TicketOrder,
@@ -32,6 +45,11 @@ const UPLOAD_TIMEOUT_MS = 2 * 60_000;
 export const EventsService = {
   rules: (token: string) => apiGet<EventRules>('/v1/events/rules', token),
   list: (token: string, filters: EventFilters, cursor?: string) => apiGetPage<EventCard>('/v1/events', token, { ...filters, cursor }),
+  /** Colleges with something coming up, for the filter. */
+  colleges: (token: string) => apiGet<EventCollege[]>('/v1/events/colleges', token),
+  alerts: (token: string) => apiGet<EventAlert[]>('/v1/events/alerts', token),
+  addAlert: (token: string, city: string) => apiPost<EventAlert>('/v1/events/alerts', { city }, token),
+  removeAlert: (token: string, alertId: string) => apiDelete<unknown>(`/v1/events/alerts/${id(alertId)}`, token),
   get: (token: string, eventId: string) => apiGet<EventDetail>(`/v1/events/${id(eventId)}`, token),
   /** Coupons for `items` paise of tickets, before the platform fee; with `code`, that code is checked too. */
   offers: (token: string, eventId: string, items: number, code?: string) =>
@@ -47,6 +65,10 @@ export const EventsService = {
   order: (token: string, orderId: string) => apiGet<TicketOrder>(`/v1/events/orders/${id(orderId)}`, token),
   pay: (token: string, orderId: string, returnTo: string) => apiPost<{ checkoutUrl: string }>(`/v1/events/orders/${id(orderId)}/pay`, { returnTo }, token),
   cancel: (token: string, orderId: string, options: WriteOptions) => apiPost<TicketOrder>(`/v1/events/orders/${id(orderId)}/cancel`, undefined, token, options),
+  /** They get the ticket in their own account; the buyer keeps it too, and only the buyer can cancel. */
+  share: (token: string, orderId: string, ticketId: string, username: string) =>
+    apiPost<TicketOrder>(`/v1/events/orders/${id(orderId)}/tickets/${id(ticketId)}/share`, { username }, token),
+  unshare: (token: string, orderId: string, ticketId: string) => apiDelete<TicketOrder>(`/v1/events/orders/${id(orderId)}/tickets/${id(ticketId)}/share`, token),
 };
 
 /** `/v1/vendor`: an organiser's events and bookings. */
@@ -127,11 +149,44 @@ export function organiserEvents(organiser: Organiser) {
 export const DeskService = {
   list: (token: string) => apiGetPage<DeskEvent>('/v1/events/desk', token),
   get: (token: string, eventId: string) => apiGet<DeskEvent>(`/v1/events/desk/${id(eventId)}`, token),
-  scan: (token: string, eventId: string, qr: string) => apiPost<ScanResult>(`/v1/events/desk/${id(eventId)}/scan`, { qr }, token),
+  scan: (token: string, eventId: string, qr: string, gateId: string | null) => apiPost<ScanResult>(`/v1/events/desk/${id(eventId)}/scan`, { qr, gateId }, token),
+  scanOut: (token: string, eventId: string, qr: string, gateId: string | null) =>
+    apiPost<ExitResult>(`/v1/events/desk/${id(eventId)}/scan-out`, { qr, gateId }, token),
   lookup: (token: string, eventId: string, q: string) => apiGetPage<LookupTicket>(`/v1/events/desk/${id(eventId)}/lookup`, token, { q }),
-  checkIn: (token: string, eventId: string, ticketId: string) => apiPost<ScanResult>(`/v1/events/desk/${id(eventId)}/tickets/${id(ticketId)}/check-in`, undefined, token),
+  checkIn: (token: string, eventId: string, ticketId: string, gateId: string | null) =>
+    apiPost<ScanResult>(`/v1/events/desk/${id(eventId)}/tickets/${id(ticketId)}/check-in`, { gateId }, token),
+  checkOut: (token: string, eventId: string, ticketId: string, gateId: string | null) =>
+    apiPost<ExitResult>(`/v1/events/desk/${id(eventId)}/tickets/${id(ticketId)}/check-out`, { gateId }, token),
   offline: (token: string, eventId: string) => apiGet<OfflineList>(`/v1/events/desk/${id(eventId)}/offline`, token, undefined, { timeoutMs: 60_000 }),
   sync: (token: string, eventId: string, scans: SyncScan[]) => apiPost<SyncResult>(`/v1/events/desk/${id(eventId)}/sync`, { scans }, token),
   guests: (token: string, eventId: string, view: GuestsView, cursor?: string) =>
     apiGetPage<Guest>(`/v1/events/desk/${id(eventId)}/guests`, token, { view, cursor }),
+};
+
+const desk = (eventId: string) => `/v1/events/desk/${id(eventId)}`;
+
+/** An event's own staff, its gates, live counts, sales and refunds. */
+export const EventStaffService = {
+  saveGates: (token: string, eventId: string, body: { gates: { id?: string; name: string }[]; exits: boolean; reentry: boolean }) =>
+    apiPut<GateSetup>(`${desk(eventId)}/gate`, token, { ...body }),
+  list: (token: string, eventId: string) => apiGet<EventStaff[]>(`${desk(eventId)}/staff`, token),
+  add: (token: string, eventId: string, body: StaffAccess & { username: string }, options: WriteOptions) =>
+    apiPost<EventStaff>(`${desk(eventId)}/staff`, { ...body }, token, options),
+  change: (token: string, eventId: string, staffId: string, body: StaffAccess) => apiPatch<EventStaff>(`${desk(eventId)}/staff/${id(staffId)}`, { ...body }, token),
+  remove: (token: string, eventId: string, staffId: string) => apiDelete<unknown>(`${desk(eventId)}/staff/${id(staffId)}`, token),
+  history: (token: string, eventId: string) => apiGet<StaffChange[]>(`${desk(eventId)}/staff/history`, token),
+  invites: (token: string) => apiGet<EventInvite[]>('/v1/events/desk/invites', token),
+  answer: (token: string, inviteId: string, accept: boolean) =>
+    apiPost<unknown>(`/v1/events/desk/invites/${id(inviteId)}/${accept ? 'accept' : 'decline'}`, undefined, token),
+  duty: (token: string, eventId: string, on: boolean) => apiPost<unknown>(`${desk(eventId)}/duty`, { on }, token),
+  leave: (token: string, eventId: string) => apiPost<unknown>(`${desk(eventId)}/leave`, undefined, token),
+  live: (token: string, eventId: string) => apiGet<LiveGates>(`${desk(eventId)}/live`, token),
+  scans: (token: string, eventId: string, filters: { kind?: ScanKind; gateId?: string }, cursor?: string) =>
+    apiGetPage<ScanEntry>(`${desk(eventId)}/scans`, token, { ...filters, cursor }),
+  sales: (token: string, eventId: string) => apiGet<DeskSales>(`${desk(eventId)}/sales`, token),
+  /** `q`: a booking number, a ticket's six letters or a phone number. */
+  bookings: (token: string, eventId: string, q: string | undefined, cursor?: string) => apiGetPage<DeskBooking>(`${desk(eventId)}/bookings`, token, { q, cursor }),
+  /** Always the full amount. */
+  refund: (token: string, eventId: string, orderId: string, reason: string, options: WriteOptions) =>
+    apiPost<unknown>(`${desk(eventId)}/bookings/${id(orderId)}/refund`, { reason }, token, options),
 };

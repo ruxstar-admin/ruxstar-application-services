@@ -60,12 +60,32 @@ export interface EventCard {
   priceFrom: number;
   free: boolean;
   soldOut: boolean;
+  /** Seats left across ticket types. */
+  left: number;
 }
 
 export interface EventFilters {
   city?: string;
   kind?: EventKind;
   q?: string;
+  /** India's `YYYY-MM-DD`, both days included. */
+  from?: string;
+  to?: string;
+  institutionId?: string;
+  price?: 'free' | 'paid';
+}
+
+/** A college with something coming up. */
+export interface EventCollege {
+  id: string;
+  name: string;
+  city: string | null;
+}
+
+/** "Tell me when something goes on sale in this city." */
+export interface EventAlert {
+  id: string;
+  city: string;
 }
 
 export interface EventTier {
@@ -130,6 +150,8 @@ export interface HolderInput {
   tierId: string;
   name: string;
   phone: string;
+  /** Shares the ticket with this person: it shows in their account too. */
+  username?: string;
   answers?: { id: string; answer: string }[];
 }
 
@@ -157,6 +179,8 @@ export interface TicketView {
   qr: string | null;
   status: TicketStatus;
   checkedInAt: string | null;
+  /** Who the buyer gave it to. */
+  sharedWith?: { name: string; username: string | null } | null;
 }
 
 export interface TicketOrder {
@@ -192,6 +216,8 @@ export interface TicketOrder {
   /** The bank is still confirming the last payment: don't offer to pay again. */
   paymentPending?: boolean;
   tickets: TicketView[];
+  /** Who booked it, when these tickets were shared with you: only yours are listed, and only they can cancel. */
+  sharedBy?: string | null;
   /** GST invoices and credit notes, oldest first. Missing on orders paid before invoicing started. */
   invoices?: InvoiceRef[];
   /** Open for a review now: write or change it. */
@@ -223,7 +249,7 @@ export interface EventInput {
   title: string;
   description: string | null;
   kind: EventKind;
-  venue: { name: string; address: string; city: string } | null;
+  venue: { name: string; address: string; city: string; point: { lat: number; lng: number } | null } | null;
   online: { link: string } | null;
   startsAt: string;
   endsAt: string;
@@ -308,6 +334,16 @@ export interface DeskCounts {
   inToday: number;
 }
 
+export type StaffPermission = 'scan.entry' | 'scan.exit' | 'counts' | 'guests' | 'sales' | 'refunds' | 'staff';
+
+export interface GateSetup {
+  gates: { id: string; name: string }[];
+  /** People are scanned out, so a ticket can't be used again while its holder is inside. */
+  exits: boolean;
+  /** Someone scanned out can come back in. */
+  reentry: boolean;
+}
+
 export interface DeskEvent {
   id: string;
   title: string;
@@ -324,6 +360,10 @@ export interface DeskEvent {
   counts: DeskCounts;
   canSeeGuests: boolean;
   role: 'owner' | 'team';
+  can: StaffPermission[];
+  gate: GateSetup;
+  /** Your own place on this event's staff; null for the organiser and the business's team. */
+  mine: { id: string; gateId: string | null; from: string | null; until: string | null; dutySince: string | null } | null;
 }
 
 /** ok is green; inside is amber (back in the same day); the rest are red. */
@@ -343,6 +383,15 @@ export interface ScanResult {
   firstAt: string | null;
   message: string;
   counts: DeskCounts;
+  /** False when they must not go in, even on amber. */
+  admit?: boolean;
+}
+
+export interface ExitResult {
+  result: 'ok' | 'not_inside' | 'wrong_event' | 'unknown';
+  ticket: ScanTicket | null;
+  message: string;
+  counts: DeskCounts;
 }
 
 export interface LookupTicket extends ScanTicket {
@@ -350,6 +399,7 @@ export interface LookupTicket extends ScanTicket {
   phone: string;
   status: TicketStatus;
   inToday: string | null;
+  inside: boolean;
 }
 
 /** Short keys keep the list small: about 200 bytes a ticket. */
@@ -369,12 +419,15 @@ export interface OfflineTicket {
   s: 'v' | 'x';
   /** When they first came in today. */
   i: string | null;
+  /** Scanned out, and outside when the list was saved. */
+  o?: boolean;
 }
 
 export interface OfflineList {
   eventId: string;
   day: string;
   at: string;
+  gate?: GateSetup;
   tickets: OfflineTicket[];
 }
 
@@ -384,6 +437,9 @@ export interface SyncScan {
   manual: boolean;
   /** This phone showed green: it thought they were coming in for the first time today. */
   fresh: boolean;
+  /** Missing on scans saved by older versions: an entry. */
+  kind?: 'entry' | 'exit';
+  gateId?: string | null;
 }
 
 export interface SyncResult {
@@ -392,7 +448,7 @@ export interface SyncResult {
   counts: DeskCounts;
 }
 
-export type GuestsView = 'all' | 'arrived' | 'not_arrived';
+export type GuestsView = 'all' | 'arrived' | 'not_arrived' | 'inside' | 'doubles';
 
 export interface Guest extends ScanTicket {
   phone: string | null;
@@ -400,4 +456,107 @@ export interface Guest extends ScanTicket {
   by: string | null;
   manual: boolean;
   clash: boolean;
+  inside: boolean;
+}
+
+// An event's own staff, live counts, sales and refunds.
+
+export interface EventStaff {
+  id: string;
+  person: { id: string; name: string; username: string | null; avatar: string | null };
+  status: 'invited' | 'active';
+  permissions: StaffPermission[];
+  gateId: string | null;
+  from: string | null;
+  until: string | null;
+  needsVerification: boolean;
+  signedIn: boolean;
+  dutySince: string | null;
+  scans: { let: number; out: number; duplicates: number; refused: number };
+  canChange: boolean;
+}
+
+export interface StaffAccess {
+  permissions: StaffPermission[];
+  gateId: string | null;
+  from: string | null;
+  until: string | null;
+}
+
+export interface StaffChange {
+  id: string;
+  at: string;
+  by: string;
+  person: string | null;
+  what: string;
+}
+
+export interface EventInvite {
+  id: string;
+  event: { id: string; title: string; startsAt: string; endsAt: string; venueName: string | null; by: string };
+  permissions: StaffPermission[];
+  gate: string | null;
+  from: string | null;
+  until: string | null;
+}
+
+export interface GateTally {
+  first: number;
+  reentries: number;
+  exits: number;
+  duplicates: number;
+  refused: number;
+}
+
+export interface LiveGates {
+  at: string;
+  day: string;
+  exits: boolean;
+  totals: GateTally & { inside: number; tickets: number };
+  gates: (GateTally & {
+    id: string | null;
+    name: string;
+    staff: { assigned: number; signedIn: number; onDuty: number };
+    lastSyncAt: string | null;
+    delayed: boolean;
+  })[];
+  /** Tickets let in on two phones while offline. */
+  doubles: number;
+  /** Never scanned out, once the event is over. */
+  notOut: number;
+  estimate: boolean;
+}
+
+export type ScanKind = 'entry' | 'reentry' | 'exit' | 'duplicate' | 'refused';
+
+export interface ScanEntry {
+  id: string;
+  at: string;
+  kind: ScanKind;
+  name: string | null;
+  gate: string | null;
+  by: string;
+  manual: boolean;
+  offline: boolean;
+  reason: string | null;
+}
+
+export interface DeskSales {
+  collected: number;
+  refunded: number;
+  share: number;
+  bookings: number;
+  tickets: number;
+  tiers: { id: string; name: string; price: number; sold: number }[];
+}
+
+export interface DeskBooking {
+  id: string;
+  orderNo: number;
+  status: TicketOrderStatus;
+  total: number;
+  refunded: number;
+  reason: string | null;
+  canRefund: boolean;
+  tickets: { name: string; tier: string; in: boolean }[];
 }

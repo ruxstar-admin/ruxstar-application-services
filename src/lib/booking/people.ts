@@ -3,6 +3,8 @@ export interface PersonFields {
   key: string;
   name: string;
   phone: string;
+  /** Their Ruxstar username, on cards that can be shared with them. */
+  username?: string;
   /** Answers to the business's extra questions, by question id. */
   answers: Record<string, string>;
 }

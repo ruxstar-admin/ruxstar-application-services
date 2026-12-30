@@ -13,6 +13,8 @@ interface CardOptions {
   phoneHint?: string;
   /** False for cards without a number, like young students. */
   withPhone?: boolean;
+  /** Asks for a Ruxstar username on every card but the first (the buyer's own), with this under it. */
+  usernameHint?: string;
 }
 
 interface PersonCardProps<P extends PersonFields> extends CardOptions {
@@ -26,7 +28,7 @@ interface PersonCardProps<P extends PersonFields> extends CardOptions {
 }
 
 /** One person: their name, a mobile number and the business's extra questions. */
-export function PersonCard<P extends PersonFields>({ person, heading, questions, errors, onChange, me, phoneHint, withPhone = true }: PersonCardProps<P>) {
+export function PersonCard<P extends PersonFields>({ person, heading, questions, errors, onChange, me, phoneHint, withPhone = true, usernameHint }: PersonCardProps<P>) {
   const same = me ? isSameAsMe(person, me) : false;
   return (
     <View style={styles.card}>
@@ -68,6 +70,19 @@ export function PersonCard<P extends PersonFields>({ person, heading, questions,
           error={errors.phone}
         />
       ) : null}
+      {usernameHint ? (
+        <InputField
+          label="Ruxstar username (optional)"
+          value={person.username ?? ''}
+          onChangeText={(username) => onChange({ ...person, username })}
+          maxLength={21}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="@username"
+          hint={usernameHint}
+          error={errors.username}
+        />
+      ) : null}
       {questions.map((q) => (
         <InputField
           key={q.id}
@@ -96,11 +111,11 @@ interface PeopleFormProps<P extends PersonFields> extends CardOptions {
 const NONE: Record<string, string> = {};
 
 /** One card per ticket, player, student or guest, with "Same as me" on the first when `me` is given. */
-export function PeopleForm<P extends PersonFields>({ people, heading, onChangePerson, errors, me, ...options }: PeopleFormProps<P>) {
+export function PeopleForm<P extends PersonFields>({ people, heading, onChangePerson, errors, me, usernameHint, ...options }: PeopleFormProps<P>) {
   return (
     <>
       {people.map((p, i) => (
-        <PersonCard key={p.key} person={p} heading={heading(p, i)} errors={errors?.[i] ?? NONE} onChange={onChangePerson} me={i === 0 ? me : undefined} {...options} />
+        <PersonCard key={p.key} person={p} heading={heading(p, i)} errors={errors?.[i] ?? NONE} onChange={onChangePerson} me={i === 0 ? me : undefined} usernameHint={i ? usernameHint : undefined} {...options} />
       ))}
     </>
   );

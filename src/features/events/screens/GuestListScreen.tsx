@@ -3,11 +3,13 @@ import { ActivityIndicator, FlatList, Linking, RefreshControl, StyleSheet, Text,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { DeskService } from '@/services/events-service';
@@ -33,6 +35,7 @@ function GuestRow({ guest }: { guest: Guest }) {
         {guest.inToday ? (
           <Text style={styles.small}>
             {`In at ${timeText(guest.inToday)}${guest.by ? ` by ${guest.by}` : ''}${guest.manual ? ', typed in' : ''}`}
+            {guest.inside ? null : ', left since'}
             {guest.clash ? <Text style={styles.clash}> · also used on another phone</Text> : null}
           </Text>
         ) : null}
@@ -70,7 +73,7 @@ function List({ eventId, view }: { eventId: string; view: GuestsView }) {
       initialNumToRender={20}
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
       ListEmptyComponent={
-        <EmptyState icon="people-outline" title={view === 'not_arrived' ? 'Everyone’s here' : view === 'arrived' ? 'No one in yet today' : 'No tickets yet'} />
+        <EmptyState icon="people-outline" title={view === 'inside' ? 'No one inside now' : view === 'doubles' ? 'No tickets used twice' : view === 'not_arrived' ? 'Everyone’s here' : view === 'arrived' ? 'No one in yet today' : 'No tickets yet'} />
       }
       renderItem={({ item }) => <GuestRow guest={item} />}
     />
@@ -80,13 +83,26 @@ function List({ eventId, view }: { eventId: string; view: GuestsView }) {
 /** Who has a ticket and who has come in today, for the owner and team allowed to see it. */
 export function GuestListScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const [view, setView] = useState<GuestsView>('not_arrived');
+  const token = useAuthToken();
+  const { id, view: asked } = useLocalSearchParams<{ id: string; view?: string }>();
+  const [view, setView] = useState<GuestsView>(asked === 'doubles' ? 'doubles' : 'not_arrived');
+  const { data: event } = useAsyncResource(() => DeskService.get(token, id), id);
+  const options: { key: GuestsView; label: string }[] = [
+    ...VIEWS,
+    ...(event?.gate.exits ? [{ key: 'inside' as const, label: 'Inside now' }] : []),
+    ...(asked === 'doubles' ? [{ key: 'doubles' as const, label: 'Used on two phones' }] : []),
+  ];
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <ScreenHeader title="Guest list" onBack={() => router.back()} />
-        <SegmentedTabs options={VIEWS} value={view} onChange={setView} />
+        {options.length > 3 ? (
+          <View style={styles.chips}>
+            <ChoiceChips options={options} value={view} onChange={setView} />
+          </View>
+        ) : (
+          <SegmentedTabs options={options} value={view} onChange={setView} />
+        )}
       </View>
       <List key={view} eventId={id} view={view} />
     </SafeAreaView>
@@ -96,6 +112,7 @@ export function GuestListScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Brand.bg },
   header: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.three },
+  chips: { marginHorizontal: -Spacing.three },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, flexGrow: 1 },
   skeletons: { gap: Spacing.two, paddingHorizontal: Spacing.three },
   footer: { paddingVertical: Spacing.three },

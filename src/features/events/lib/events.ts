@@ -1,6 +1,6 @@
 import type { Ionicons } from '@expo/vector-icons';
 import { money } from '@/features/vendor/lib/pod';
-import { cleanPhone, type PersonFields } from '@/lib/booking/people';
+import { cleanPhone, personErrors as fieldErrors, type PersonFields } from '@/lib/booking/people';
 import { fromIst, istParts } from '@/lib/dates';
 import type {
   EventBusiness,
@@ -11,8 +11,10 @@ import type {
   EventKind,
   EventQuestion,
   EventRules,
+  EventVenue,
   HolderInput,
   RefundPolicy,
+  StaffPermission,
   TicketOrderStatus,
   TicketStatus,
   VendorEvent,
@@ -45,6 +47,53 @@ export const EVENT_STATUS: Record<VendorEventStatus, { label: string; tone: Tone
   cancelled: { label: 'Cancelled', tone: 'error' },
   ended: { label: 'Ended', tone: 'neutral' },
 };
+
+/** What an organiser can let someone do at one event. */
+export const STAFF_PERMISSIONS: { key: StaffPermission; label: string; detail: string }[] = [
+  { key: 'scan.entry', label: 'Scan entry', detail: 'Let people in' },
+  { key: 'scan.exit', label: 'Scan exit', detail: 'Record people leaving' },
+  { key: 'counts', label: 'See live counts', detail: 'Entries, exits and how many are inside now' },
+  { key: 'guests', label: 'See guest list', detail: 'Names, and help with ticket problems. They must be verified' },
+  { key: 'sales', label: 'See sales', detail: 'Money collected, to look at only' },
+  { key: 'refunds', label: 'Give refunds', detail: 'Refund a booking in full, with a reason. They must be verified' },
+  { key: 'staff', label: 'Manage staff', detail: 'Add or remove staff, giving only what they have themselves' },
+];
+export const staffCan = (permissions: readonly StaffPermission[]) =>
+  STAFF_PERMISSIONS.filter((p) => permissions.includes(p.key))
+    .map((p) => p.label)
+    .join(', ');
+
+/** When someone's access starts and ends, or null when it isn't limited. */
+export function accessLine(from: string | null, until: string | null): string | null {
+  const at = (iso: string) => `${dayText(iso)}, ${timeText(iso)}`;
+  if (from && until) return `${at(from)} to ${at(until)}`;
+  return from ? `From ${at(from)}` : until ? `Until ${at(until)}` : null;
+}
+
+/** Fewer seats than this show as "Only N left". */
+export const FEW_LEFT = 20;
+
+/** The exact spot when the organiser pinned it, or else the address. */
+export const mapsUrl = (venue: EventVenue) =>
+  `https://www.google.com/maps/search/?api=1&query=${venue.point ? `${venue.point.lat},${venue.point.lng}` : encodeURIComponent(`${venue.name}, ${venue.address}, ${venue.city}`)}`;
+
+export type When = 'any' | 'today' | 'weekend' | 'week' | 'month' | 'day';
+export const WHEN_LABEL: Record<When, string> = { any: 'Any date', today: 'Today', weekend: 'This weekend', week: 'Next 7 days', month: 'Next 30 days', day: 'Pick a day' };
+
+/** The first and last day of a choice in the date filter, in India. "Pick a day" needs one before it filters. */
+export function whenRange(when: When, day: string, now = Date.now()): { from?: string; to?: string } {
+  const plus = (n: number) => istParts(new Date(now + n * 24 * 60 * 60_000).toISOString()).day;
+  if (when === 'today') return { from: plus(0), to: plus(0) };
+  if (when === 'week') return { from: plus(0), to: plus(6) };
+  if (when === 'month') return { from: plus(0), to: plus(29) };
+  if (when === 'day') return day ? { from: day, to: day } : {};
+  if (when === 'weekend') {
+    const weekday = new Date(Date.parse(`${plus(0)}T12:00:00Z`)).getUTCDay();
+    const sunday = (7 - weekday) % 7;
+    return { from: plus(Math.max(0, sunday - 1)), to: plus(sunday) };
+  }
+  return {};
+}
 
 const IST_MS = 330 * 60_000;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -109,10 +158,12 @@ export function orderPrice(selection: Selection, tiers: { id: string; price: num
 
 export interface PersonDraft extends PersonFields {
   tierId: string;
+  /** Someone on Ruxstar to share this ticket with; optional. */
+  username: string;
 }
 
 let keys = 0;
-const blank = (tierId: string): PersonDraft => ({ key: `p${keys++}`, tierId, name: '', phone: '', answers: {} });
+const blank = (tierId: string): PersonDraft => ({ key: `p${keys++}`, tierId, name: '', phone: '', username: '', answers: {} });
 
 /**
  * One card per ticket in the order picked, keeping what was typed when the counts change. The first card starts
@@ -133,12 +184,22 @@ export function playersFor(count: number, tierId: string, previous: PersonDraft[
   return peopleFor({ [tierId]: count }, [tierId], previous.map((p) => ({ ...p, tierId })), me);
 }
 
-export { cleanPhone, personErrors } from '@/lib/booking/people';
+export { cleanPhone } from '@/lib/booking/people';
+
+const USERNAME = /^[a-z0-9_.]{3,20}$/;
+export const cleanUsername = (text: string) => text.trim().replace(/^@/, '').toLowerCase();
+
+/** What's wrong on one person's card, by field. */
+export function personErrors(person: PersonFields & { username?: string }, questions: readonly EventQuestion[]): Record<string, string> {
+  const errors = fieldErrors(person, questions);
+  if (person.username?.trim() && !USERNAME.test(cleanUsername(person.username))) errors.username = 'Their Ruxstar username, like @ravi';
+  return errors;
+}
 
 export const toHolders = (people: PersonDraft[], questions: EventQuestion[]): HolderInput[] =>
   people.map((p) => {
     const answers = questions.filter((q) => p.answers[q.id]?.trim()).map((q) => ({ id: q.id, answer: p.answers[q.id]!.trim() }));
-    return { tierId: p.tierId, name: p.name.trim(), phone: cleanPhone(p.phone), ...(answers.length ? { answers } : {}) };
+    return { tierId: p.tierId, name: p.name.trim(), phone: cleanPhone(p.phone), ...(p.username?.trim() ? { username: cleanUsername(p.username) } : {}), ...(answers.length ? { answers } : {}) };
   });
 
 /** "2 × General, 1 × VIP" */
@@ -170,6 +231,8 @@ export interface EventDraft {
   venueName: string;
   address: string;
   city: string;
+  /** Pinned from where the organiser stood; optional. */
+  point: { lat: number; lng: number } | null;
   link: string;
   startDay: string;
   startTime: string;
@@ -191,6 +254,7 @@ export const emptyDraft = (kind: EventKind = 'show', city = ''): EventDraft => (
   venueName: '',
   address: '',
   city,
+  point: null,
   link: 'https://',
   startDay: '',
   startTime: '19:00',
@@ -215,6 +279,7 @@ export function draftOf(event: VendorEvent): EventDraft {
     venueName: event.venue?.name ?? '',
     address: event.venue?.address ?? '',
     city: event.venue?.city ?? '',
+    point: event.venue?.point ?? null,
     link: event.onlineLink ?? 'https://',
     startDay: start.day,
     startTime: start.time,
@@ -312,7 +377,7 @@ export function toEventInput(draft: EventDraft): EventInput {
     title: draft.title.trim(),
     description: draft.description.trim() || null,
     kind: draft.kind,
-    venue: draft.online ? null : { name: draft.venueName.trim(), address: draft.address.trim(), city: draft.city.trim() },
+    venue: draft.online ? null : { name: draft.venueName.trim(), address: draft.address.trim(), city: draft.city.trim(), point: draft.point },
     online: draft.online ? { link: draft.link.trim() } : null,
     startsAt: fromIst(draft.startDay, draft.startTime),
     endsAt: fromIst(draft.endDay, draft.endTime),

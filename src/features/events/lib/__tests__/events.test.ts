@@ -1,4 +1,8 @@
 import {
+  accessLine,
+  mapsUrl,
+  staffCan,
+  whenRange,
   draftErrors,
   emptyDraft,
   fromIst,
@@ -147,7 +151,7 @@ describe('the event form', () => {
       title: 'Weekend Cup',
       description: null,
       kind: 'sports',
-      venue: { name: 'Gachibowli Stadium', address: 'Gachibowli, near the flyover', city: 'Hyderabad' },
+      venue: { name: 'Gachibowli Stadium', address: 'Gachibowli, near the flyover', city: 'Hyderabad', point: null },
       online: null,
       startsAt: '2026-11-20T13:30:00.000Z',
       endsAt: '2026-11-21T16:30:00.000Z',
@@ -156,5 +160,38 @@ describe('the event form', () => {
       questions: [{ label: 'Jersey number', required: false }],
       refunds: 'standard',
     });
+  });
+});
+
+describe('event filters, sharing and staff', () => {
+  const now = Date.parse('2026-12-30T10:00:00.000Z'); // a Wednesday
+
+  it('turns a date choice into India days', () => {
+    expect(whenRange('any', '', now)).toEqual({});
+    expect(whenRange('today', '', now)).toEqual({ from: '2026-12-30', to: '2026-12-30' });
+    expect(whenRange('weekend', '', now)).toEqual({ from: '2027-01-02', to: '2027-01-03' });
+    expect(whenRange('week', '', now)).toEqual({ from: '2026-12-30', to: '2027-01-05' });
+    expect(whenRange('day', '', now)).toEqual({});
+    expect(whenRange('day', '2027-01-09', now)).toEqual({ from: '2027-01-09', to: '2027-01-09' });
+  });
+
+  it('shares a ticket only when a username is typed, and checks it', () => {
+    const person = { key: 'p', tierId: 't', name: 'Ravi Kumar', phone: '9876543210', username: '', answers: {} };
+    expect(toHolders([person], [])[0]).not.toHaveProperty('username');
+    expect(toHolders([{ ...person, username: ' @Ravi.K ' }], [])[0]).toMatchObject({ username: 'ravi.k' });
+    expect(personErrors({ ...person, username: 'a b' }, [])).toHaveProperty('username');
+    expect(personErrors(person, [])).toEqual({});
+  });
+
+  it('opens maps at the pin when there is one', () => {
+    const venue = { name: 'Hall', address: 'Road 1', city: 'Hyderabad', point: null };
+    expect(mapsUrl(venue)).toContain('Hall%2C%20Road%201');
+    expect(mapsUrl({ ...venue, point: { lat: 17.4, lng: 78.5 } })).toContain('query=17.4,78.5');
+  });
+
+  it('says what staff can do and when', () => {
+    expect(staffCan(['refunds', 'scan.entry'])).toBe('Scan entry, Give refunds');
+    expect(accessLine(null, null)).toBeNull();
+    expect(accessLine(null, '2026-11-16T13:30:00.000Z')).toBe('Until Mon, 16 Nov, 7:00 pm');
   });
 });

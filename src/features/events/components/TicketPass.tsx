@@ -8,8 +8,9 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { Badge } from '@/components/ui/Badge';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { Feedback } from '@/lib/haptics';
-import type { TicketView } from '@/types/events';
+import type { TicketOrder, TicketView } from '@/types/events';
 import { TICKET_STATUS, dayText, timeText } from '../lib/events';
+import { ShareWithPerson } from './ShareWithPerson';
 
 type SvgHandle = { toDataURL: (done: (base64: string) => void, options?: { width?: number; height?: number }) => void };
 
@@ -41,7 +42,22 @@ const bytesOf = (base64: string) => {
  * One person's ticket: their QR code and six letters, big enough to scan off a phone at the gate. Share sends the
  * QR as a picture, so whoever it's for can show it from their own phone.
  */
-export function TicketPass({ ticket, title, startsAt, index, total }: { ticket: TicketView; title: string; startsAt: string; index: number; total: number }) {
+export function TicketPass({
+  ticket,
+  title,
+  startsAt,
+  index,
+  total,
+  sharedOn,
+}: {
+  ticket: TicketView;
+  title: string;
+  startsAt: string;
+  index: number;
+  total: number;
+  /** For the buyer while the ticket works: giving it to someone by username. */
+  sharedOn?: { orderId: string; onChanged: (order: TicketOrder) => void };
+}) {
   const svg = useRef<SvgHandle>(null);
   const [sharing, setSharing] = useState(false);
   const status = TICKET_STATUS[ticket.status];
@@ -115,6 +131,7 @@ export function TicketPass({ ticket, title, startsAt, index, total }: { ticket: 
           <Text style={styles.shareText}>Share this ticket</Text>
         </Pressable>
       ) : null}
+      {sharedOn && ticket.status === 'valid' ? <ShareWithPerson ticket={ticket} orderId={sharedOn.orderId} onChanged={sharedOn.onChanged} /> : null}
     </View>
   );
 }

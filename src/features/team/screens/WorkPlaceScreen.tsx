@@ -20,6 +20,7 @@ import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { WorkService } from '@/services/team-service';
 import type { PermissionInfo, TeamPermission, WorkBusiness, WorkPlace } from '@/types/team';
+import { EventInvites } from '@/features/events/components/EventInvites';
 import { InviteCard } from '../components/InviteCard';
 import { ACCESS } from '../lib/team';
 
@@ -252,12 +253,16 @@ export function WorkPlaceScreen() {
             <Allowed catalog={data.permissions} permissions={invite.permissions} />
           </>
         ) : (
-          <EmptyState
-            icon="briefcase-outline"
-            title="Not open any more"
-            message="This invite ran out or was cancelled, or you're no longer on this team."
-            actionLabel="Open Work"
-            onAction={() => router.replace('/(customer)/work')}
+          <EventInvites
+            empty={
+              <EmptyState
+                icon="briefcase-outline"
+                title="Not open any more"
+                message="This invite ran out or was cancelled, or you're no longer on this team."
+                actionLabel="Open Work"
+                onAction={() => router.replace('/(customer)/work')}
+              />
+            }
           />
         )}
       </AsyncBoundary>

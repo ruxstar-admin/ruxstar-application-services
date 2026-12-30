@@ -25,11 +25,11 @@ import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { EventsService } from '@/services/events-service';
 import type { EventDetail, MyWait } from '@/types/events';
-import { KIND_LABEL, dayText, hostName, placeLine, refundText, timeText, whenLine } from '../lib/events';
+import { FEW_LEFT, KIND_LABEL, dayText, hostName, mapsUrl, placeLine, refundText, timeText, whenLine } from '../lib/events';
 import { errorText } from '../lib/messages';
 
 /** Shown as "12 left" once this few remain. */
-const FEW_LEFT = 20;
+
 
 function Fact({ icon, title, detail }: { icon: keyof typeof Ionicons.glyphMap; title: string; detail?: string | null }) {
   return (
@@ -190,7 +190,7 @@ function EventView({ event, reload }: { event: EventDetail; reload: () => void }
       {event.venue && !event.online ? (
         <TextLink
           label="Open in maps"
-          onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venue!.name}, ${event.venue!.address}, ${event.venue!.city}`)}`)}
+          onPress={() => Linking.openURL(mapsUrl(event.venue!))}
         />
       ) : null}
 
@@ -201,7 +201,7 @@ function EventView({ event, reload }: { event: EventDetail; reload: () => void }
             <View style={styles.tierText}>
               <Text style={styles.tierName}>{t.name}</Text>
               <Text style={[styles.tierLeft, t.soldOut && styles.soldOut]}>
-                {t.soldOut ? 'Sold out' : t.left <= FEW_LEFT ? `Only ${t.left} left` : 'Available'}
+                {t.soldOut ? 'Sold out' : t.left <= FEW_LEFT ? `Only ${t.left} left` : `${t.left} left`}
               </Text>
             </View>
             <Text style={styles.tierPrice}>{t.price === 0 ? 'Free' : `${money(t.price)}${event.team ? ' / team' : ''}`}</Text>

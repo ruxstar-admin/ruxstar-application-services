@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
-import type { DeskEvent, OfflineList, OfflineTicket, ScanOutcome, SyncScan } from '@/types/events';
+import type { DeskEvent, ExitResult, GateSetup, OfflineList, OfflineTicket, ScanOutcome, ScanResult, SyncScan } from '@/types/events';
 import { istParts } from './events';
 
 /** Sent to /sync in batches this size. */
@@ -20,10 +20,30 @@ export const OUTCOME: Record<ScanOutcome, { color: 'green' | 'amber' | 'red'; ti
   unknown: { color: 'red', title: 'Not a ticket' },
 };
 
+/** Whether to let them in: with exits scanned, someone already inside must not go in twice. */
+export const entryOutcome = (res: Pick<ScanResult, 'result' | 'admit'>) =>
+  res.result === 'inside' && res.admit === false ? ({ color: 'red', title: 'Already inside' } as const) : OUTCOME[res.result];
+
+export const EXIT_OUTCOME: Record<ExitResult['result'], { color: 'green' | 'amber' | 'red'; title: string }> = {
+  ok: { color: 'green', title: 'Out' },
+  not_inside: { color: 'amber', title: 'Not inside' },
+  wrong_event: { color: 'red', title: 'Wrong event' },
+  unknown: { color: 'red', title: 'Not a ticket' },
+};
+
+export const NO_GATES: GateSetup = { gates: [], exits: false, reentry: false };
+
 export interface LocalResult {
   result: ScanOutcome;
   ticket: OfflineTicket | null;
   firstAt: string | null;
+  message: string;
+  admit: boolean;
+}
+
+export interface LocalExit {
+  result: ExitResult['result'];
+  ticket: OfflineTicket | null;
   message: string;
 }
 
@@ -34,23 +54,59 @@ const time = (iso: string) => {
 };
 
 /**
+ * When a ticket first came in today and whether its holder has left since: the saved list first, then this phone's own
+ * scans. The list already knows about exits from before it was saved.
+ */
+export function whereNow(list: Pick<OfflineList, 'day' | 'at' | 'tickets'>, ticket: OfflineTicket, queue: SyncScan[], now = new Date().toISOString()) {
+  const today = istParts(now).day;
+  const known = list.day === today;
+  let firstAt = known ? ticket.i : null;
+  let outside = known && !!ticket.i && !!ticket.o;
+  for (const s of queue.filter((q) => q.ticketId === ticket.id && istParts(q.at).day === today).sort((a, b) => a.at.localeCompare(b.at))) {
+    const later = !known || s.at > list.at;
+    if (s.kind === 'exit') {
+      if (later) outside = true;
+      continue;
+    }
+    if (!firstAt || s.at < firstAt) firstAt = s.at;
+    if (later) outside = false;
+  }
+  return { firstAt, outside };
+}
+
+/** Scanning someone out without a connection. An exit this phone can't match is still saved: the server knows who came in elsewhere. */
+export function checkOutLocal(
+  list: Pick<OfflineList, 'day' | 'at' | 'tickets'>,
+  ticket: OfflineTicket | undefined,
+  { queue, now = new Date().toISOString() }: { queue: SyncScan[]; now?: string },
+): LocalExit {
+  if (!ticket) return { result: 'unknown', ticket: null, message: 'Not on this event’s ticket list.' };
+  const { firstAt, outside } = whereNow(list, ticket, queue, now);
+  if (outside) return { result: 'not_inside', ticket, message: 'They were already scanned out.' };
+  if (!firstAt) return { result: 'not_inside', ticket, message: 'This phone hasn’t seen them come in. The exit is saved and checked once you’re online.' };
+  return { result: 'ok', ticket, message: `Goodbye, ${ticket.n}.` };
+}
+
+/**
  * Checks a ticket against the list saved on the phone, the same way the server would: once a day, amber when
  * they're already in (here or as the list said when it was saved), red when cancelled, not on the list, or not today.
  */
 export function checkLocal(
-  list: Pick<OfflineList, 'day' | 'tickets'>,
+  list: Pick<OfflineList, 'day' | 'at' | 'tickets'>,
   ticket: OfflineTicket | undefined,
-  { days, queue, now = new Date().toISOString() }: { days: string[]; queue: SyncScan[]; now?: string },
+  { days, queue, gate = NO_GATES, now = new Date().toISOString() }: { days: string[]; queue: SyncScan[]; gate?: GateSetup; now?: string },
 ): LocalResult {
-  if (!ticket) return { result: 'unknown', ticket: null, firstAt: null, message: 'Not on this event’s ticket list.' };
-  if (ticket.s === 'x') return { result: 'cancelled', ticket, firstAt: null, message: 'This ticket was cancelled.' };
+  if (!ticket) return { result: 'unknown', ticket: null, firstAt: null, message: 'Not on this event’s ticket list.', admit: false };
+  if (ticket.s === 'x') return { result: 'cancelled', ticket, firstAt: null, message: 'This ticket was cancelled.', admit: false };
   const today = istParts(now).day;
-  if (!days.includes(today)) return { result: 'wrong_day', ticket, firstAt: null, message: 'Not today.' };
-  const server = list.day === today ? ticket.i : null;
-  const here = queue.find((s) => s.ticketId === ticket.id && istParts(s.at).day === today)?.at ?? null;
-  const firstAt = [server, here].filter((x): x is string => !!x).sort()[0] ?? null;
-  if (firstAt) return { result: 'inside', ticket, firstAt, message: `Already inside since ${time(firstAt)}.` };
-  return { result: 'ok', ticket, firstAt: null, message: `Welcome, ${ticket.n}.` };
+  if (!days.includes(today)) return { result: 'wrong_day', ticket, firstAt: null, message: 'Not today.', admit: false };
+  const { firstAt, outside } = whereNow(list, ticket, queue, now);
+  if (firstAt && gate.exits && outside) {
+    if (gate.reentry) return { result: 'ok', ticket, firstAt: null, message: `Welcome back, ${ticket.n}.`, admit: true };
+    return { result: 'inside', ticket, firstAt, message: 'They left. This event doesn’t allow coming back in.', admit: false };
+  }
+  if (firstAt) return { result: 'inside', ticket, firstAt, message: `Already inside since ${time(firstAt)}.`, admit: !gate.exits };
+  return { result: 'ok', ticket, firstAt: null, message: `Welcome, ${ticket.n}.`, admit: true };
 }
 
 /** A camera reads the same QR many times a second: true the first time, then false for that code for `ms`. */
@@ -89,13 +145,14 @@ export function insideToday(list: OfflineList | null, queue: SyncScan[], now = n
   if (!list) return 0;
   const today = istParts(now).day;
   const ids = new Set(list.day === today ? list.tickets.filter((t) => t.i).map((t) => t.id) : []);
-  for (const s of queue) if (istParts(s.at).day === today) ids.add(s.ticketId);
+  for (const s of queue) if (s.kind !== 'exit' && istParts(s.at).day === today) ids.add(s.ticketId);
   return ids.size;
 }
 
 const listKey = (eventId: string) => `gate:list:${eventId}`;
 const queueKey = (eventId: string) => `gate:queue:${eventId}`;
 const eventKey = (eventId: string) => `gate:event:${eventId}`;
+const placeKey = (eventId: string) => `gate:place:${eventId}`;
 
 async function read<T>(key: string): Promise<T | null> {
   try {
@@ -108,12 +165,20 @@ async function read<T>(key: string): Promise<T | null> {
 
 export const GateStore = {
   /** The event as last seen online, so the gate still opens without a connection. */
-  event: (eventId: string) => read<DeskEvent>(eventKey(eventId)),
+  event: async (eventId: string): Promise<DeskEvent | null> => {
+    const saved = await read<DeskEvent>(eventKey(eventId));
+    // Saved by a version from before gates and exits.
+    return saved && { ...saved, can: saved.can ?? ['scan.entry'], gate: saved.gate ?? NO_GATES, mine: saved.mine ?? null };
+  },
   saveEvent: (event: DeskEvent) => AsyncStorage.setItem(eventKey(event.id), JSON.stringify(event)),
   list: (eventId: string) => read<OfflineList>(listKey(eventId)),
   saveList: (list: OfflineList) => AsyncStorage.setItem(listKey(list.eventId), JSON.stringify(list)),
   queue: async (eventId: string) => (await read<SyncScan[]>(queueKey(eventId))) ?? [],
   saveQueue: (eventId: string, queue: SyncScan[]) => AsyncStorage.setItem(queueKey(eventId), JSON.stringify(queue)),
+  /** The gate this phone is at, picked by whoever holds it. */
+  place: (eventId: string) => read<string>(placeKey(eventId)),
+  savePlace: (eventId: string, gateId: string | null) =>
+    gateId ? AsyncStorage.setItem(placeKey(eventId), JSON.stringify(gateId)) : AsyncStorage.removeItem(placeKey(eventId)),
   /** Drops what the server has now: the first `count` in the queue. */
   dropSynced: async (eventId: string, count: number) => {
     const queue = (await read<SyncScan[]>(queueKey(eventId))) ?? [];

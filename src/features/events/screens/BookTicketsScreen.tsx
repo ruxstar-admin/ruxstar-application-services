@@ -25,7 +25,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import type { CouponCheck } from '@/types/coupon';
 import type { EventDetail } from '@/types/events';
 import { ticketReturn } from '../lib/checkout';
-import { countOf, orderPrice, peopleFor, personErrors, playersFor, refundText, toHolders, whenLine, type PersonDraft, type Selection } from '../lib/events';
+import { FEW_LEFT, countOf, orderPrice, peopleFor, personErrors, playersFor, refundText, toHolders, whenLine, type PersonDraft, type Selection } from '../lib/events';
 import { errorText } from '../lib/messages';
 
 const STEPS = ['Tickets', 'Who’s coming', 'Pay'] as const;
@@ -172,7 +172,7 @@ function Booking({ event, waitlistId }: { event: EventDetail; waitlistId?: strin
                 <View style={styles.rowText}>
                   <Text style={styles.rowTitle}>{t.name}</Text>
                   <Text style={styles.small}>{t.price === 0 ? 'Free' : money(t.price)}</Text>
-                  {!offer && !t.soldOut && t.left <= 20 ? <Text style={styles.few}>{`Only ${t.left} left`}</Text> : null}
+                  {!offer && !t.soldOut ? <Text style={t.left <= FEW_LEFT ? styles.few : styles.small}>{t.left <= FEW_LEFT ? `Only ${t.left} left` : `${t.left} left`}</Text> : null}
                   {!offer && t.soldOut ? <Text style={styles.sold}>Sold out</Text> : null}
                 </View>
                 {off ? null : <Stepper value={selection[t.id] ?? 0} min={offer ? held : 0} max={Math.max(0, max)} onChange={(n) => setQty(t.id, n)} label={`${t.name} tickets`} />}
@@ -189,6 +189,7 @@ function Booking({ event, waitlistId }: { event: EventDetail; waitlistId?: strin
             people={people}
             heading={(p, i) => (team ? `Player ${i + 1}${i === 0 ? ' · captain' : ''}` : `Ticket ${i + 1} · ${event.tiers.find((t) => t.id === p.tierId)?.name ?? ''}`)}
             questions={event.questions}
+            usernameHint="They’re told, and the ticket shows in their account too."
             phoneHint="For their ticket. Only the organiser sees it."
             errors={shown ? errors : undefined}
             onChangePerson={(next) => setPeople((all) => replacePerson(all, next))}
@@ -228,7 +229,7 @@ function Booking({ event, waitlistId }: { event: EventDetail; waitlistId?: strin
           </View>
           <View style={styles.people}>
             {people.map((p) => (
-              <Text key={p.key} style={styles.small}>{`• ${p.name.trim()}`}</Text>
+              <Text key={p.key} style={styles.small}>{`• ${p.name.trim()}${p.username.trim() ? ` · shared with @${p.username.trim().replace(/^@/, '')}` : ''}`}</Text>
             ))}
           </View>
           <RefundLine text={refundText(event.refunds, free)} refundable={event.refunds.policy !== 'none'} />

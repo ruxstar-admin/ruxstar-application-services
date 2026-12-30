@@ -13,6 +13,7 @@ import { StepBar } from '@/components/ui/StepBar';
 import { TextLink } from '@/components/ui/TextLink';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { VenuePin } from '../components/VenuePin';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -190,6 +191,7 @@ function Form({ rules, event, businessId, organiser }: { rules: EventRules; even
               <InputField label="Venue" value={draft.venueName} onChangeText={(v) => set('venueName', v)} maxLength={100} placeholder="e.g. Shilpakala Vedika" error={err('venueName')} />
               <InputField label="Address" value={draft.address} onChangeText={(v) => set('address', v)} maxLength={200} placeholder="Street, area" error={err('address')} />
               <InputField label="City" value={draft.city} onChangeText={(v) => set('city', v)} maxLength={60} autoCapitalize="words" error={err('city')} />
+              <VenuePin point={draft.point} onPin={(point, city) => setDraft((d) => ({ ...d, point, city: d.city.trim() || !city ? d.city : city }))} />
             </>
           )}
         </>

@@ -7,17 +7,37 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { InputField } from '@/components/ui/InputField';
+import { Dropdown } from '@/components/ui/Dropdown';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { Feedback } from '@/lib/haptics';
-import { DeskService } from '@/services/events-service';
-import type { DeskCounts, DeskEvent, OfflineList, OfflineTicket, ScanResult, SyncResult, SyncScan } from '@/types/events';
+import { DeskService, EventStaffService } from '@/services/events-service';
+import type { DeskCounts, DeskEvent, ExitResult, OfflineList, OfflineTicket, ScanResult, SyncResult, SyncScan } from '@/types/events';
 import { useAwakeWhileFocused } from '../hooks/use-awake-while-focused';
 import { useScanSounds, type ScanTone } from '../hooks/use-scan-sounds';
-import { dayLabel, timeText } from '../lib/events';
-import { GateStore, OUTCOME, POLL_MS, SYNC_BATCH, byHash, checkLocal, findOffline, insideToday, lookupKind, repeatFilter, sha256, type LocalResult } from '../lib/gate';
+import { accessLine, dayLabel, timeText } from '../lib/events';
+import {
+  EXIT_OUTCOME,
+  GateStore,
+  POLL_MS,
+  SYNC_BATCH,
+  byHash,
+  checkLocal,
+  checkOutLocal,
+  entryOutcome,
+  findOffline,
+  insideToday,
+  lookupKind,
+  repeatFilter,
+  sha256,
+  whereNow,
+  type LocalExit,
+  type LocalResult,
+} from '../lib/gate';
 import { errorText, isOffline } from '../lib/messages';
 
 /** The same QR held in front of the camera is read many times a second; it counts once in this window. */
@@ -46,20 +66,65 @@ interface Found {
   detail: string;
   valid: boolean;
   inToday: string | null;
+  inside: boolean;
   offline: OfflineTicket | null;
 }
+
+type Way = 'in' | 'out';
+const WAYS = { in: { key: 'in', label: 'Going in' }, out: { key: 'out', label: 'Going out' } } as const;
+const NO_PLACE = 'none';
 
 const whoOf = (t: { name: string; tier: string; team?: string | null; code: string } | null) =>
   t ? [t.name, t.team, t.tier, t.code].filter(Boolean).join(' · ') : null;
 
-const fromServer = (res: ScanResult): Panel => ({ color: OUTCOME[res.result].color, title: OUTCOME[res.result].title, message: res.message, who: whoOf(res.ticket), offline: false });
-const fromLocal = (res: LocalResult): Panel => ({
-  color: OUTCOME[res.result].color,
-  title: OUTCOME[res.result].title,
+const pick = ({ color, title }: { color: Color; title: string }) => ({ color, title });
+const fromServer = (res: ScanResult): Panel => ({ ...pick(entryOutcome(res)), message: res.message, who: whoOf(res.ticket), offline: false });
+const fromExit = (res: ExitResult): Panel => ({ ...pick(EXIT_OUTCOME[res.result]), message: res.message, who: whoOf(res.ticket), offline: false });
+const fromLocal = (res: LocalResult | LocalExit, way: Way): Panel => ({
+  ...pick(way === 'out' ? EXIT_OUTCOME[(res as LocalExit).result] : entryOutcome(res as LocalResult)),
   message: res.message,
   who: res.ticket ? whoOf({ name: res.ticket.n, tier: res.ticket.t, code: res.ticket.c }) : null,
   offline: true,
 });
+
+/** For people added to one event: when they may work, and a button to start and end their shift. */
+function Shift({ event, onChanged }: { event: DeskEvent; onChanged: () => void }) {
+  const token = useAuthToken();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mine = event.mine;
+  if (!mine) return null;
+  const on = !!mine.dutySince;
+  const gate = event.gate.gates.find((g) => g.id === mine.gateId)?.name;
+  const flip = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await EventStaffService.duty(token, event.id, !on);
+      Feedback.success();
+      onChanged();
+    } catch (err) {
+      Feedback.error();
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={styles.shift}>
+      <View style={styles.foundText}>
+        <Text style={styles.foundName}>{on ? `On duty since ${timeText(mine.dutySince!)}` : 'You’re off duty'}</Text>
+        <Text style={styles.small}>
+          {[gate ? `Only ${gate}` : null, accessLine(mine.from, mine.until)].filter(Boolean).join(' · ') || 'Tell the organiser when you start and finish.'}
+        </Text>
+        {error ? <Text style={styles.bad}>{error}</Text> : null}
+      </View>
+      <View style={styles.letIn}>
+        <PrimaryButton label={on ? 'End shift' : 'Start shift'} variant={on ? 'outline' : undefined} loading={busy} onPress={() => void flip()} />
+      </View>
+    </View>
+  );
+}
 
 function Gate({ eventId }: { eventId: string }) {
   const router = useRouter();
@@ -85,6 +150,9 @@ function Gate({ eventId }: { eventId: string }) {
   const [searching, setSearching] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [checkingIn, setCheckingIn] = useState<string | null>(null);
+
+  const [picked, setPicked] = useState<Way>('in');
+  const [place, setPlace] = useState<string | null>(null);
 
   const eventRef = useRef<DeskEvent | null>(null);
   const listRef = useRef<OfflineList | null>(null);
@@ -186,8 +254,9 @@ function Gate({ eventId }: { eventId: string }) {
   useEffect(() => {
     let live = true;
     void (async () => {
-      const [saved, list, queue] = await Promise.all([GateStore.event(eventId), GateStore.list(eventId), GateStore.queue(eventId)]);
+      const [saved, list, queue, at] = await Promise.all([GateStore.event(eventId), GateStore.list(eventId), GateStore.queue(eventId), GateStore.place(eventId)]);
       if (!live) return;
+      setPlace(at);
       if (saved && !eventRef.current) {
         eventRef.current = saved;
         setEvent(saved);
@@ -214,6 +283,12 @@ function Gate({ eventId }: { eventId: string }) {
     }, [refresh, loaded]),
   );
 
+  const ways: Way[] = event ? [...(event.can.includes('scan.entry') ? (['in'] as const) : []), ...(event.can.includes('scan.exit') && event.gate.exits ? (['out'] as const) : [])] : [];
+  const way = ways.includes(picked) ? picked : (ways[0] ?? null);
+  // Someone assigned to one gate always scans there; a gate that was deleted is forgotten.
+  const gates = event?.gate.gates ?? [];
+  const gateId = event?.mine?.gateId ?? (gates.some((g) => g.id === place) ? place : null);
+
   const enqueue = async (scan: SyncScan) => {
     queueRef.current = [...queueRef.current, scan];
     setPending(queueRef.current.length);
@@ -221,13 +296,13 @@ function Gate({ eventId }: { eventId: string }) {
     await GateStore.saveQueue(eventId, queueRef.current);
   };
 
-  const see = (ticketId: string, manual: boolean) => {
-    seenRef.current = [...seenRef.current, { ticketId, at: new Date().toISOString(), manual, fresh: true }];
+  const see = (ticketId: string, manual: boolean, going: Way) => {
+    seenRef.current = [...seenRef.current, { ticketId, at: new Date().toISOString(), manual, fresh: going === 'in', kind: going === 'out' ? 'exit' : 'entry', gateId }];
     recount();
   };
 
-  /** Checks a ticket against the saved list and, when it's a first entry today, keeps it to send later. */
-  const checkSaved = async (ticket: OfflineTicket | undefined, manual: boolean) => {
+  /** Checks a ticket against the saved list and, when it's an entry or an exit, keeps it to send later. */
+  const checkSaved = async (ticket: OfflineTicket | undefined, manual: boolean, going: Way) => {
     const list = listRef.current;
     const current = eventRef.current;
     if (!list || !current) {
@@ -240,19 +315,31 @@ function Gate({ eventId }: { eventId: string }) {
       });
       return;
     }
-    const res = checkLocal(list, ticket, { days: current.days, queue: [...seenRef.current, ...queueRef.current] });
-    if (res.result === 'ok' && res.ticket) await enqueue({ ticketId: res.ticket.id, at: new Date().toISOString(), manual, fresh: true });
-    show(fromLocal(res));
+    const queue = [...seenRef.current, ...queueRef.current];
+    const at = new Date().toISOString();
+    if (going === 'out') {
+      const res = checkOutLocal(list, ticket, { queue });
+      // Not seen coming in here: they may have come in at another gate, so the server decides.
+      if (res.ticket && !whereNow(list, res.ticket, queue).outside) await enqueue({ ticketId: res.ticket.id, at, manual, fresh: false, kind: 'exit', gateId });
+      show(fromLocal(res, going));
+      return;
+    }
+    const res = checkLocal(list, ticket, { days: current.days, queue, gate: current.gate });
+    if (res.result === 'ok' && res.ticket) {
+      const { firstAt } = whereNow(list, res.ticket, queue);
+      await enqueue({ ticketId: res.ticket.id, at, manual, fresh: !firstAt, kind: 'entry', gateId });
+    }
+    show(fromLocal(res, going));
   };
 
-  const check = async (qr: string) => {
+  const check = async (qr: string, going: Way) => {
     setChecking(true);
     try {
-      const res = await DeskService.scan(token, eventId, qr);
+      const answer = going === 'out' ? await DeskService.scanOut(token, eventId, qr, gateId) : await DeskService.scan(token, eventId, qr, gateId);
       setOnline(true);
-      setCounts(res.counts);
-      if (res.result === 'ok' && res.ticket) see(res.ticket.id, false);
-      show(fromServer(res));
+      setCounts(answer.counts);
+      if (answer.result === 'ok' && answer.ticket) see(answer.ticket.id, false, going);
+      show(going === 'out' ? fromExit(answer as ExitResult) : fromServer(answer as ScanResult));
     } catch (err) {
       if (!isOffline(err)) {
         show({ color: 'red', title: 'Couldn’t check', message: errorText(err), who: null, offline: false });
@@ -260,16 +347,16 @@ function Gate({ eventId }: { eventId: string }) {
       }
       setOnline(false);
       const list = listRef.current;
-      await checkSaved(list ? byHash(list, await sha256(qr)) : undefined, false);
+      await checkSaved(list ? byHash(list, await sha256(qr)) : undefined, false, going);
     } finally {
       setChecking(false);
     }
   };
 
   const onScan = ({ data }: BarcodeScanningResult) => {
-    if (busyRef.current || lookupOpen || !firstRead(data)) return;
+    if (!way || busyRef.current || lookupOpen || !firstRead(`${way}${data}`)) return;
     busyRef.current = true;
-    void check(data).finally(() => {
+    void check(data, way).finally(() => {
       busyRef.current = false;
     });
   };
@@ -292,6 +379,7 @@ function Gate({ eventId }: { eventId: string }) {
           detail: [t.team, t.tier, t.code, t.phone].filter(Boolean).join(' · '),
           valid: t.status === 'valid',
           inToday: t.inToday,
+          inside: t.inside,
           offline: null,
         })),
       );
@@ -309,36 +397,36 @@ function Gate({ eventId }: { eventId: string }) {
       const tickets = await findOffline(list, query);
       const queued = [...seenRef.current, ...queueRef.current];
       setFound(
-        tickets.map((t) => ({
-          id: t.id,
-          name: t.n,
-          detail: [t.t, t.c].join(' · '),
-          valid: t.s === 'v',
-          inToday: t.i ?? queued.find((s) => s.ticketId === t.id)?.at ?? null,
-          offline: t,
-        })),
+        tickets.map((t) => {
+          const { firstAt, outside } = whereNow(list, t, queued);
+          return { id: t.id, name: t.n, detail: [t.t, t.c].join(' · '), valid: t.s === 'v', inToday: firstAt, inside: !!firstAt && !outside, offline: t };
+        }),
       );
     } finally {
       setSearching(false);
     }
   };
 
-  const checkIn = async (ticket: Found) => {
+  const mayPass = (t: Found) =>
+    t.valid && way !== null && (way === 'out' ? t.inside || !!t.offline : !t.inToday || (!!event?.gate.exits && event.gate.reentry && !t.inside));
+
+  const pass = async (ticket: Found) => {
+    if (!way) return;
     setCheckingIn(ticket.id);
     try {
       if (ticket.offline) {
-        await checkSaved(ticket.offline, true);
+        await checkSaved(ticket.offline, true, way);
       } else {
         try {
-          const res = await DeskService.checkIn(token, eventId, ticket.id);
-          setCounts(res.counts);
-          if (res.result === 'ok') see(ticket.id, true);
-          show(fromServer(res));
+          const answer = way === 'out' ? await DeskService.checkOut(token, eventId, ticket.id, gateId) : await DeskService.checkIn(token, eventId, ticket.id, gateId);
+          setCounts(answer.counts);
+          if (answer.result === 'ok') see(ticket.id, true, way);
+          show(way === 'out' ? fromExit(answer as ExitResult) : fromServer(answer as ScanResult));
         } catch (err) {
           if (!isOffline(err)) throw err;
           setOnline(false);
           const list = listRef.current;
-          await checkSaved(list?.tickets.find((t) => t.id === ticket.id), true);
+          await checkSaved(list?.tickets.find((t) => t.id === ticket.id), true, way);
         }
       }
       closeLookup();
@@ -387,6 +475,29 @@ function Gate({ eventId }: { eventId: string }) {
         <ScreenHeader title={event.title} onBack={() => router.back()} />
       </View>
 
+      {event.mine || (way && gates.length && !event.mine) || ways.length > 1 ? (
+        <View style={styles.top}>
+          <Shift event={event} onChanged={() => void refresh()} />
+          {way && gates.length && !event.mine?.gateId ? (
+            <View style={styles.place}>
+              <Text style={styles.small}>You’re at</Text>
+              <Dropdown
+                title="Pick your gate"
+                options={[{ key: NO_PLACE, label: 'Pick your gate' }, ...gates.map((g) => ({ key: g.id, label: g.name }))]}
+                value={gateId ?? NO_PLACE}
+                onChange={(key) => {
+                  const next = key === NO_PLACE ? null : key;
+                  setPlace(next);
+                  void GateStore.savePlace(eventId, next);
+                }}
+              />
+            </View>
+          ) : null}
+          {ways.length > 1 && way ? <SegmentedTabs options={ways.map((w) => WAYS[w])} value={way} onChange={setPicked} /> : null}
+        </View>
+      ) : null}
+
+      {way ? (
       <View style={styles.camera}>
         {permission?.granted ? (
           <CameraView
@@ -436,6 +547,7 @@ function Gate({ eventId }: { eventId: string }) {
           </View>
         ) : null}
       </View>
+      ) : null}
 
       <View style={styles.bottom}>
         <View style={styles.countRow}>
@@ -449,9 +561,9 @@ function Gate({ eventId }: { eventId: string }) {
           </View>
         </View>
 
-        {!event.today ? (
+        {way && !event.today ? (
           <Text style={styles.warn}>{`Check-ins open on ${event.days.map(dayLabel).join(', ')}. Scans today show red.`}</Text>
-        ) : (
+        ) : !way ? null : (
           <Text style={styles.small}>
             {downloading
               ? 'Saving the ticket list for offline…'
@@ -476,13 +588,26 @@ function Gate({ eventId }: { eventId: string }) {
         ) : null}
 
         <View style={styles.actions}>
-          <View style={styles.action}>
-            <PrimaryButton label="Type code or phone" variant="outline" onPress={() => setLookupOpen(true)} />
-          </View>
+          {way || event.canSeeGuests ? (
+            <View style={styles.action}>
+              <PrimaryButton label="Type code or phone" variant="outline" onPress={() => setLookupOpen(true)} />
+            </View>
+          ) : null}
           {event.canSeeGuests ? (
             <View style={styles.action}>
               <PrimaryButton label="Guest list" variant="outline" onPress={() => router.push({ pathname: '/(customer)/gate/guests/[id]', params: { id: eventId } })} />
             </View>
+          ) : null}
+        </View>
+        <View style={styles.links}>
+          {event.can.includes('counts') ? (
+            <TextLink label="Live gates" onPress={() => router.push({ pathname: '/(customer)/gate/live/[id]', params: { id: eventId } })} />
+          ) : null}
+          {event.can.includes('sales') || event.can.includes('refunds') ? (
+            <TextLink label={event.can.includes('sales') ? 'Sales' : 'Refunds'} onPress={() => router.push({ pathname: '/(customer)/gate/sales/[id]', params: { id: eventId } })} />
+          ) : null}
+          {event.can.includes('staff') ? (
+            <TextLink label="Staff" onPress={() => router.push({ pathname: '/(customer)/gate/staff/[id]', params: { id: eventId } })} />
           ) : null}
         </View>
       </View>
@@ -506,11 +631,13 @@ function Gate({ eventId }: { eventId: string }) {
             <View style={styles.foundText}>
               <Text style={styles.foundName}>{t.name}</Text>
               <Text style={styles.small}>{t.detail}</Text>
-              {!t.valid ? <Text style={styles.bad}>Cancelled</Text> : t.inToday ? <Text style={styles.amber}>{`Inside since ${timeText(t.inToday)}`}</Text> : null}
+              {!t.valid ? <Text style={styles.bad}>Cancelled</Text> : t.inToday ? (
+                <Text style={styles.amber}>{event.gate.exits && !t.inside ? `Came in at ${timeText(t.inToday)}, outside now` : `Inside since ${timeText(t.inToday)}`}</Text>
+              ) : null}
             </View>
-            {t.valid && !t.inToday ? (
+            {mayPass(t) ? (
               <View style={styles.letIn}>
-                <PrimaryButton label="Let in" loading={checkingIn === t.id} onPress={() => void checkIn(t)} />
+                <PrimaryButton label={way === 'out' ? 'Let out' : 'Let in'} loading={checkingIn === t.id} onPress={() => void pass(t)} />
               </View>
             ) : null}
           </View>
@@ -567,6 +694,10 @@ const styles = StyleSheet.create({
   found: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Brand.border },
   foundText: { flex: 1, gap: 2 },
   letIn: { width: 120 },
+  top: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two, gap: Spacing.two },
+  shift: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.two, borderRadius: Radius.md, backgroundColor: Brand.surfaceAlt },
+  place: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.four },
   foundName: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   bad: { ...Typography.caption, color: Brand.error },
   amber: { ...Typography.caption, color: Brand.warning },

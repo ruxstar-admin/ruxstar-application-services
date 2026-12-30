@@ -12,6 +12,7 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { WorkService } from '@/services/team-service';
+import { EventInvites } from '@/features/events/components/EventInvites';
 import { InviteCard } from '../components/InviteCard';
 import { ACCESS, payLine, permissionsLine } from '../lib/team';
 
@@ -29,6 +30,7 @@ export function WorkScreen() {
         {data ? (
           data.invites.length || data.places.length ? (
             <>
+              <EventInvites />
               {note ? <Text style={styles.note}>{note}</Text> : null}
               {data.invites.length ? (
                 <>
@@ -71,7 +73,9 @@ export function WorkScreen() {
               ) : null}
             </>
           ) : (
-            <EmptyState icon="briefcase-outline" title="No teams yet" message="When a business owner invites you by your username, it shows up here." />
+            <EventInvites
+              empty={<EmptyState icon="briefcase-outline" title="No teams yet" message="When a business owner or event organiser invites you by your username, it shows up here." />}
+            />
           )
         ) : null}
       </AsyncBoundary>

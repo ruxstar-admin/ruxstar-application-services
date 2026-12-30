@@ -203,6 +203,30 @@ function Dashboard({
           <Row icon="people-outline" title={copy.bookings} subtitle="Who booked, their answers, and who came in" onPress={() => router.push(paths.bookings)} />
         )}
         {open ? <Row icon="create-outline" title="Edit details" subtitle="Name, time, venue, ticket types and questions" onPress={() => router.push(paths.edit)} /> : null}
+        {event.status === 'live' ? (
+          <Row
+            icon="people-circle-outline"
+            title="Staff"
+            subtitle="Add people for this event and tick what they can do"
+            onPress={() => router.push({ pathname: '/(customer)/gate/staff/[id]', params: { id: event.id } })}
+          />
+        ) : null}
+        {event.status === 'live' && !event.online ? (
+          <Row
+            icon="pulse-outline"
+            title="Live gates"
+            subtitle="Who came in, who left and how many are inside now"
+            onPress={() => router.push({ pathname: '/(customer)/gate/live/[id]', params: { id: event.id } })}
+          />
+        ) : null}
+        {draft ? null : (
+          <Row
+            icon="cash-outline"
+            title="Sales and refunds"
+            subtitle="Money collected, and refunding a booking"
+            onPress={() => router.push({ pathname: '/(customer)/gate/sales/[id]', params: { id: event.id } })}
+          />
+        )}
         {event.status === 'live' && !event.online && event.business ? (
           <Row
             icon="shield-checkmark-outline"

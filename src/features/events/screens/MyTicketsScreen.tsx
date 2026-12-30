@@ -48,7 +48,7 @@ function OrderCard({ order, onPress }: { order: TicketOrder; onPress: () => void
         </Text>
         <View style={styles.row}>
           <Ionicons name="ticket-outline" size={14} color={Brand.textMuted} />
-          <Text style={styles.muted}>{order.tickets.length === 1 ? '1 ticket' : `${order.tickets.length} tickets`}</Text>
+          <Text style={styles.muted}>{`${order.tickets.length === 1 ? '1 ticket' : `${order.tickets.length} tickets`}${order.sharedBy ? ` · from ${order.sharedBy}` : ''}`}</Text>
           {order.status !== 'confirmed' || order.event.cancelled ? <Badge label={order.event.cancelled ? 'Event cancelled' : status.label} tone={order.event.cancelled ? 'error' : status.tone} /> : null}
         </View>
       </View>

@@ -4,7 +4,7 @@ import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { Feedback } from '@/lib/haptics';
 import type { EventCard } from '@/types/events';
-import { KIND_ICON, KIND_LABEL, dayText, hostName, placeLine, priceLine, timeText } from '../lib/events';
+import { FEW_LEFT, KIND_ICON, KIND_LABEL, dayText, hostName, placeLine, priceLine, timeText } from '../lib/events';
 
 /** A date block drawn over the poster: "16 NOV". */
 function DateTag({ iso }: { iso: string }) {
@@ -65,6 +65,7 @@ export function EventCardView({ event, onPress }: { event: EventCard; onPress: (
           </View>
           <Text style={[styles.price, event.free && styles.free]}>{price}</Text>
         </View>
+        {!event.soldOut && event.left <= FEW_LEFT ? <Text style={styles.few}>{`Only ${event.left} left`}</Text> : null}
       </View>
     </Pressable>
   );
@@ -88,4 +89,5 @@ const styles = StyleSheet.create({
   factText: { ...Typography.caption, fontSize: 12, color: Brand.textMuted },
   price: { ...Typography.bodyStrong, fontSize: 14, color: Brand.primarySoft, marginLeft: 'auto' },
   free: { color: Brand.success },
+  few: { ...Typography.caption, color: Brand.warning },
 });

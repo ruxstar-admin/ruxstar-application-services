@@ -8,14 +8,32 @@ import { Brand, Spacing } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { EventsService } from '@/services/events-service';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { TextLink } from '@/components/ui/TextLink';
+import { useAsyncResource } from '@/hooks/use-async-resource';
 import type { EventFilters, EventKind } from '@/types/events';
-import { KINDS, KIND_LABEL } from '../lib/events';
+import { KINDS, KIND_LABEL, WHEN_LABEL, istDays, whenRange, type When } from '../lib/events';
+import { EventAlerts } from './EventAlerts';
 import { EventCardView } from './EventCardView';
 
 type Kind = 'all' | EventKind;
 const KIND_CHIPS: { key: Kind; label: string }[] = [{ key: 'all', label: 'All events' }, ...KINDS.map((k) => ({ key: k, label: KIND_LABEL[k] }))];
 
-function Cards({ filters }: { filters: EventFilters }) {
+const WHEN_CHIPS = (Object.keys(WHEN_LABEL) as When[]).map((key) => ({ key, label: WHEN_LABEL[key] }));
+type Price = 'all' | 'free' | 'paid';
+const PRICE_CHIPS: { key: Price; label: string }[] = [
+  { key: 'all', label: 'Free and paid' },
+  { key: 'free', label: 'Free' },
+  { key: 'paid', label: 'Paid' },
+];
+const NO_DAY = '';
+
+function CreateEvent() {
+  const router = useRouter();
+  return <PrimaryButton label="Create event" variant="outline" onPress={() => router.push('/(customer)/events/new')} />;
+}
+
+function Cards({ filters, onReset }: { filters: EventFilters; onReset: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => EventsService.list(token, filters, cursor));
@@ -36,7 +54,8 @@ function Cards({ filters }: { filters: EventFilters }) {
   if (list.error && !list.items.length) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load events" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
-  const searching = Boolean(filters.q || filters.kind);
+  const filtered = Object.keys(filters).some((k) => k !== 'q');
+  const searching = filtered || Boolean(filters.q);
   return (
     <FlatList
       data={list.items}
@@ -51,11 +70,21 @@ function Cards({ filters }: { filters: EventFilters }) {
       initialNumToRender={4}
       windowSize={7}
       ListEmptyComponent={
-        <EmptyState
-          icon="calendar-outline"
-          title={searching ? 'No events match' : 'No events coming up'}
-          message={searching ? 'Try another kind or name.' : 'Concerts, matches and meetups on Ruxstar show up here as soon as they go on sale.'}
-        />
+        <View style={styles.empty}>
+          <EmptyState
+            icon="calendar-outline"
+            title={searching ? 'No events match' : 'No events coming up'}
+            message={
+              searching
+                ? 'Try fewer filters or another name, or get told when something new is on.'
+                : 'Concerts, matches and meetups on Ruxstar show up here as soon as they go on sale.'
+            }
+            actionLabel={filtered ? 'Reset filters' : undefined}
+            onAction={filtered ? onReset : undefined}
+          />
+          <CreateEvent />
+          <EventAlerts />
+        </View>
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
       renderItem={({ item }) => <EventCardView event={item} onPress={() => router.push({ pathname: '/(customer)/events/[id]', params: { id: item.id } })} />}
@@ -63,16 +92,48 @@ function Cards({ filters }: { filters: EventFilters }) {
   );
 }
 
-/** What's on, soonest first, for Discover: filter by kind; the search box matches titles and organisers. */
+/** What's on, soonest first, for Discover: filter by kind, date, college and price; the search box matches titles, organisers and cities. Same as the website. */
 export function EventResults({ q }: { q: string }) {
   const [kind, setKind] = useState<Kind>('all');
-  const filters: EventFilters = { ...(q ? { q } : {}), ...(kind !== 'all' ? { kind } : {}) };
+  const [when, setWhen] = useState<When>('any');
+  const [day, setDay] = useState(NO_DAY);
+  const [college, setCollege] = useState('all');
+  const [price, setPrice] = useState<Price>('all');
+  const token = useAuthToken();
+  const router = useRouter();
+  const { data: colleges } = useAsyncResource(() => EventsService.colleges(token));
+  const [days] = useState(() => [{ key: NO_DAY, label: 'Which day' }, ...istDays(120)]);
+  const filters: EventFilters = {
+    ...(q ? { q } : {}),
+    ...(kind !== 'all' ? { kind } : {}),
+    ...whenRange(when, day),
+    ...(college !== 'all' ? { institutionId: college } : {}),
+    ...(price !== 'all' ? { price } : {}),
+  };
+  const picked = kind !== 'all' || when !== 'any' || college !== 'all' || price !== 'all';
+  const reset = () => {
+    setKind('all');
+    setWhen('any');
+    setDay(NO_DAY);
+    setCollege('all');
+    setPrice('all');
+  };
   return (
     <>
       <DropdownRow>
         <Dropdown title="Kind of event" options={KIND_CHIPS} value={kind} onChange={setKind} />
+        <Dropdown title="When" options={WHEN_CHIPS} value={when} onChange={setWhen} />
+        {when === 'day' ? <Dropdown title="Which day" options={days} value={day} onChange={setDay} /> : null}
+        {colleges?.length ? (
+          <Dropdown title="College" options={[{ key: 'all', label: 'All colleges' }, ...colleges.map((c) => ({ key: c.id, label: c.name }))]} value={college} onChange={setCollege} />
+        ) : null}
+        <Dropdown title="Price" options={PRICE_CHIPS} value={price} onChange={setPrice} />
       </DropdownRow>
-      <Cards key={`${q}|${kind}`} filters={filters} />
+      <View style={styles.links}>
+        <TextLink label="Create event" onPress={() => router.push('/(customer)/events/new')} />
+        {picked ? <TextLink muted label="Clear filters" onPress={reset} /> : null}
+      </View>
+      <Cards key={JSON.stringify(filters)} filters={filters} onReset={reset} />
     </>
   );
 }
@@ -81,5 +142,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
   skeletons: { paddingHorizontal: Spacing.three, gap: Spacing.four },
   skeletonCard: { gap: Spacing.two },
+  empty: { gap: Spacing.three },
+  links: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing.three },
   footer: { paddingVertical: Spacing.three },
 });
