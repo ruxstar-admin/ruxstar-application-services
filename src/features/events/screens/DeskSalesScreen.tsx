@@ -117,7 +117,7 @@ function Sales({ eventId, version }: { eventId: string; version: number }) {
             <Stat label="Collected" value={money(data.collected)} />
             <Stat label="Refunded" value={money(data.refunded)} />
             <Stat label="Organiser’s share" value={money(data.share)} />
-            <Stat label={`Tickets, ${data.bookings} bookings`} value={data.tickets} />
+            <Stat label={`Tickets, ${data.bookings} booking${data.bookings === 1 ? '' : 's'}`} value={data.tickets} />
           </View>
           {data.tiers.map((t) => (
             <View key={t.id} style={styles.row}>

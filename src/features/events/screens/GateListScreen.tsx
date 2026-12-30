@@ -74,7 +74,7 @@ export function GateListScreen() {
             <EmptyState
               icon="qr-code-outline"
               title="No events to scan"
-              message="Events on sale show up here: your own, and ones where you’re a gate keeper. Online events have no tickets to scan."
+              message="Events on sale show up here: your own, and ones where you’re event staff. Online events have no tickets to scan."
             />
           }
           renderItem={({ item }) => <DeskRow event={item} onPress={() => router.push({ pathname: '/(customer)/gate/[id]', params: { id: item.id } })} />}

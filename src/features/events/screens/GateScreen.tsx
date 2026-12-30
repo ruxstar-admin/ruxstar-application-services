@@ -119,7 +119,7 @@ function Shift({ event, onChanged }: { event: DeskEvent; onChanged: () => void }
         </Text>
         {error ? <Text style={styles.bad}>{error}</Text> : null}
       </View>
-      <View style={styles.letIn}>
+      <View style={styles.shiftButton}>
         <PrimaryButton label={on ? 'End shift' : 'Start shift'} variant={on ? 'outline' : undefined} loading={busy} onPress={() => void flip()} />
       </View>
     </View>
@@ -694,6 +694,7 @@ const styles = StyleSheet.create({
   found: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Brand.border },
   foundText: { flex: 1, gap: 2 },
   letIn: { width: 120 },
+  shiftButton: { width: 148 },
   top: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two, gap: Spacing.two },
   shift: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.two, borderRadius: Radius.md, backgroundColor: Brand.surfaceAlt },
   place: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
