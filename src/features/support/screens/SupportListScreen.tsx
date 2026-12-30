@@ -10,11 +10,12 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
+import { openLink } from '@/lib/open-link';
 import { SupportService } from '@/services/support-service';
 import { useSupportPassStore } from '@/stores/support-pass-store';
 import { TicketRow } from '../components/parts';
 import { useSupportSession } from '../hooks/use-support-session';
-import { supportErrorText } from '../lib/support';
+import { SUPPORT_EMAIL, supportErrorText } from '../lib/support';
 
 /** The account-on-hold banner: why they're here and what they can still do. */
 function HoldNote({ message }: { message: string }) {
@@ -22,6 +23,22 @@ function HoldNote({ message }: { message: string }) {
     <View style={styles.hold}>
       <Ionicons name="alert-circle-outline" size={20} color={Brand.warning} />
       <Text style={styles.holdText}>{message}</Text>
+    </View>
+  );
+}
+
+/** The way to your own orders and bookings, where cancelling, reporting and refunds are. Same as the website. */
+function OrderHelp() {
+  const router = useRouter();
+  return (
+    <View style={styles.orders}>
+      <Text style={styles.ordersTitle}>Is it about an order?</Text>
+      <Text style={styles.muted}>Open it to cancel it, report a problem or see its refund.</Text>
+      <View style={styles.links}>
+        <TextLink label="Your orders" onPress={() => router.push('/(customer)/orders')} />
+        <TextLink label="Tickets and bookings" onPress={() => router.push('/(customer)/(tabs)/discover')} />
+      </View>
+      <TextLink muted label={`Or email ${SUPPORT_EMAIL}`} onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} />
     </View>
   );
 }
@@ -53,7 +70,14 @@ export function SupportListScreen() {
 
   const header = (
     <View style={styles.headerBlock}>
-      {hold && pass ? <HoldNote message={pass.message} /> : <Text style={styles.muted}>Questions about orders, payments, verification or your account. The Ruxstar team usually answers within a day.</Text>}
+      {hold && pass ? (
+        <HoldNote message={pass.message} />
+      ) : (
+        <>
+          <Text style={styles.muted}>Questions about orders, payments, verification or your account. The Ruxstar team usually answers within a day.</Text>
+          <OrderHelp />
+        </>
+      )}
     </View>
   );
 
@@ -103,7 +127,10 @@ export function SupportListScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Brand.bg },
   pad: { paddingHorizontal: Spacing.three },
-  headerBlock: { paddingBottom: Spacing.two },
+  headerBlock: { paddingBottom: Spacing.two, gap: Spacing.three },
+  orders: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.md, backgroundColor: Brand.surfaceAlt, alignItems: 'flex-start' },
+  ordersTitle: { ...Typography.bodyStrong, color: Brand.text },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.four },
   skeletons: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
   footerSpin: { paddingVertical: Spacing.three },

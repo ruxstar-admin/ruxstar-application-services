@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SUPPORT_EMAIL } from '@/features/support/lib/support';
+import { openLink } from '@/lib/open-link';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { AuthFormLayout } from '@/features/auth/components/AuthFormLayout';
 import { PhoneInput } from '@/features/auth/components/PhoneInput';
@@ -152,6 +154,10 @@ export function LoginScreen() {
         <Text style={styles.signupText}>New to Ruxstar? </Text>
         <TextLink muted label="Create account" onPress={() => router.replace('/(auth)/welcome')} />
       </View>
+      <View style={styles.helpRow}>
+        <Text style={styles.signupText}>Can’t log in? </Text>
+        <TextLink muted label={`Email ${SUPPORT_EMAIL}`} onPress={() => void openLink(`mailto:${SUPPORT_EMAIL}`)} />
+      </View>
     </AuthFormLayout>
   );
 }
@@ -162,5 +168,6 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end', marginTop: -Spacing.two },
   notice: { ...Typography.caption, color: Brand.success },
   signupRow: { flexDirection: 'row', justifyContent: 'center', marginTop: Spacing.three },
+  helpRow: { flexDirection: 'row', justifyContent: 'center' },
   signupText: { ...Typography.caption, color: Brand.textMuted },
 });

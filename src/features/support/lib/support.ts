@@ -78,6 +78,9 @@ export const supportRoutes = (hold: boolean) => ({
   create: (params: NewTicketParams = {}): Href => ({ pathname: hold ? '/(auth)/hold/new' : '/(customer)/support/new', params: { ...params } }),
 });
 
+/** Works when someone can't log in; the same address as the website's contact page. */
+export const SUPPORT_EMAIL = 'admin@ruxstar.com';
+
 export interface NewTicketParams {
   category?: SupportCategory;
   contextType?: SupportContextRef['type'];
