@@ -41,6 +41,7 @@ export function ProfileScreen() {
   const name = useAuthStore((s) => s.name) ?? '';
   const isVendor = useAuthStore((s) => s.roles.includes(ROLES.VENDOR));
   const isPartner = useAuthStore((s) => s.roles.includes(ROLES.DELIVERY));
+  const isTeam = useAuthStore((s) => s.roles.includes(ROLES.ADMIN) || s.roles.includes(ROLES.RUXSTAR_STAFF));
   const addRole = useAuthStore((s) => s.addRole);
   const { data, loading, error, reload } = useAsyncResource(() => ProfileService.getMe(token));
   useRefetchOnFocus(reload);
@@ -141,10 +142,10 @@ export function ProfileScreen() {
                 <View style={styles.grow}>
                   <PrimaryButton label="Edit profile" variant="outline" onPress={() => router.push('/(customer)/edit-profile')} />
                 </View>
-                {isVendor || isPartner ? (
+                {isVendor || isPartner || isTeam ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Shop and delivery"
+                    accessibilityLabel={isTeam ? 'Admin console and work' : 'Shop and delivery'}
                     onPress={() => {
                       Feedback.tap();
                       setWorkOpen(true);
@@ -212,6 +213,16 @@ export function ProfileScreen() {
               </Animated.View>
 
               <BottomSheet visible={workOpen} onClose={() => setWorkOpen(false)}>
+                {isTeam ? (
+                  <ListRow
+                    icon="shield-outline"
+                    title="Admin console"
+                    onPress={() => {
+                      setWorkOpen(false);
+                      router.dismissTo('/(admin)/(tabs)');
+                    }}
+                  />
+                ) : null}
                 {isVendor ? (
                   <ListRow
                     icon="storefront-outline"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -13,7 +13,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
 import { StaysService } from '@/services/stays-service';
@@ -24,12 +26,10 @@ import { useCampus, type Campus } from '../lib/campus';
 import { CampusPicker } from './CampusPicker';
 import { PropertyCardView } from './PropertyCardView';
 
-/** Waits this long after the last keystroke before filtering by city. */
-const CITY_DELAY_MS = 350;
 
 const KIND_CHIPS = [{ key: 'all', label: 'All kinds' }, ...KINDS.map((k) => ({ key: k, label: KIND_LABEL[k] }))] as const;
 
-function Cards({ query, filtered, campus }: { query: PropertiesQuery; filtered: boolean; campus: Campus | null }) {
+function Cards({ query, filtered, campus, onClear }: { query: PropertiesQuery; filtered: boolean; campus: Campus | null; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => StaysService.list(token, { ...query, ...(campus ? { campus: campus.id } : {}) }, cursor));
@@ -66,8 +66,7 @@ function Cards({ query, filtered, campus }: { query: PropertiesQuery; filtered: 
       ListEmptyComponent={
         <EmptyState
           icon="bed-outline"
-          title={filtered ? 'No places match' : 'No PGs or hostels yet'}
-          message={filtered ? 'Try another city, or fewer filters.' : 'PGs, hostels and co-living places show up here as soon as they open for reservations.'}
+          {...noMatches(Boolean(filtered), query.city, { match: 'No places match', hint: 'Try fewer filters.', none: 'No PGs or hostels yet', later: 'PGs, hostels and co-living places show up here as soon as they open for reservations.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -216,20 +215,14 @@ function FiltersSheet({
 }
 
 /** PGs, hostels and co-living for Discover: by kind and city up top, everything else in Filters. The search box matches names. */
-export function PropertyResults({ q }: { q: string }) {
+export function PropertyResults({ q, onClear }: { q: string; onClear: () => void }) {
   const token = useAuthToken();
   const facilities = useAsyncResource(() => StaysService.facilities(token), 'stays-facilities');
   const [kind, setKind] = useState<PropertyKind | 'all'>('all');
-  const [cityText, setCityText] = useState('');
-  const [city, setCity] = useState('');
+  const city = usePlaceCity();
   const [applied, setApplied] = useState<Applied>({ filters: NO_FILTERS, area: '', near: '' });
   const [open, setOpen] = useState(false);
   const campus = useCampus();
-
-  useEffect(() => {
-    const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [cityText]);
 
   const filters = { ...applied.filters, kind: kind === 'all' ? null : kind };
   const query = toQuery(filters, { q, city, area: applied.area, near: applied.near });
@@ -242,9 +235,6 @@ export function PropertyResults({ q }: { q: string }) {
         <Dropdown title="Kind of place" options={KIND_CHIPS} value={kind} onChange={setKind} />
       </DropdownRow>
       <View style={styles.bar}>
-        <View style={styles.city}>
-          <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
-        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={count ? `Filters, ${count} set` : 'Filters'}
@@ -261,7 +251,17 @@ export function PropertyResults({ q }: { q: string }) {
       <View style={styles.campus}>
         <CampusPicker />
       </View>
-      <Cards key={`${campus?.id ?? ''}|${key}`} query={query} filtered={Object.keys(query).length > 0} campus={campus} />
+      <Cards
+        key={`${campus?.id ?? ''}|${key}`}
+        query={query}
+        filtered={Object.keys(query).some((k) => k !== 'city')}
+        campus={campus}
+        onClear={() => {
+          setKind('all');
+          setApplied({ filters: NO_FILTERS, area: '', near: '' });
+          onClear();
+        }}
+      />
       <FiltersSheet
         visible={open}
         applied={applied}
@@ -278,7 +278,6 @@ export function PropertyResults({ q }: { q: string }) {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  city: { flex: 1 },
   campus: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   filters: {
     flexDirection: 'row',

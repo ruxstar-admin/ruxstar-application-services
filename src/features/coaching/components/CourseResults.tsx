@@ -5,7 +5,9 @@ import { Dropdown, DropdownRow } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { CoachingService } from '@/services/coaching-service';
 import type { CourseCategory, CourseFilters } from '@/types/coaching';
@@ -21,7 +23,7 @@ const WHERE_CHIPS: { key: Where; label: string }[] = [
 type Category = 'all' | CourseCategory;
 const CATEGORY_CHIPS: { key: Category; label: string }[] = [{ key: 'all', label: 'All subjects' }, ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] }))];
 
-function Cards({ filters }: { filters: CourseFilters }) {
+function Cards({ filters, onClear }: { filters: CourseFilters; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => CoachingService.list(token, filters, cursor));
@@ -42,7 +44,6 @@ function Cards({ filters }: { filters: CourseFilters }) {
   if (list.error && !list.items.length) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load courses" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
-  const searching = Boolean(filters.q || filters.category || filters.online !== undefined);
   return (
     <FlatList
       data={list.items}
@@ -59,8 +60,7 @@ function Cards({ filters }: { filters: CourseFilters }) {
       ListEmptyComponent={
         <EmptyState
           icon="school-outline"
-          title={searching ? 'No courses match' : 'No courses yet'}
-          message={searching ? 'Try another subject, or both in person and online.' : 'Tuition, music, dance and more show up here as soon as institutes open batches.'}
+          {...noMatches(Boolean(filters.q || filters.category || filters.online !== undefined), filters.city, { match: 'No courses match', hint: 'Try another subject, or both in person and online.', none: 'No courses yet', later: 'Tuition, music, dance and more show up here as soon as institutes open batches.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -70,11 +70,13 @@ function Cards({ filters }: { filters: CourseFilters }) {
 }
 
 /** Courses taking students, for Discover: in person or online, and by subject; the search box matches titles and institutes. */
-export function CourseResults({ q }: { q: string }) {
+export function CourseResults({ q, onClear }: { q: string; onClear: () => void }) {
+  const city = usePlaceCity();
   const [where, setWhere] = useState<Where>('all');
   const [category, setCategory] = useState<Category>('all');
   const filters: CourseFilters = {
     ...(q ? { q } : {}),
+    ...(city ? { city } : {}),
     ...(where !== 'all' ? { online: where === 'online' } : {}),
     ...(category !== 'all' ? { category } : {}),
   };
@@ -84,7 +86,15 @@ export function CourseResults({ q }: { q: string }) {
         <Dropdown title="In person or online" options={WHERE_CHIPS} value={where} onChange={setWhere} />
         <Dropdown title="Subject" options={CATEGORY_CHIPS} value={category} onChange={setCategory} />
       </DropdownRow>
-      <Cards key={`${q}|${where}|${category}`} filters={filters} />
+      <Cards
+        key={JSON.stringify(filters)}
+        filters={filters}
+        onClear={() => {
+          setWhere('all');
+          setCategory('all');
+          onClear();
+        }}
+      />
     </>
   );
 }

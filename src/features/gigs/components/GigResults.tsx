@@ -7,6 +7,7 @@ import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
 import { BarButton } from '@/features/store/components/StoreResults';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { GigsService } from '@/services/gigs-service';
@@ -16,7 +17,7 @@ import { GigCardView } from './GigCardView';
 /** Waits this long after the last keystroke before filtering by city. */
 const CITY_DELAY_MS = 350;
 
-function Cards({ query, filtered }: { query: GigsQuery; filtered: boolean }) {
+function Cards({ query, filtered, onClear }: { query: GigsQuery; filtered: boolean; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => GigsService.list(token, query, cursor));
@@ -53,8 +54,7 @@ function Cards({ query, filtered }: { query: GigsQuery; filtered: boolean }) {
       ListEmptyComponent={
         <EmptyState
           icon="briefcase-outline"
-          title={filtered ? 'No gigs match' : 'No gigs yet'}
-          message={filtered ? 'Try another category, city or word.' : 'Designers, editors, writers and more show their packages here as soon as they start.'}
+          {...noMatches(Boolean(filtered), undefined, { match: 'No gigs match', hint: 'Try another category, city or word.', none: 'No gigs yet', later: 'Designers, editors, writers and more show their packages here as soon as they start.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -64,7 +64,7 @@ function Cards({ query, filtered }: { query: GigsQuery; filtered: boolean }) {
 }
 
 /** Freelancers' gigs for Discover: a category, a city and your freelance orders. The search box matches titles and names. */
-export function GigResults({ q, categories }: { q: string; categories: readonly GigCategoryOption[] }) {
+export function GigResults({ q, categories, onClear }: { q: string; onClear: () => void; categories: readonly GigCategoryOption[] }) {
   const router = useRouter();
   const [category, setCategory] = useState('all');
   const [cityText, setCityText] = useState('');
@@ -85,11 +85,21 @@ export function GigResults({ q, categories }: { q: string; categories: readonly 
       </DropdownRow>
       <View style={styles.bar}>
         <View style={styles.city}>
-          <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
+          <InputField value={cityText} onChangeText={setCityText} placeholder="Freelancers in any city" autoCorrect={false} accessibilityLabel="City" />
         </View>
         <BarButton icon="receipt-outline" label="Orders" spoken="Your freelance orders" onPress={() => router.push({ pathname: '/(customer)/orders', params: { tab: 'freelance' } })} />
       </View>
-      <Cards key={JSON.stringify(query)} query={query} filtered={Object.keys(query).length > 0} />
+      <Cards
+        key={JSON.stringify(query)}
+        query={query}
+        filtered={Object.keys(query).length > 0}
+        onClear={() => {
+          setCategory('all');
+          setCityText('');
+          setCity('');
+          onClear();
+        }}
+      />
     </>
   );
 }

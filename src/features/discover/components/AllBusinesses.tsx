@@ -31,7 +31,9 @@ import { ShopService } from '@/services/shop-service';
 import { StaysService } from '@/services/stays-service';
 import { storeApi } from '@/services/store-service';
 import { TurfService } from '@/services/turf-service';
+import { usePlaceCity } from '@/stores/place-store';
 import type { BusinessModule } from '@/types/business';
+import { noMatches } from '../lib/no-matches';
 
 /** How many of each kind the All page shows before "See all". */
 const PER_SECTION = 3;
@@ -39,8 +41,8 @@ const PER_SECTION = 3;
 type Router = ReturnType<typeof useRouter>;
 
 /** The first few of one kind, and how to draw one. */
-function load(module: BusinessModule, token: string, q: string, router: Router): Promise<ReactNode[]> | null {
-  const query = q ? { q } : {};
+function load(module: BusinessModule, token: string, q: string, city: string, router: Router): Promise<ReactNode[]> | null {
+  const query = { ...(q ? { q } : {}), ...(city ? { city } : {}) };
   const first = <T,>(page: Promise<{ items: T[] }>) => page.then((p) => p.items.slice(0, PER_SECTION));
   switch (module) {
     case 'pod':
@@ -69,7 +71,7 @@ function load(module: BusinessModule, token: string, q: string, router: Router):
         items.map((s) => <StoreCardView key={s.id} store={s} module={module} onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: s.id } })} />),
       );
     case 'gigs':
-      return first(GigsService.list(token, query)).then((items) =>
+      return first(GigsService.list(token, q ? { q } : {})).then((items) =>
         items.map((g) => <GigCardView key={g.id} gig={g} onPress={() => router.push({ pathname: '/(customer)/gigs/[id]', params: { id: g.id } })} />),
       );
     case 'salon':
@@ -109,7 +111,8 @@ function Section({
 }) {
   const router = useRouter();
   const token = useAuthToken();
-  const { data, error, loading, reload } = useAsyncResource(() => load(module, token, q, router) ?? Promise.resolve([]), `${module}|${q}|${round}`);
+  const city = usePlaceCity();
+  const { data, error, loading, reload } = useAsyncResource(() => load(module, token, q, city, router) ?? Promise.resolve([]), `${module}|${q}|${city}|${round}`);
   const empty = !loading && !error && !data?.length;
   const settled = !loading || !!data;
   useEffect(() => {
@@ -148,6 +151,7 @@ export function AllBusinesses({
   q,
   header,
   onPick,
+  onClear,
 }: {
   modules: readonly BusinessModule[];
   /** Open to this person only as a tester or Ruxstar staff; their sections carry a Beta badge. */
@@ -156,7 +160,9 @@ export function AllBusinesses({
   /** Above the businesses, scrolling with them. */
   header?: ReactNode;
   onPick: (module: BusinessModule) => void;
+  onClear: () => void;
 }) {
+  const city = usePlaceCity();
   const [round, setRound] = useState(0);
   const [shown, setShown] = useState<Partial<Record<BusinessModule, boolean>>>({});
   const settled = modules.every((m) => shown[m] !== undefined);
@@ -178,8 +184,7 @@ export function AllBusinesses({
       {nothing ? (
         <EmptyState
           icon="storefront-outline"
-          title={q ? 'Nothing matches' : 'No businesses yet'}
-          message={q ? 'Try another name or city.' : 'Businesses on Ruxstar show up here as soon as they open.'}
+          {...noMatches(!!q, city, { match: 'Nothing matches', hint: 'Try another name.', none: 'No businesses yet', later: 'Businesses on Ruxstar show up here as soon as they open.' }, onClear)}
         />
       ) : null}
     </ScrollView>

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing } from '@/constants/theme';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { dayText } from '@/features/events/lib/events';
 import { stripDays } from '@/lib/booking/days';
@@ -15,8 +16,6 @@ import { HallsService } from '@/services/hall-service';
 import type { VenueFilters } from '@/types/halls';
 import { VenueCardView } from './VenueCardView';
 
-/** Waits this long after the last keystroke before filtering by city. */
-const CITY_DELAY_MS = 350;
 /** Days offered in the date filter. */
 const DATE_DAYS = 60;
 
@@ -29,7 +28,7 @@ const GUESTS = [
   { key: '1000', label: '1,000+ guests' },
 ] as const;
 
-function Cards({ filters }: { filters: VenueFilters }) {
+function Cards({ filters, onClear }: { filters: VenueFilters; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => HallsService.list(token, filters, cursor));
@@ -50,7 +49,6 @@ function Cards({ filters }: { filters: VenueFilters }) {
   if (list.error && !list.items.length) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load venues" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
-  const searching = Boolean(filters.q || filters.city || filters.guests || filters.date);
   return (
     <FlatList
       data={list.items}
@@ -67,8 +65,7 @@ function Cards({ filters }: { filters: VenueFilters }) {
       ListEmptyComponent={
         <EmptyState
           icon="business-outline"
-          title={searching ? 'No venues match' : 'No venues yet'}
-          message={searching ? 'Try another city, size or date.' : 'Function halls and banquets show up here as soon as they open for bookings.'}
+          {...noMatches(Boolean(filters.q || filters.guests || filters.date), filters.city, { match: 'No venues match', hint: 'Try another size, date or name.', none: 'No venues yet', later: 'Function halls and banquets show up here as soon as they open for bookings.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -78,20 +75,14 @@ function Cards({ filters }: { filters: VenueFilters }) {
 }
 
 /** Function halls and banquets taking bookings, for Discover: by city, guests and a free date; the search box matches names. */
-export function VenueResults({ q }: { q: string }) {
-  const [cityText, setCityText] = useState('');
-  const [city, setCity] = useState('');
+export function VenueResults({ q, onClear }: { q: string; onClear: () => void }) {
+  const city = usePlaceCity();
   const [guests, setGuests] = useState<(typeof GUESTS)[number]['key']>('any');
   const [date, setDate] = useState('any');
   const [dates] = useState(() => [
     { key: 'any', label: 'Any date' },
     ...stripDays(DATE_DAYS, Date.now()).map((d, i) => ({ key: d.key, label: i < 2 ? d.label : dayText(fromIst(d.key, '12:00')) })),
   ]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [cityText]);
 
   const filters: VenueFilters = {
     ...(q ? { q } : {}),
@@ -102,20 +93,24 @@ export function VenueResults({ q }: { q: string }) {
   return (
     <>
       <View style={styles.bar}>
-        <View style={styles.city}>
-          <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
-        </View>
         <Dropdown title="Guests" options={GUESTS} value={guests} onChange={setGuests} icon="people-outline" />
         <Dropdown title="Date" options={dates} value={date} onChange={setDate} icon="calendar-outline" />
       </View>
-      <Cards key={`${q}|${city}|${guests}|${date}`} filters={filters} />
+      <Cards
+        key={`${q}|${city}|${guests}|${date}`}
+        filters={filters}
+        onClear={() => {
+          setGuests('any');
+          setDate('any');
+          onClear();
+        }}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  city: { flex: 1 },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
   skeletons: { paddingHorizontal: Spacing.three, gap: Spacing.four },
   skeletonCard: { gap: Spacing.two },

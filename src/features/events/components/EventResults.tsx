@@ -13,6 +13,7 @@ import { TextLink } from '@/components/ui/TextLink';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import type { EventFilters, EventKind } from '@/types/events';
 import { KINDS, KIND_LABEL, WHEN_LABEL, istDays, whenRange, type When } from '../lib/events';
+import { usePlaceCity } from '@/stores/place-store';
 import { EventAlerts } from './EventAlerts';
 import { EventCardView } from './EventCardView';
 
@@ -54,8 +55,7 @@ function Cards({ filters, onReset }: { filters: EventFilters; onReset: () => voi
   if (list.error && !list.items.length) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load events" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
-  const filtered = Object.keys(filters).some((k) => k !== 'q');
-  const searching = filtered || Boolean(filters.q);
+  const filtered = Object.keys(filters).some((k) => k !== 'city');
   return (
     <FlatList
       data={list.items}
@@ -73,13 +73,13 @@ function Cards({ filters, onReset }: { filters: EventFilters; onReset: () => voi
         <View style={styles.empty}>
           <EmptyState
             icon="calendar-outline"
-            title={searching ? 'No events match' : 'No events coming up'}
+            title={filtered ? 'No events match' : filters.city ? `No events in ${filters.city} yet` : 'No events coming up'}
             message={
-              searching
+              filtered
                 ? 'Try fewer filters or another name, or get told when something new is on.'
                 : 'Concerts, matches and meetups on Ruxstar show up here as soon as they go on sale.'
             }
-            actionLabel={filtered ? 'Reset filters' : undefined}
+            actionLabel={filtered ? 'Clear filters' : undefined}
             onAction={filtered ? onReset : undefined}
           />
           <CreateEvent />
@@ -93,7 +93,8 @@ function Cards({ filters, onReset }: { filters: EventFilters; onReset: () => voi
 }
 
 /** What's on, soonest first, for Discover: filter by kind, date, college and price; the search box matches titles, organisers and cities. Same as the website. */
-export function EventResults({ q }: { q: string }) {
+export function EventResults({ q, onClear }: { q: string; onClear: () => void }) {
+  const city = usePlaceCity();
   const [kind, setKind] = useState<Kind>('all');
   const [when, setWhen] = useState<When>('any');
   const [day, setDay] = useState(NO_DAY);
@@ -105,6 +106,7 @@ export function EventResults({ q }: { q: string }) {
   const [days] = useState(() => [{ key: NO_DAY, label: 'Which day' }, ...istDays(120)]);
   const filters: EventFilters = {
     ...(q ? { q } : {}),
+    ...(city ? { city } : {}),
     ...(kind !== 'all' ? { kind } : {}),
     ...whenRange(when, day),
     ...(college !== 'all' ? { institutionId: college } : {}),
@@ -133,7 +135,14 @@ export function EventResults({ q }: { q: string }) {
         <TextLink label="Create event" onPress={() => router.push('/(customer)/events/new')} />
         {picked ? <TextLink muted label="Clear filters" onPress={reset} /> : null}
       </View>
-      <Cards key={JSON.stringify(filters)} filters={filters} onReset={reset} />
+      <Cards
+        key={JSON.stringify(filters)}
+        filters={filters}
+        onReset={() => {
+          reset();
+          onClear();
+        }}
+      />
     </>
   );
 }

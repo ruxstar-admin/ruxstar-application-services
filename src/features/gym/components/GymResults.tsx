@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Dropdown, DropdownRow, FilterButton } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing, Typography } from '@/constants/theme';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { GymService } from '@/services/gym-service';
 import type { GymFacility, GymFilters } from '@/types/gym';
@@ -15,8 +16,6 @@ import { FACILITIES, FACILITY } from '../lib/gym';
 import { locateMe } from '../lib/locate';
 import { GymCardView } from './GymCardView';
 
-/** Waits this long after the last keystroke before filtering by city. */
-const CITY_DELAY_MS = 350;
 const NEAR_KM = 10;
 
 const FACILITY_OPTIONS: { key: GymFacility | 'any'; label: string }[] = [{ key: 'any', label: 'Any facility' }, ...FACILITIES.map((f) => ({ key: f, label: FACILITY[f].label }))];
@@ -25,7 +24,7 @@ const WHO = [
   { key: 'women', label: 'Women only' },
 ] as const;
 
-function Cards({ filters }: { filters: GymFilters }) {
+function Cards({ filters, onClear }: { filters: GymFilters; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => GymService.list(token, filters, cursor));
@@ -47,7 +46,6 @@ function Cards({ filters }: { filters: GymFilters }) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load gyms" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
   const near = filters.lat !== undefined;
-  const searching = Boolean(filters.q || filters.city || filters.facility || filters.womenOnly || near);
   return (
     <FlatList
       data={list.items}
@@ -64,8 +62,7 @@ function Cards({ filters }: { filters: GymFilters }) {
       ListEmptyComponent={
         <EmptyState
           icon="barbell-outline"
-          title={near ? `No gyms within ${NEAR_KM} km` : searching ? 'No gyms match' : 'No gyms yet'}
-          message={near ? 'Turn off Near me to search by city instead.' : searching ? 'Try another city or facility.' : 'Gyms and fitness centres show up here as soon as they take members.'}
+          {...noMatches(Boolean(filters.q || filters.facility || filters.womenOnly || near), filters.city, { match: near ? `No gyms within ${NEAR_KM} km` : 'No gyms match', hint: near ? 'Turn off Near me to see your city instead.' : 'Try another facility or name.', none: 'No gyms yet', later: 'Gyms and fitness centres show up here as soon as they take members.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -75,19 +72,13 @@ function Cards({ filters }: { filters: GymFilters }) {
 }
 
 /** Gyms taking members, for Discover: by city or near the phone, a facility and women-only; the search box matches names. */
-export function GymResults({ q }: { q: string }) {
-  const [cityText, setCityText] = useState('');
-  const [city, setCity] = useState('');
+export function GymResults({ q, onClear }: { q: string; onClear: () => void }) {
+  const city = usePlaceCity();
   const [facility, setFacility] = useState<GymFacility | 'any'>('any');
   const [who, setWho] = useState<(typeof WHO)[number]['key']>('all');
   const [here, setHere] = useState<Point | null>(null);
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-
-  useEffect(() => {
-    const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [cityText]);
 
   const toggleNear = async () => {
     setNote(null);
@@ -101,32 +92,35 @@ export function GymResults({ q }: { q: string }) {
 
   const filters: GymFilters = {
     ...(q ? { q } : {}),
-    ...(city ? { city } : {}),
+    ...(city && !here ? { city } : {}),
     ...(facility !== 'any' ? { facility } : {}),
     ...(who === 'women' ? { womenOnly: true } : {}),
     ...(here ? { lat: here.lat, lng: here.lng, radiusKm: NEAR_KM } : {}),
   };
   return (
     <>
-      <View style={styles.bar}>
-        <View style={styles.city}>
-          <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
-        </View>
-      </View>
       <DropdownRow>
         <FilterButton label={locating ? 'Finding you…' : 'Near me'} active={!!here} onPress={toggleNear} icon="navigate-outline" />
         <Dropdown title="Facility" options={FACILITY_OPTIONS} value={facility} onChange={setFacility} icon="barbell-outline" />
         <Dropdown title="Who for" options={WHO} value={who} onChange={setWho} icon="people-outline" />
       </DropdownRow>
       {note ? <Text style={styles.note}>{note}</Text> : null}
-      <Cards key={`${q}|${city}|${facility}|${who}|${here ? `${here.lat},${here.lng}` : ''}`} filters={filters} />
+      <Cards
+        key={`${q}|${city}|${facility}|${who}|${here ? `${here.lat},${here.lng}` : ''}`}
+        filters={filters}
+        onClear={() => {
+          setFacility('any');
+          setWho('all');
+          setHere(null);
+          onClear();
+        }}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  city: { flex: 1 },
   note: { ...Typography.caption, color: Brand.warning, paddingHorizontal: Spacing.three },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
   skeletons: { paddingHorizontal: Spacing.three, gap: Spacing.four },

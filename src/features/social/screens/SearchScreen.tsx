@@ -4,8 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListRow } from '@/components/ui/ListRow';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -18,8 +20,16 @@ import type { RecentPerson } from '../lib/recent-people';
 const DEBOUNCE_MS = 350;
 const MIN_QUERY = 2;
 
+type Kind = 'all' | 'people' | 'vendors';
+const KINDS = [
+  { key: 'all', label: 'Everyone' },
+  { key: 'people', label: 'People' },
+  { key: 'vendors', label: 'Vendors' },
+] as const satisfies readonly { key: Kind; label: string }[];
+
 interface Outcome {
   term: string;
+  kind: Kind;
   people: Profile[];
   failed: boolean;
 }
@@ -36,6 +46,9 @@ export function SearchScreen() {
   const recent = useRecentPeople();
   const [query, setQuery] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [kind, setKind] = useState<Kind>('all');
+  const only = kind === 'all' ? undefined : kind;
+  const [attempt, setAttempt] = useState(0);
 
   const term = query.trim();
   const searchable = term.length >= MIN_QUERY;
@@ -44,29 +57,30 @@ export function SearchScreen() {
     if (!searchable) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      ProfileService.search(token, term)
-        .then((people) => !cancelled && setOutcome({ term, people, failed: false }))
-        .catch(() => !cancelled && setOutcome({ term, people: [], failed: true }));
+      ProfileService.search(token, term, only)
+        .then((people) => !cancelled && setOutcome({ term, kind, people, failed: false }))
+        .catch(() => !cancelled && setOutcome({ term, kind, people: [], failed: true }));
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [searchable, term, token]);
+  }, [searchable, term, token, kind, only, attempt]);
 
-  // Before typing, list the newest members. Loaded once; a failure just leaves the hint.
-  const [newest, setNewest] = useState<Profile[] | null>(null);
+  // Before typing, list the newest members. A failure just leaves the hint.
+  const [listed, setListed] = useState<{ kind: Kind; people: Profile[] } | null>(null);
+  const newest = listed?.kind === kind ? listed.people : null;
   useEffect(() => {
     let cancelled = false;
-    ProfileService.search(token)
-      .then((people) => !cancelled && setNewest(people))
-      .catch(() => !cancelled && setNewest([]));
+    ProfileService.search(token, undefined, only)
+      .then((people) => !cancelled && setListed({ kind, people }))
+      .catch(() => !cancelled && setListed({ kind, people: [] }));
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, kind, only]);
 
-  const current = searchable && outcome?.term === term ? outcome : null;
+  const current = searchable && outcome?.term === term && outcome.kind === kind ? outcome : null;
   const loading = searchable ? !current : newest === null;
   const results = searchable ? (current?.people ?? []) : (newest ?? []);
   const showRecent = !searchable && recent.people.length > 0;
@@ -117,13 +131,16 @@ export function SearchScreen() {
           style={styles.input}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search people"
+          placeholder="Search people and vendors"
           placeholderTextColor={Brand.textFaint}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
-          accessibilityLabel="Search people"
+          accessibilityLabel="Search people and vendors"
         />
+      </View>
+      <View style={styles.kinds}>
+        <SegmentedTabs options={KINDS} value={kind} onChange={setKind} />
       </View>
 
       {loading ? (
@@ -153,6 +170,7 @@ export function SearchScreen() {
               leading={<Avatar name={item.name} uri={item.avatarUrl} size={40} />}
               title={item.name}
               subtitle={subtitleOf(item)}
+              right={item.badges.includes('vendor') ? <Badge label="Vendor" /> : undefined}
               onPress={() => open({ id: item.id, name: item.name, username: item.username, avatarUrl: item.avatarUrl, city: item.city })}
             />
           )}
@@ -160,9 +178,12 @@ export function SearchScreen() {
             showRecent ? null : !searchable ? (
               <EmptyState icon="search-outline" title="Find people on Ruxstar" message="Search by name or @username." />
             ) : current?.failed ? (
-              <EmptyState icon="cloud-offline-outline" title="Search failed" message="Check your connection and try again." />
+              <EmptyState icon="cloud-offline-outline" title="Search failed" message="Check your connection and try again." actionLabel="Try again" onAction={() => {
+                setOutcome(null);
+                setAttempt((n) => n + 1);
+              }} />
             ) : (
-              <EmptyState icon="sad-outline" title="No one found" message={`Nobody matched "${term}".`} />
+              <EmptyState icon="sad-outline" title={kind === 'vendors' ? 'No vendors found' : 'No one found'} message={`Nobody matched "${term}".`} />
             )
           }
         />
@@ -185,6 +206,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.surfaceAlt,
   },
   input: { flex: 1, ...Typography.body, color: Brand.text, paddingVertical: 0 },
+  kinds: { paddingHorizontal: Spacing.three },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five },
   section: { ...Typography.overline, color: Brand.textMuted, paddingBottom: Spacing.two },
   recent: { paddingBottom: Spacing.three },

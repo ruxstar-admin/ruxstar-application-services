@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Dropdown, DropdownRow } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
 import { storeApi } from '@/services/store-service';
@@ -21,8 +22,6 @@ import { useCart } from '../stores/cart-store';
 import { ProductGrid } from './ProductGrid';
 import { StoreCardView } from './StoreCardView';
 
-/** Waits this long after the last keystroke before filtering by city. */
-const CITY_DELAY_MS = 350;
 
 const KIND_CHIPS: Record<StoreModule, { key: string; label: string }[]> = {
   shop: [{ key: 'all', label: 'All shops' }, ...STORE_TYPES.map((t) => ({ key: t, label: storeTypeLabel(t) }))],
@@ -34,7 +33,7 @@ const EMPTY: Record<StoreModule, { title: string; message: string }> = {
   grocery: { title: 'No grocery stores yet', message: 'Stores near you that deliver in slots or let you pick up show up here as soon as they open.' },
 };
 
-function Cards({ module, query, filtered }: { module: StoreModule; query: StoresQuery; filtered: boolean }) {
+function Cards({ module, query, onClear }: { module: StoreModule; query: StoresQuery; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => storeApi(module).list(token, query, cursor));
@@ -71,8 +70,7 @@ function Cards({ module, query, filtered }: { module: StoreModule; query: Stores
       ListEmptyComponent={
         <EmptyState
           icon={STORE_WORDS[module].icon}
-          title={filtered ? `No ${STORE_WORDS[module].places} match` : EMPTY[module].title}
-          message={filtered ? 'Try another city, kind or name.' : EMPTY[module].message}
+          {...noMatches(Boolean(query.q || query.type), query.city, { match: `No ${STORE_WORDS[module].places} match`, hint: 'Try another kind or name.', none: EMPTY[module].title, later: EMPTY[module].message }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -103,19 +101,13 @@ export function BarButton({ icon, label, spoken, onPress }: { icon: keyof typeof
  * Local shops or grocery stores for Discover: kind chips, city, the cart and your orders. The search box matches store names;
  * for groceries, picking an aisle shows its products across stores instead.
  */
-export function StoreResults({ q, module = 'shop' }: { q: string; module?: StoreModule }) {
+export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onClear: () => void; module?: StoreModule }) {
   const router = useRouter();
   const { cart } = useCart(module);
   const categories = useGroceryCategories(module === 'grocery');
   const [kind, setKind] = useState('all');
   const [aisle, setAisle] = useState('all');
-  const [cityText, setCityText] = useState('');
-  const [city, setCity] = useState('');
-
-  useEffect(() => {
-    const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [cityText]);
+  const city = usePlaceCity();
 
   const where = { ...(q ? { q } : {}), ...(city.length >= 2 ? { city } : {}) };
   const query: StoresQuery = { ...where, ...(kind !== 'all' ? { type: kind } : {}) };
@@ -129,9 +121,6 @@ export function StoreResults({ q, module = 'shop' }: { q: string; module?: Store
         {module === 'grocery' && categories?.length ? <Dropdown title="Aisle" icon="basket-outline" options={aisles} value={aisle} onChange={setAisle} /> : null}
       </DropdownRow>
       <View style={styles.bar}>
-        <View style={styles.city}>
-          <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
-        </View>
         <BarButton icon="cart-outline" label={count ? String(count) : 'Cart'} spoken={count ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart, empty'} onPress={() => router.push(STORE_PATHS[module].cart)} />
         <BarButton
           icon="receipt-outline"
@@ -145,7 +134,15 @@ export function StoreResults({ q, module = 'shop' }: { q: string; module?: Store
           <ProductGrid key={JSON.stringify([where, aisle])} module={module} query={{ ...where, category: aisle, inStock: true }} searching={!!q || !!city} across />
         </ScrollView>
       ) : (
-        <Cards key={JSON.stringify(query)} module={module} query={query} filtered={Object.keys(query).length > 0} />
+        <Cards
+          key={JSON.stringify(query)}
+          module={module}
+          query={query}
+          onClear={() => {
+            setKind('all');
+            onClear();
+          }}
+        />
       )}
     </>
   );
@@ -153,7 +150,6 @@ export function StoreResults({ q, module = 'shop' }: { q: string; module?: Store
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  city: { flex: 1 },
   barButton: {
     flexDirection: 'row',
     alignItems: 'center',

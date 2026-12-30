@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { InputField } from '@/components/ui/InputField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { noMatches } from '@/features/discover/lib/no-matches';
 import { useAuthToken } from '@/hooks/use-auth-token';
+import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
 import { appointmentsOf } from '@/services/appointment-service';
@@ -16,8 +17,6 @@ import type { PlaceFilters } from '@/types/appointments';
 import { kindFilter, PLACE_KINDS, type PlaceKind } from '../lib/appointments';
 import { PlaceCardView } from './PlaceCardView';
 
-/** Waits this long after the last keystroke before filtering by city. */
-const CITY_DELAY_MS = 350;
 /** Women or men also finds unisex salons. */
 const FOR = [
   { key: 'all', label: 'Everyone' },
@@ -25,7 +24,7 @@ const FOR = [
   { key: 'men', label: 'Men' },
 ] as const;
 
-function Cards({ kind, filters }: { kind: PlaceKind; filters: PlaceFilters }) {
+function Cards({ kind, filters, onClear }: { kind: PlaceKind; filters: PlaceFilters; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const { module, places, icon, noneYet } = PLACE_KINDS[kind];
@@ -47,7 +46,6 @@ function Cards({ kind, filters }: { kind: PlaceKind; filters: PlaceFilters }) {
   if (list.error && !list.items.length) {
     return <EmptyState icon="cloud-offline-outline" title={`Could not load ${places}`} message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
-  const searching = Boolean(filters.q || filters.category || filters.city || filters.audience);
   return (
     <FlatList
       data={list.items}
@@ -64,8 +62,7 @@ function Cards({ kind, filters }: { kind: PlaceKind; filters: PlaceFilters }) {
       ListEmptyComponent={
         <EmptyState
           icon={icon}
-          title={searching ? `No ${places} match` : `No ${places} yet`}
-          message={searching ? 'Try another category, city or name.' : noneYet}
+          {...noMatches(Boolean(filters.q || filters.category || filters.audience), filters.city, { match: `No ${places} match`, hint: 'Try another category or name.', none: `No ${places} yet`, later: noneYet }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -83,20 +80,21 @@ export function PlaceResults({
   kinds,
   onKind,
   q,
+  onClear,
 }: {
   kind: PlaceKind;
   /** The ones open to this person, in the order shown. */
   kinds: readonly PlaceKind[];
   onKind: (kind: PlaceKind) => void;
   q: string;
+  onClear: () => void;
 }) {
   const { module, label } = PLACE_KINDS[kind];
   const token = useAuthToken();
   const categories = useAsyncResource(() => appointmentsOf(module).categories(token), `${module}-categories`);
   const [category, setCategory] = useState('all');
   const [audience, setAudience] = useState<(typeof FOR)[number]['key']>('all');
-  const [cityText, setCityText] = useState('');
-  const [city, setCity] = useState('');
+  const city = usePlaceCity();
 
   const [seen, setSeen] = useState(kind);
   if (seen !== kind) {
@@ -104,11 +102,6 @@ export function PlaceResults({
     setCategory('all');
     setAudience('all');
   }
-
-  useEffect(() => {
-    const t = setTimeout(() => setCity(cityText.trim()), CITY_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [cityText]);
 
   const services = [{ key: 'all', label: module === 'salon' ? 'All services' : 'All specialities' }, ...(categories.data ?? []).map((c) => ({ key: c.key, label: c.name }))];
   const filters: PlaceFilters = {
@@ -147,13 +140,19 @@ export function PlaceResults({
         {label}
       </Text>
       <View style={styles.bar}>
-        <View style={styles.city}>
-          <InputField value={cityText} onChangeText={setCityText} placeholder="Any city" autoCorrect={false} accessibilityLabel="City" />
-        </View>
         <Dropdown title={module === 'salon' ? 'Service' : 'Speciality'} options={services} value={category} onChange={setCategory} />
         {module === 'salon' ? <Dropdown title="For" options={FOR} value={audience} onChange={setAudience} /> : null}
       </View>
-      <Cards key={`${kind}|${q}|${category}|${audience}|${city}`} kind={kind} filters={filters} />
+      <Cards
+        key={`${kind}|${q}|${category}|${audience}|${city}`}
+        kind={kind}
+        filters={filters}
+        onClear={() => {
+          setCategory('all');
+          setAudience('all');
+          onClear();
+        }}
+      />
     </>
   );
 }
@@ -177,7 +176,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   heading: { ...Typography.bodyStrong, fontSize: 17, color: Brand.text, paddingHorizontal: Spacing.three },
   bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  city: { flex: 1 },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
   skeletons: { paddingHorizontal: Spacing.three, gap: Spacing.four },
   skeletonCard: { gap: Spacing.two },

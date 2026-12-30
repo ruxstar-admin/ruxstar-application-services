@@ -131,6 +131,7 @@ export function MoreScreen() {
           </TileCard>
         ))}
         <View style={styles.logOut}>
+          <ListRow icon="home-outline" title="Open Ruxstar app" subtitle="Feed, Discover, orders and your profile" onPress={() => router.push('/(customer)/(tabs)')} />
           <ListRow icon="log-out-outline" title="Log out" destructive onPress={() => setConfirming(true)} />
         </View>
       </ScrollView>

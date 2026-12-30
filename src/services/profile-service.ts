@@ -94,8 +94,8 @@ export const ProfileService = {
   getUser: async (token: string, ref: string) =>
     fromPublic(await apiGet<PublicProfileResponse>(`/v1/account/profiles/${encodeURIComponent(ref)}`, token)),
   /** People whose username, or a word of whose name, starts with `q`; the newest members without `q`. Never includes you. */
-  search: async (token: string, q?: string) =>
-    (await apiGet<PublicProfileResponse[]>('/v1/account/profiles', token, { q })).map(fromPublic),
+  search: async (token: string, q?: string, kind?: 'people' | 'vendors') =>
+    (await apiGet<PublicProfileResponse[]>('/v1/account/profiles', token, { q, kind })).map(fromPublic),
   /** A JPEG the app has already shrunk. The API crops it square and stores a WebP. */
   setPhoto: async (token: string, jpeg: Uint8Array<ArrayBuffer>) =>
     toProfile(await apiPutBytes<AuthUser>('/v1/account/me/photo', { data: jpeg, type: 'image/jpeg' }, token)),
@@ -107,6 +107,8 @@ export const ProfileService = {
   /** `attribution` must be shown wherever a looked-up city is shown. */
   cityAt: (token: string, lat: number, lng: number) =>
     apiGet<{ city: string | null; attribution: string }>('/v1/account/city', token, { lat, lng }),
+  /** The city a PIN code is in; null when the map doesn't know it. */
+  cityOfPin: (token: string, pincode: string) => apiGet<{ city: string | null; attribution: string }>('/v1/account/city/by-pin', token, { pincode }),
   /** Signs out every other device. */
   changePassword: (token: string, currentPassword: string, newPassword: string) =>
     apiPost<{ done: true }>('/v1/account/password', { currentPassword, newPassword }, token),

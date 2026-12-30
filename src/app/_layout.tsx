@@ -32,7 +32,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /** Signed-in users land in the user app; vendors enter their portal from Profile (roles stack on one account). */
 const HOME = '/(customer)/(tabs)';
-/** Admins and Ruxstar staff get only the console (decision 42). */
+/** Admins and Ruxstar staff start in the console, and can open the rest of the app from its More tab. */
 const CONSOLE = '/(admin)/(tabs)';
 
 /** Renderless — controls all navigation after app start. See CLAUDE.md §6. */
@@ -42,6 +42,8 @@ function AuthGuard() {
   const navState = useRootNavigationState();
   const { isAuthenticated, roles, _hasHydrated, setHasHydrated } = useAuthStore();
   const forcedHydration = useRef(false);
+  /** Staff are taken to the console once each time they sign in or start the app; after that they move freely. */
+  const landed = useRef(false);
 
   useEffect(() => {
     if (_hasHydrated || forcedHydration.current) return;
@@ -62,16 +64,19 @@ function AuthGuard() {
     const inNamedGroup = inAuthGroup || inCustomerGroup || inVendorGroup || inAdminGroup;
     const team = roles.includes(ROLES.ADMIN) || roles.includes(ROLES.RUXSTAR_STAFF);
 
+    if (!isAuthenticated) landed.current = false;
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/welcome');
       return;
     }
 
     if (isAuthenticated && team) {
-      if (!inAdminGroup) {
+      const start = !landed.current || !inNamedGroup || inAuthGroup;
+      landed.current = true;
+      if (start && !inAdminGroup) {
         consumePendingLoginRoute();
         router.replace(CONSOLE as never);
-      }
+      } else if (inVendorGroup && !roles.includes(ROLES.VENDOR)) router.replace(HOME as never);
       return;
     }
 

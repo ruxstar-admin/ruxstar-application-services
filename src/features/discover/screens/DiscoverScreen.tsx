@@ -18,6 +18,8 @@ import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { AllBusinesses } from '../components/AllBusinesses';
 import { CategoryGrid } from '../components/CategoryGrid';
+import { PlacePicker } from '../components/PlacePicker';
+import { noMatches } from '../lib/no-matches';
 import { NearestShopCard } from '@/features/pod/components/NearestShopCard';
 import { ShopCardView } from '@/features/pod/components/ShopCardView';
 import { PropertyResults } from '@/features/stays/components/PropertyResults';
@@ -29,6 +31,7 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
 import { ShopService } from '@/services/shop-service';
+import { usePlaceCity } from '@/stores/place-store';
 import type { BusinessModule, PodProduct } from '@/types/business';
 import type { ShopFilters } from '@/types/shop';
 
@@ -54,7 +57,7 @@ const HOSPITAL_HINT = { placeholder: 'Hospital or business', label: 'Search hosp
 type Filter = 'all' | PodProduct;
 type Category = 'all' | BusinessModule;
 
-function Results({ filters }: { filters: ShopFilters }) {
+function Results({ filters, onClear }: { filters: ShopFilters; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const list = usePaginated((cursor) => ShopService.list(token, filters, cursor));
@@ -76,7 +79,6 @@ function Results({ filters }: { filters: ShopFilters }) {
     return <EmptyState icon="cloud-offline-outline" title="Could not load shops" message="Check your connection and try again." actionLabel="Try again" onAction={list.retry} />;
   }
 
-  const searching = Boolean(filters.q || filters.product);
   return (
     <FlatList
       data={list.items}
@@ -92,8 +94,7 @@ function Results({ filters }: { filters: ShopFilters }) {
       ListEmptyComponent={
         <EmptyState
           icon="print-outline"
-          title={searching ? 'No shops match' : 'No print shops yet'}
-          message={searching ? 'Try another product or name.' : 'Print shops on Ruxstar show up here as soon as they open.'}
+          {...noMatches(Boolean(filters.q || filters.product), filters.city, { match: 'No shops match', hint: 'Try another product or name.', none: 'No print shops yet', later: 'Print shops on Ruxstar show up here as soon as they open.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -133,6 +134,13 @@ export function DiscoverScreen() {
   /** Within clinics: hospitals only. */
   const [hospitals, setHospitals] = useState(false);
   const [product, setProduct] = useState<Filter>('all');
+  const city = usePlaceCity();
+  /** Clears the search and what they print; the city stays. */
+  const clearSearch = () => {
+    setText('');
+    setQ('');
+    setProduct('all');
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
@@ -172,7 +180,7 @@ export function DiscoverScreen() {
     { key: 'all', label: 'All print' },
     ...(catalog.data?.podProducts ?? []).map((p) => ({ key: p.id, label: p.label })),
   ];
-  const filters: ShopFilters = { ...(q ? { q } : {}), ...(category === 'pod' && product !== 'all' ? { product } : {}) };
+  const filters: ShopFilters = { ...(city ? { city } : {}), ...(q ? { q } : {}), ...(category === 'pod' && product !== 'all' ? { product } : {}) };
 
   const pickCategory = (next: Category) => {
     setCategory(next);
@@ -218,6 +226,7 @@ export function DiscoverScreen() {
         <HeaderButton label="Payments" spoken="Your payments" onPress={() => router.push('/(customer)/payments')} />
       </ScrollView>
       <View style={styles.search}>
+        <PlacePicker />
         <InputField
           value={text}
           onChangeText={setText}
@@ -247,26 +256,26 @@ export function DiscoverScreen() {
           onAction={printOpen ? () => pickCategory('pod') : undefined}
         />
       ) : category === 'events' ? (
-        <EventResults q={q} />
+        <EventResults q={q} onClear={clearSearch} />
       ) : category === 'coaching' ? (
-        <CourseResults q={q} />
+        <CourseResults q={q} onClear={clearSearch} />
       ) : category === 'turf' ? (
-        <GroundResults q={q} />
+        <GroundResults q={q} onClear={clearSearch} />
       ) : category === 'stays' ? (
-        <PropertyResults q={q} />
+        <PropertyResults q={q} onClear={clearSearch} />
       ) : category === 'shop' ? (
-        <StoreResults key="shop" q={q} />
+        <StoreResults key="shop" q={q} onClear={clearSearch} />
       ) : category === 'salon' || category === 'clinic' ? (
-        <PlaceResults kind={placeKind} kinds={placeKinds(placeKind, (m) => (m === 'salon' ? salonOpen : clinicOpen))} onKind={pickPlaceKind} q={q} />
+        <PlaceResults kind={placeKind} kinds={placeKinds(placeKind, (m) => (m === 'salon' ? salonOpen : clinicOpen))} onKind={pickPlaceKind} q={q} onClear={clearSearch} />
       ) : category === 'halls' ? (
-        <VenueResults q={q} />
+        <VenueResults q={q} onClear={clearSearch} />
       ) : category === 'gym' ? (
-        <GymResults q={q} />
+        <GymResults q={q} onClear={clearSearch} />
       ) : category === 'grocery' ? (
-        <StoreResults key="grocery" module="grocery" q={q} />
+        <StoreResults key="grocery" module="grocery" q={q} onClear={clearSearch} />
       ) : category === 'gigs' ? (
         gigs.data ? (
-          <GigResults q={q} categories={gigs.data.categories} />
+          <GigResults q={q} onClear={clearSearch} categories={gigs.data.categories} />
         ) : gigs.error ? (
           <EmptyState icon="cloud-offline-outline" title="Could not load freelancers" message="Check your connection and try again." actionLabel="Try again" onAction={gigs.reload} />
         ) : (
@@ -275,13 +284,14 @@ export function DiscoverScreen() {
           </View>
         )
       ) : category === 'pod' ? (
-        <Results key={`${q}|${product}`} filters={filters} />
+        <Results key={`${q}|${product}|${city}`} filters={filters} onClear={clearSearch} />
       ) : catalog.data ? (
         <AllBusinesses
           modules={browsable}
           beta={beta}
           q={q}
           onPick={pickCategory}
+          onClear={clearSearch}
           header={<CategoryGrid modules={categories.filter((c) => c.live).map((c) => c.module)} beta={beta} onPick={pickCategory} />}
         />
       ) : catalog.error ? (
@@ -312,7 +322,7 @@ const styles = StyleSheet.create({
   },
   headerLabel: { ...Typography.caption, color: Brand.text },
   pressed: { opacity: 0.7 },
-  search: { paddingHorizontal: Spacing.three },
+  search: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   filters: { gap: Spacing.two },
   clear: { marginLeft: 'auto' },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
