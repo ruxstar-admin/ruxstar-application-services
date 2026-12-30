@@ -99,11 +99,12 @@ export function progressOf(order: Pick<Order, 'status' | 'timeline'> & { method?
 }
 
 /** "Size XL · Double-sided · Colour" */
-export function choiceLine(order: Pick<Order, 'options' | 'colour'>): string {
+export function choiceLine(order: Pick<Order, 'options' | 'colour'> & { price?: Pick<OrderPrice, 'parts'> }): string {
   const parts = Object.entries(order.options).map(([option, value]) =>
     option === 'doubleSided' ? value : `${OPTION_LABELS[option] ?? option} ${value}`,
   );
-  if (order.colour) parts.push(order.colour === 'bw' ? 'Black & white' : 'Colour');
+  const mixed = order.price?.parts?.some((p) => p.what === 'bw') && order.price.parts.some((p) => p.what === 'color');
+  if (order.colour) parts.push(mixed ? 'Colour and black & white pages' : order.colour === 'bw' ? 'Black & white' : 'Colour');
   return parts.join(' · ');
 }
 
@@ -114,12 +115,16 @@ export const quantityLine = (order: Pick<Order, 'pricing' | 'quantity' | 'produc
 const optionLine = (option: string, value: string) => (option === 'doubleSided' ? value : `${OPTION_LABELS[option] ?? option} ${value}`);
 
 /** Itemised lines for a price, in paise. A coupon's line is `negative`: it comes off the items. */
+/** "3 colour pages × ₹10" */
+const partLine = (p: NonNullable<OrderPrice['parts']>[number]) =>
+  `${p.units} ${p.what === 'cover' ? (p.units === 1 ? 'cover' : 'covers') : `${p.what === 'bw' ? 'black & white' : 'colour'} ${p.units === 1 ? 'page' : 'pages'}`} × ${money(p.unitPrice)}`;
+
 export function priceLines(price: OrderPrice, pricing: 'per_unit' | 'per_page') {
   const unit = pricing === 'per_page' ? (price.units === 1 ? 'page' : 'pages') : price.units === 1 ? 'piece' : 'pieces';
   const per = pricing === 'per_page' ? 'page' : 'piece';
-  const lines: { label: string; amount: number; negative?: boolean; text?: string }[] = [
-    { label: `${price.units} ${unit} × ${money(price.unitPrice)}`, amount: price.units * price.unitPrice },
-  ];
+  const lines: { label: string; amount: number; negative?: boolean; text?: string }[] = price.parts?.length
+    ? price.parts.map((p) => ({ label: partLine(p), amount: p.units * p.unitPrice }))
+    : [{ label: `${price.units} ${unit} × ${money(price.unitPrice)}`, amount: price.units * price.unitPrice }];
   if (price.extras?.length) {
     for (const e of price.extras) lines.push({ label: `${optionLine(e.option, e.value)}, ${money(e.price)} a ${per}`, amount: price.units * e.price });
   } else if (price.extrasPerUnit) lines.push({ label: `Extras, ${money(price.extrasPerUnit)} each`, amount: price.units * price.extrasPerUnit });

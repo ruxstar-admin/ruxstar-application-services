@@ -15,6 +15,32 @@ export interface PrintFile {
   pageRange?: string;
   /** A password-protected PDF: pages can't be chosen, so all of them print. */
   locked?: boolean;
+  /** Pages of the file as it opens to print in colour; the rest are black and white. Left out: the order's colour. */
+  colourPages?: string;
+  /** Set on a book's outer cover. */
+  cover?: {
+    colour: 'bw' | 'color';
+    binding: string;
+    doubleSided: boolean;
+    first: 'pdf' | 'insert' | 'replace';
+    spine: { text: string; direction: 'down' | 'up'; widthMm: number } | null;
+  };
+}
+
+/** A document's confirmed page design. Order `files`: the file itself, or the book and cover made from it. */
+export interface PrintDesign {
+  mode: 'bw' | 'color' | 'smart';
+  pageRange: string | null;
+  colourPages: string;
+  book: { binding: string; doubleSided: boolean } | null;
+  files: PrintFile[];
+}
+
+/** Lets the design page work on one file without signing in. Works for 3 hours. */
+export interface DesignLink {
+  exp: number;
+  t: string;
+  url: string;
 }
 
 /**
@@ -105,6 +131,8 @@ export interface OrderPrice {
   extrasPerUnit: number;
   /** The chosen options `extrasPerUnit` adds up. Missing on older orders. */
   extras?: { option: string; value: string; price: number }[];
+  /** Documents with both kinds of page, or a book cover: each priced on its own, before the extras. */
+  parts?: { what: 'bw' | 'color' | 'cover'; units: number; unitPrice: number }[];
   items: number;
   discount: number;
   coupon: AppliedCoupon | null;

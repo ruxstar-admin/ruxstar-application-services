@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as WebBrowser from 'expo-web-browser';
@@ -20,6 +20,7 @@ import { cleanAddress } from '@/features/pod/lib/address';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
 import { checkoutReturn, customSizeHint, customSizeOf, fileLine, isCustomSize, pagesLine, pickedPages, requiredOption, SIZE_UNITS, sizeError, type SizeText } from '@/features/pod/lib/order';
+import { designLine, designUrl } from '@/features/pod/lib/print-design';
 import { customerTerms } from '@/features/pod/lib/terms';
 import { byGroup, pickupLine, readyLine } from '@/features/pod/lib/shop';
 import { money, OPTION_LABELS, titleCase } from '@/features/vendor/lib/pod';
@@ -31,7 +32,7 @@ import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { OrderService } from '@/services/order-service';
 import { ShopService } from '@/services/shop-service';
-import type { PrintFile, Quote } from '@/types/order';
+import type { DesignLink, PrintDesign, PrintFile, Quote } from '@/types/order';
 import type { Shop, ShopProduct } from '@/types/shop';
 
 const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -114,6 +115,10 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const [sizeText, setSizeText] = useState<SizeText>({ width: '', height: '', unit: 'cm' });
   const [files, setFiles] = useState<PrintFile[]>([]);
   const [ranges, setRanges] = useState<Record<string, string>>({});
+  /** The confirmed page design of a file, by its id. A book is ordered as the files made from it. */
+  const [designs, setDesigns] = useState<Record<string, PrintDesign>>({});
+  /** The design page last opened. Its result is read when the customer comes back to the app. */
+  const [designing, setDesigning] = useState<{ fileId: string; link: DesignLink } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [address, setAddress] = usePrefilledAddress(token, shop.city);
   const [method, setMethod] = useState<'delivery' | 'pickup'>('delivery');
@@ -134,9 +139,10 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
 
   const quantityError = numberError(quantity, 'whole', { min: 1, max: MAX_QUANTITY });
   const qty = quantityError ? 0 : Number(quantity);
-  const fileIds = files.map((f) => f.id);
+  const fileIds = files.flatMap((f) => (perPage && designs[f.id] ? designs[f.id].files.map((made) => made.id) : [f.id]));
   // The pages typed for each PDF stay as typed, so fixing one file never clears another.
-  const canPick = (f: PrintFile) => perPage && f.pages > 1 && !f.locked;
+  const canPick = (f: PrintFile) => perPage && f.pages > 1 && !f.locked && !designs[f.id];
+  const canDesign = (f: PrintFile) => perPage && f.contentType === 'application/pdf' && !f.locked;
   const rangeError = files.some((f) => canPick(f) && pickedPages(ranges[f.id] ?? '', f.pages).error);
   const pageRanges = files.filter((f) => canPick(f) && ranges[f.id]?.trim()).map((f) => ({ fileId: f.id, pages: ranges[f.id].trim() }));
   const askPages = perPage && !files.length;
@@ -219,6 +225,44 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       setError(messageOf(err));
     }
   };
+
+  const openDesign = async (file: PrintFile) => {
+    setError(null);
+    try {
+      const link = await OrderService.designLink(token, file.id);
+      setDesigning({ fileId: file.id, link });
+      await WebBrowser.openBrowserAsync(designUrl(link.url, { shopId: shop.id, options, copies: Math.max(1, qty), pageRange: ranges[file.id] }));
+      // Android answers as soon as the page opens and iOS when it closes, so this is read again on coming back.
+      await readDesign(file.id, link);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+  const readDesign = async (fileId: string, link: DesignLink) => {
+    const { design } = await OrderService.design(token, fileId, link);
+    if (!design) return;
+    setDesigns((now) => ({ ...now, [fileId]: design }));
+    const book = design.book;
+    if (book) {
+      setOptions((now) => {
+        const next: Record<string, string> = { ...now, binding: book.binding };
+        if (book.doubleSided) next.doubleSided = 'Double-sided';
+        else delete next.doubleSided;
+        return next;
+      });
+    }
+  };
+  const readLatest = useRef(readDesign);
+  useEffect(() => {
+    readLatest.current = readDesign;
+  });
+  useEffect(() => {
+    if (!designing) return;
+    const back = AppState.addEventListener('change', (state) => {
+      if (state === 'active') readLatest.current(designing.fileId, designing.link).catch((err) => setError(messageOf(err)));
+    });
+    return () => back.remove();
+  }, [designing]);
 
   const cityOk = deliversTo(shop, address.city);
   const fieldErrors = pickup ? contactErrors(address) : addressErrors(address);
@@ -442,6 +486,13 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
                 error={picked.error}
                 hint={range.trim() ? `${picked.count} of ${file.pages} pages` : 'Leave it empty to print every page'}
               />
+            ) : null}
+            {canDesign(file) ? (
+              <View style={[styles.card, styles.option]}>
+                <Text style={styles.label}>{designs[file.id] ? 'Your pages are set' : 'Colour for some pages only, or a book cover?'}</Text>
+                <Text style={styles.small}>{designs[file.id] ? designLine(designs[file.id]) : 'Choose colour or black & white for each page, add a cover and see a preview.'}</Text>
+                <PrimaryButton variant="outline" label={designs[file.id] ? 'Change pages and colours' : 'Choose pages and colours'} onPress={() => void openDesign(file)} />
+              </View>
             ) : null}
             {perPage && file.locked ? <Text style={styles.faint}>This PDF is locked with a password, so every page will be printed.</Text> : null}
           </View>

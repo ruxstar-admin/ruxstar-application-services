@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { apiDelete, apiGet, apiGetPage, apiPost, apiPut, apiPostBytes, type WriteOptions } from '@/lib/api-client';
 import type { DeskStoreOrder } from '@/types/store';
-import type {
+import type { DesignLink, PrintDesign,
   AssignChoice,
   DeliveryOptions,
   Order, Parcel,
@@ -42,6 +42,10 @@ export const OrderService = {
   quote: (token: string, choice: OrderChoice) => apiPost<Quote>('/v1/pod/quote', { ...choice }, token),
   /** Opens a file that isn't ordered yet with only these pages, as the shop would get it. */
   preview: (token: string, fileId: string, pages: string | undefined) => apiGet<{ url: string; expiresAt: string }>(`/v1/pod/files/${id(fileId)}/preview`, token, { pages }),
+  /** The page for choosing colour pages and designing a book. It opens in a browser, so the link carries its own access. */
+  designLink: (token: string, fileId: string) => apiPost<DesignLink>(`/v1/pod/files/${id(fileId)}/design-link`, {}, token),
+  design: (token: string, fileId: string, link: Pick<DesignLink, 'exp' | 't'>) =>
+    apiGet<{ design: PrintDesign | null }>(`/v1/pod/designs/${id(fileId)}`, token, { exp: String(link.exp), t: link.t }),
   place: (token: string, body: Omit<OrderChoice, 'courier'> & { courier?: { id: number; charge: number; due: string | null }; address?: OrderAddress; contact?: Pick<OrderAddress, 'name' | 'phone'>; note?: string; returnTo: string }, options: WriteOptions) =>
     apiPost<{ order: Order; checkoutUrl: string }>('/v1/pod/orders', { ...body }, token, options),
   /** A fresh checkout link for an order still waiting for payment. */

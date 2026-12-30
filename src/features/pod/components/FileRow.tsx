@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { fileLine } from '@/features/pod/lib/order';
+import { printLines } from '@/features/pod/lib/print-design';
 import type { PrintFile } from '@/types/order';
 
 /** A file in an order. Pressable when it can be opened, with a Download button when it can be saved. */
@@ -14,6 +15,11 @@ export function FileRow({ file, onOpen, onDownload, downloading }: { file: Print
           {file.name}
         </Text>
         <Text style={styles.meta}>{fileLine(file)}</Text>
+        {printLines(file).map((line) => (
+          <Text key={line} style={styles.meta}>
+            {line}
+          </Text>
+        ))}
       </View>
       {onDownload ? (
         <Pressable
