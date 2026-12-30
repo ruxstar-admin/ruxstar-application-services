@@ -7,6 +7,7 @@ import type {
   Author,
   Comment,
   FeedTab,
+  Interests,
   Page,
   Person,
   Post,
@@ -172,6 +173,11 @@ export const SocialService = {
     type SaveState = { savedByMe: boolean };
     return saved ? apiPut<SaveState>(`${path(id)}/save`, token) : apiDelete<SaveState>(`${path(id)}/save`, token);
   },
+  /** It leaves your feed and you see less from its author. Nobody is told. */
+  notInterested: (token: string, id: string) => apiPut<{ notInterested: boolean }>(`${path(id)}/not-interested`, token),
+  /** What someone picked to see more of, and what can be picked. */
+  interests: (token: string) => apiGet<Interests>('/v1/social/interests', token),
+  setInterests: (token: string, picked: string[]) => apiPut<Interests>('/v1/social/interests', token, { picked }),
   reportPost: (token: string, id: string, reason: ReportReason) => apiPost<Reported>(`${path(id)}/report`, { reason }, token),
 
   comments: (token: string, id: string, cursor?: string) => mapPage(apiGetPage<ApiComment>(`${path(id)}/comments`, token, { cursor }), toComment),

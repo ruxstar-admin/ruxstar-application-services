@@ -85,6 +85,11 @@ export interface PostEvent {
 export type AlertKind = 'community' | 'messages' | 'offers';
 export type AlertPreferences = Record<AlertKind, boolean> & { orders: true };
 
+export interface Interests {
+  picked: string[];
+  options: { key: string; label: string }[];
+}
+
 export type FeedTab = 'for_you' | 'following';
 
 /** `members`: a community post only its current members see. Everything outside a community is `public`. */

@@ -78,6 +78,28 @@ function Ratings({ business }: { business?: string }) {
   );
 }
 
+/** Tips from demand nearby. Nothing shows until enough people are behind a number. */
+function DemandTips({ business }: { business?: string }) {
+  const token = useAuthToken();
+  const { data } = useAsyncResource(() => Api.demand(token, business), `demand|${business ?? ''}`);
+  if (!data?.tips.length) return null;
+  const several = new Set(data.tips.map((t) => t.business.id)).size > 1;
+  return (
+    <View style={styles.block}>
+      <Text style={styles.section}>Demand near you</Text>
+      <View style={styles.card}>
+        {data.tips.map((t) => (
+          <View key={`${t.business.id}|${t.title}`} style={styles.stat}>
+            <Text style={styles.text}>{t.title}</Text>
+            <Text style={styles.muted}>{several ? `${t.business.name} · ${t.detail}` : t.detail}</Text>
+          </View>
+        ))}
+        <Text style={styles.muted}>From the last 4 weeks, added up. We never show single customers or shops.</Text>
+      </View>
+    </View>
+  );
+}
+
 /** Ratings, new and returning customers, and page visits with how many bought. Same as the website. */
 export function GrowthCards({ business }: { business?: string }) {
   const token = useAuthToken();
@@ -96,6 +118,7 @@ export function GrowthCards({ business }: { business?: string }) {
   return (
     <>
       <Ratings business={business} />
+      <DemandTips business={business} />
       <View style={styles.block}>
         <Text style={styles.section}>Customers and visits</Text>
         <View style={styles.filters}>

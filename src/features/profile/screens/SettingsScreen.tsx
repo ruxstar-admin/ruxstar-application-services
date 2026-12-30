@@ -93,6 +93,7 @@ export function SettingsScreen() {
         />
       ) : null}
       <ListRow icon="options-outline" title="Phone alerts" subtitle="Community updates, messages and offers" onPress={() => router.push('/(customer)/settings/alerts')} />
+      <ListRow icon="heart-outline" title="Your interests" subtitle="What you see more of in your feed" onPress={() => router.push('/(customer)/settings/interests')} />
       <ToggleRow
         icon="radio-button-on-outline"
         title="Show activity status"

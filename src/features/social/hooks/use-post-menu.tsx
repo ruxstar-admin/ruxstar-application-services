@@ -23,10 +23,13 @@ export function usePostMenu({
   onRemoved,
   canRemove,
   canAnnounce,
+  canDismiss,
 }: {
   onRemoved: (post: Post) => void;
   canRemove?: (post: Post) => boolean;
   canAnnounce?: (post: Post) => boolean;
+  /** In the feed: "Not interested" takes a post out of it. */
+  canDismiss?: boolean;
 }) {
   const router = useRouter();
   const token = useAuthToken();
@@ -79,6 +82,18 @@ export function usePostMenu({
     }
   };
 
+  const dismiss = async (post: Post) => {
+    setFailure(null);
+    try {
+      await SocialService.notInterested(token, post.id);
+      Feedback.success();
+      onRemoved(post);
+    } catch (err) {
+      Feedback.error();
+      setFailure(errorText(err));
+    }
+  };
+
   const sheets = (
     <>
       <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)}>
@@ -110,6 +125,9 @@ export function usePostMenu({
           <>
             {target && canRemove?.(target) ? (
               <ListRow icon="trash-outline" title="Remove post" destructive onPress={() => chooseFromMenu(() => setDeleting(true))} />
+            ) : null}
+            {target && canDismiss ? (
+              <ListRow icon="eye-off-outline" title="Not interested" subtitle="You’ll see less like this" onPress={() => chooseFromMenu(() => void dismiss(target))} />
             ) : null}
             <ListRow icon="flag-outline" title="Report post" onPress={() => chooseFromMenu(() => setReporting(true))} />
           </>

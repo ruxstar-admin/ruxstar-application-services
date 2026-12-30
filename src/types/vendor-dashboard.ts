@@ -31,6 +31,11 @@ export interface Visits extends VisitCounts {
   businesses: (VisitCounts & { id: string; name: string })[];
 }
 
+/** What people do near the vendor's businesses, added up. */
+export interface Demand {
+  tips: { business: { id: string; name: string }; title: string; detail: string }[];
+}
+
 export interface Found {
   kind: 'order' | 'booking' | 'product' | 'invoice';
   id: string;

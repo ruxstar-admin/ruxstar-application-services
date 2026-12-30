@@ -1,5 +1,5 @@
 import { apiGet } from '@/lib/api-client';
-import type { Customers, Earnings, Found, Highlights, OrderCounts, ReviewSummary, StockAlert, TodoItem, UpcomingItem, VendorAlert, Visits } from '@/types/vendor-dashboard';
+import type { Customers, Demand, Earnings, Found, Highlights, OrderCounts, ReviewSummary, StockAlert, TodoItem, UpcomingItem, VendorAlert, Visits } from '@/types/vendor-dashboard';
 
 const of = (path: string, business?: string) => `/v1/vendor/${path}${business ? `?business=${encodeURIComponent(business)}` : ''}`;
 
@@ -17,6 +17,7 @@ export const VendorDashboardService = {
   reviews: (token: string, business?: string) => apiGet<ReviewSummary>(of('reviews/summary', business), token),
   customers: (token: string, days: { from?: string; to?: string }, business?: string) => apiGet<Customers>('/v1/vendor/customers', token, { ...days, business }),
   visits: (token: string, days: { from?: string; to?: string }, business?: string) => apiGet<Visits>('/v1/vendor/visits', token, { ...days, business }),
+  demand: (token: string, business?: string) => apiGet<Demand>(of('demand', business), token),
   search: (token: string, q: string, business?: string) => apiGet<Found[]>('/v1/vendor/search', token, { q, business }),
   alerts: (token: string) => apiGet<VendorAlert[]>(of('alerts'), token),
 };

@@ -77,7 +77,7 @@ export function FeedScreen() {
   );
 
   const { toggleLike, toggleSave } = usePostActions();
-  const { openMenu, sheets } = usePostMenu({ onRemoved: (post) => setItems((prev) => prev.filter((p) => p.id !== post.id)) });
+  const { openMenu, sheets } = usePostMenu({ canDismiss: true, onRemoved: (post) => setItems((prev) => prev.filter((p) => p.id !== post.id)) });
   const openComments = useCallback((post: Post) => router.push({ pathname: '/(customer)/post/[id]', params: { id: post.id } }), [router]);
   const openAuthor = useCallback(
     (post: Post) => !post.mine && router.push({ pathname: '/(customer)/user/[id]', params: { id: post.author.id } }),
