@@ -105,6 +105,7 @@ function PlaceView({ module, place }: { module: ApptModule; place: PlaceDetail }
 
       <RefundLine tiers={refundTiers(place.refunds)} what="the appointment starts" />
       <Text style={styles.small}>{`If the ${words.place} cancels, you get everything back.`}</Text>
+      <Text style={styles.small}>{place.changeRule ?? `This ${words.place} doesn’t allow time changes after booking.`}</Text>
 
       <ListingReviews module={module} listing={{ type: 'place', id: place.id }} business={place.business.name} rating={place.rating} />
 

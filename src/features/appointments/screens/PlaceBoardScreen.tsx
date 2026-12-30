@@ -29,7 +29,7 @@ import { Feedback } from '@/lib/haptics';
 import { appointmentDeskOf } from '@/services/appointment-service';
 import type { ApptModule, DeskPlace } from '@/types/appointments';
 import { WORDS, durationText, patientText } from '../lib/appointments';
-import { blockLengths, boardLegend, boardModel, closedText, emptyDayText, freeMinutes, totalsText, type BoardHit } from '../lib/board';
+import { blockLengths, boardLegend, boardModel, closedText, emptyDayText, freeMinutes, personOfRow, totalsText, type BoardHit } from '../lib/board';
 
 /** Days the board looks ahead, like the booking page. */
 const BOARD_DAYS = 31;
@@ -251,7 +251,7 @@ function Board({ module, place }: { module: ApptModule; place: DeskPlace }) {
 
   const press = (row: BoardRow, column: BoardColumn) => {
     const hit = model?.hits[boardKey(row.key, column.key)];
-    const staff = board?.staff.find((p) => p.id === row.key);
+    const staff = board?.staff.find((p) => p.id === personOfRow(row.key));
     if (!hit && !staff) return;
     Feedback.select();
     if (hit) setPicked({ ...hit, at: Date.now() });

@@ -42,6 +42,22 @@ function labelOf(hit: BoardHit): BoardCell {
   return { state: hit.past ? 'past' : 'free' };
 }
 
+/** Someone who sees several customers at once gets a row for each; blocked time is on every row. */
+const seatRows = (staff: readonly BoardStaff[]) =>
+  staff.flatMap((person) => {
+    const seats = Math.max(person.seats ?? 1, ...person.bookings.map((b) => b.seat ?? 1));
+    if (seats === 1) return [{ key: person.id, label: person.name, person, bookings: person.bookings }];
+    return Array.from({ length: seats }, (_, i) => ({
+      key: `${person.id}~${i + 1}`,
+      label: `${person.name} · ${i + 1} of ${seats}`,
+      person,
+      bookings: person.bookings.filter((b) => (b.seat ?? 1) === i + 1),
+    }));
+  });
+
+/** The person a row belongs to. */
+export const personOfRow = (rowKey: string) => rowKey.split('~')[0]!;
+
 /**
  * The day's board for `VendorBoard`: stylists or doctors down the side and every quarter hour anyone works across the top.
  * An appointment or block is labelled where it starts and fills the quarters it covers; time outside someone's hours is `closed`.
@@ -54,19 +70,20 @@ export function boardModel(board: ApptBoard, now: number): ApptBoardModel {
   const first = Math.floor(from / STEP) * STEP;
   const columns: BoardColumn[] = [];
   for (let m = first; m < to; m += STEP) columns.push({ key: clockOf(m), label: clockText(clockOf(m % (24 * 60))) });
-  const rows = board.staff.map((p) => ({
-    key: p.id,
-    label: p.name,
+  const lanes = seatRows(board.staff);
+  const rows = lanes.map(({ key, label, person: p }) => ({
+    key,
+    label,
     subtitle: [p.window ? spanText(p.window.open, p.window.close) : 'Day off', p.status === 'paused' ? 'Paused' : null].filter(Boolean).join(' · '),
   }));
   const cells: Record<string, BoardCell> = {};
   const hits: Record<string, BoardHit> = {};
-  for (const staff of board.staff) {
+  for (const { key: rowKey, person: staff, bookings } of lanes) {
     let last: BoardAppointment | BoardBlock | null = null;
     columns.forEach((col, i) => {
       const m = first + i * STEP;
-      const key = boardKey(staff.id, col.key);
-      const booking = staff.bookings.find((b) => overlaps(m, m + STEP, b, date));
+      const key = boardKey(rowKey, col.key);
+      const booking = bookings.find((b) => overlaps(m, m + STEP, b, date));
       const block = booking ? undefined : staff.blocks.find((b) => overlaps(m, m + STEP, b, date));
       const inHours = !!staff.window && overlaps(m, m + STEP, staff.window, date);
       const startAt = new Date(dayStart(date) + m * 60_000).toISOString();

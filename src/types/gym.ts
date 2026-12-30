@@ -133,9 +133,31 @@ export interface GymDetail extends GymCard {
 
 // Joining.
 
+/** Training every day, on some weekdays, or on one date a month. */
+export type Training = 'day' | 'week' | 'month';
+export interface TrainerPick {
+  trainerId: string;
+  every: Training;
+  /** week: weekdays, 0 = Sunday. month: one date, 1 to 28. day: empty. */
+  days: number[];
+  /** HH:MM, while the gym is open. */
+  time: string;
+}
+/** The trainer a member trains with. `when` reads "Mon, Wed at 7:00 am". */
+export interface MemberTrainer {
+  id: string;
+  name: string;
+  every: Training;
+  days: number[];
+  time: string;
+  when: string;
+  by: 'customer' | 'gym';
+}
+
 export interface JoinBody {
   plan: PlanKind;
   startDate: string;
+  trainer?: TrainerPick;
   coupon?: string;
   returnTo: string;
 }
@@ -181,6 +203,9 @@ interface MembershipFields {
   /** Days checked in. */
   visits: number;
   lastVisitAt: string | null;
+  trainer?: MemberTrainer | null;
+  /** Paid and not over, at a gym that lists trainers. */
+  canSetTrainer?: boolean;
   /** Cancelled: what came back. */
   refund: { amount: number } | null;
   cancelledBy: 'customer' | 'gym' | 'ruxstar' | null;

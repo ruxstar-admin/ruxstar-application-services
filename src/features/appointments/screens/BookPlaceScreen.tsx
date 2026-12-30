@@ -235,6 +235,7 @@ function Booking({ module, place, rules, firstService }: { module: ApptModule; p
             <PriceLine label="Total" amount={price.total} strong />
           </Card>
           <RefundLine tiers={refundTiers(place.refunds)} what="the appointment starts" />
+          <Text style={styles.small}>{place.changeRule ?? `This ${words.place} doesn’t allow time changes after booking.`}</Text>
           {price.total ? <Text style={styles.small}>{`You’ll pay on Cashfree’s secure page. The time is held for ${rules.holdMinutes} minutes while you pay.`}</Text> : null}
         </>
       ) : null}

@@ -21,6 +21,7 @@ import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { GymDeskService } from '@/services/gym-service';
 import type { CheckinResult, DeskGym, DeskMembership } from '@/types/gym';
+import { MemberTrainerSection } from '../components/TrainerPicker';
 import { CHECKIN_RESULT, MEMBERSHIP_STATE, canCheckInByHand, cancelledText, dateText, dayRangeText, daysLeftText, gymCan, openFreeze, planName } from '../lib/gym';
 
 function MemberView({ m, gym, reload }: { m: DeskMembership; gym: DeskGym | null; reload: () => void }) {
@@ -111,6 +112,18 @@ function MemberView({ m, gym, reload }: { m: DeskMembership; gym: DeskGym | null
           />
         ) : null}
       </Facts>
+
+      {m.status === 'confirmed' ? (
+        <MemberTrainerSection
+          desk
+          membershipId={m.id}
+          gymId={m.gym.id}
+          trainer={m.trainer ?? null}
+          canSet={!!m.canSetTrainer && gymCan(gym, 'gym.checkin')}
+          save={(pick, idempotencyKey) => GymDeskService.setTrainer(token, m.id, pick, { idempotencyKey })}
+          onSaved={reload}
+        />
+      ) : null}
 
       <Section title="Money" />
       <Card>

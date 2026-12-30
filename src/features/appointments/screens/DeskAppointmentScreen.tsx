@@ -84,7 +84,7 @@ function AppointmentView({ module, booking, place, now, reload }: { module: Appt
 
       <Section title="When" />
       <Facts>
-        <Fact icon="calendar-outline" title={slotWhen(booking.startAt, booking.endAt)} detail={durationText(booking.minutes)} />
+        <Fact icon="calendar-outline" title={slotWhen(booking.startAt, booking.endAt)} detail={[durationText(booking.minutes), booking.movedFrom ? `The ${words.customer} changed the time. It was ${slotWhen(booking.movedFrom, new Date(Date.parse(booking.movedFrom) + booking.minutes * 60_000).toISOString())}.` : null].filter(Boolean).join('\n')} />
         <Fact icon="person-outline" title={staffText(booking.staff)} detail={booking.anyStaff ? 'They asked for anyone free.' : null} />
         {booking.patient ? (
           <Fact

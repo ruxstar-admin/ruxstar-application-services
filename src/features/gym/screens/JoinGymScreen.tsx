@@ -19,6 +19,8 @@ import { istDayKey } from '@/lib/booking/days';
 import { Feedback } from '@/lib/haptics';
 import { GymService } from '@/services/gym-service';
 import type { GymDetail, GymOffers, GymRules, JoinBody, PlanKind } from '@/types/gym';
+import { TrainerFields } from '../components/TrainerPicker';
+import { pickOf, trainerDraftFor } from '../lib/trainer';
 import { DayPicker } from '../components/DayPicker';
 import { gymReturn } from '../lib/checkout';
 import { canStartOn, dateText, dayRangeText, endDateOf, gymQuote, planName, planPriceText, startWindow } from '../lib/gym';
@@ -30,6 +32,7 @@ function Join({ gym, rules, firstPlan, renewFrom }: { gym: GymDetail; rules: Gym
   const span = startWindow(today, gym.startAheadDays, renewFrom);
   const [kind, setKind] = useState<PlanKind | null>(() => gym.plans.find((p) => p.kind === firstPlan)?.kind ?? (gym.plans.length === 1 ? gym.plans[0]!.kind : null));
   const [start, setStart] = useState<string | null>(() => (renewFrom && canStartOn(renewFrom, span) ? renewFrom : today));
+  const [training, setTraining] = useState(() => trainerDraftFor(null));
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -52,6 +55,8 @@ function Join({ gym, rules, firstPlan, renewFrom }: { gym: GymDetail; rules: Gym
 
   const quote = gymQuote(plan?.price ?? 0, gym.platformFee, coupon.discount);
   const end = plan && start ? endDateOf(plan, start) : null;
+  const trainer = training.trainerId ? pickOf(training, gym.trainers, gym.hours) : null;
+  const trainerOk = !training.trainerId || !!trainer;
   const ready = !!plan && !!start && canStartOn(start, span);
 
   const pickPlan = (next: PlanKind) => {
@@ -65,7 +70,7 @@ function Join({ gym, rules, firstPlan, renewFrom }: { gym: GymDetail; rules: Gym
     if (!plan || !start) return;
     setBusy(true);
     setFailure(null);
-    const body: JoinBody = { plan: plan.kind, startDate: start, ...(coupon.applied && !free ? { coupon: coupon.applied.code } : {}), returnTo: gymReturn() };
+    const body: JoinBody = { plan: plan.kind, startDate: start, ...(trainer ? { trainer } : {}), ...(coupon.applied && !free ? { coupon: coupon.applied.code } : {}), returnTo: gymReturn() };
     try {
       const { membership, checkoutUrl } = await GymService.join(token, gym.id, body, { idempotencyKey: attempt.current.keyFor([gym.id, body]) });
       attempt.current.settle();
@@ -94,7 +99,7 @@ function Join({ gym, rules, firstPlan, renewFrom }: { gym: GymDetail; rules: Gym
       payLabel={free ? 'Start trial' : 'Pay'}
       placeholder={!plan ? 'Pick a plan' : 'Pick a start date'}
       loading={busy}
-      disabled={!ready || checkingCoupon}
+      disabled={!ready || !trainerOk || checkingCoupon}
     />
   );
 
@@ -135,6 +140,14 @@ function Join({ gym, rules, firstPlan, renewFrom }: { gym: GymDetail; rules: Gym
       ) : (
         <Text style={styles.small}>{gym.startAheadDays ? `Start today or up to ${gym.startAheadDays} days ahead.` : 'Memberships start today.'}</Text>
       )}
+
+      {gym.trainers.length ? (
+        <>
+          <Section title="Trainer (optional)" />
+          <TrainerFields gym={gym} draft={training} onChange={setTraining} none />
+          <Text style={styles.small}>{trainerOk ? 'You or the gym can change this later.' : 'Pick your days and a time to go on.'}</Text>
+        </>
+      ) : null}
 
       {ready ? (
         <>

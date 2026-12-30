@@ -27,6 +27,7 @@ import { Feedback } from '@/lib/haptics';
 import { GymService } from '@/services/gym-service';
 import { reviewsOf } from '@/services/review-service';
 import type { Membership } from '@/types/gym';
+import { MemberTrainerSection } from '../components/TrainerPicker';
 import { FreezeSheet } from '../components/FreezeSheet';
 import { gymReturn, openGymCheckout } from '../lib/checkout';
 import {
@@ -236,6 +237,17 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
       </Facts>
       <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl(m.gym))} />
       {m.gym.address ? <Text style={styles.muted}>{`${m.gym.address}, ${m.gym.city}`}</Text> : null}
+
+      {confirmed ? (
+        <MemberTrainerSection
+          membershipId={m.id}
+          gymId={m.gym.id}
+          trainer={m.trainer ?? null}
+          canSet={!!m.canSetTrainer}
+          save={(pick, idempotencyKey) => GymService.setTrainer(token, m.id, pick, { idempotencyKey })}
+          onSaved={reload}
+        />
+      ) : null}
 
       {confirmed ? (
         <>

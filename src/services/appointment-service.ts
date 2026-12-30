@@ -49,6 +49,11 @@ export const appointmentsOf = (module: ApptModule) => {
     booking: (token: string, bookingId: string) => apiGet<Appointment>(`${base}/orders/${id(bookingId)}`, token),
     pay: (token: string, bookingId: string, returnTo: string) => apiPost<{ checkoutUrl: string }>(`${base}/orders/${id(bookingId)}/pay`, { returnTo }, token),
     cancel: (token: string, bookingId: string, options: WriteOptions) => apiPost<Appointment>(`${base}/orders/${id(bookingId)}/cancel`, {}, token, options),
+    /** Start times it can move to on a day: the same person and services. */
+    moveTimes: (token: string, bookingId: string, date: string) => apiGet<DayTimes>(`${base}/orders/${id(bookingId)}/times`, token, { date }),
+    /** The one change of time. A time someone else has is a conflict, and nothing changes. */
+    move: (token: string, bookingId: string, startAt: string, options: WriteOptions) =>
+      apiPost<Appointment>(`${base}/orders/${id(bookingId)}/move`, { startAt }, token, options),
   };
 };
 

@@ -82,6 +82,8 @@ export interface StaffView {
   about: string | null;
   /** When they work; only the part inside the place's hours can be booked. */
   hours: Hours[];
+  /** Customers at the same time. */
+  seats?: number;
   status: LiveOrPaused;
 }
 
@@ -128,6 +130,9 @@ export interface PlaceDetail extends PlaceCard {
   staffList: StaffView[];
   refunds: { fullHours: number; halfHours: number; halfPercent: number };
   refundRule: string;
+  /** Customers can change the time once, up to this many hours before. Null: never. */
+  changeHours?: 12 | 24 | null;
+  changeRule?: string | null;
   platformFee: number;
   status: PlaceStatus;
   canBook: boolean;
@@ -238,6 +243,8 @@ interface AppointmentFields {
   payBy: string | null;
   /** The bank is still confirming the last payment: don't offer to pay again. */
   paymentPending?: boolean;
+  /** The customer changed the time; when it was before. */
+  movedFrom?: string | null;
   createdAt: string;
 }
 
@@ -246,6 +253,8 @@ export interface Appointment extends AppointmentFields {
   canCancel: boolean;
   /** What cancelling it now gives back. */
   refundIfCancelled: Money | null;
+  /** The customer's one change of time. */
+  change?: { allowed: boolean; until: string | null; used: boolean; note: string };
   invoices: InvoiceRef[];
   canReview?: boolean;
   reviewUntil?: string | null;
@@ -267,6 +276,7 @@ export interface PlaceInput {
   hours: Hours[];
   bufferMinutes?: number;
   refunds?: { fullHours: number; halfHours: number };
+  changeHours?: 12 | 24 | null;
   /** Salons only. */
   audience?: Audience | null;
   /** Clinics only; needed to publish. */
@@ -290,6 +300,8 @@ export interface StaffInput {
   about?: string | null;
   /** One per working weekday. */
   hours: Hours[];
+  /** Customers at the same time, 1 to 20. */
+  seats?: number;
   status?: LiveOrPaused;
 }
 
@@ -334,6 +346,8 @@ export interface BoardAppointment {
   heldUntil: string;
   /** Unpaid, the time goes back after this. */
   payBy: string | null;
+  /** Which of the person's places it has, from 1. */
+  seat?: number;
   patient: { name: string; age: number; gender: Gender } | null;
 }
 
@@ -350,6 +364,8 @@ export interface BoardStaff {
   name: string;
   title: string | null;
   status: LiveOrPaused;
+  /** Customers at the same time. */
+  seats?: number;
   /** Their hours that day inside the place's; null on their day off. */
   window: { open: string; close: string; startAt: string; endAt: string } | null;
   /** Paid ones, and unpaid ones someone is paying for now. */

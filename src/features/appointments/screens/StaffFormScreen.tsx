@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
@@ -7,9 +7,10 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { InputField } from '@/components/ui/InputField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
+import { Stepper } from '@/components/ui/Stepper';
 import { TextLink } from '@/components/ui/TextLink';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { Brand, Typography } from '@/constants/theme';
+import { Brand, Spacing, Typography } from '@/constants/theme';
 import { errorText } from '@/features/events/lib/messages';
 import { WeekHours, type HoursWords } from '@/features/turf/components/WeekHours';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -94,6 +95,14 @@ function Form({ module, place, staffId }: { module: ApptModule; place: VendorPla
       <WeekHours hours={draft.hours} onChange={(v) => set('hours', v)} error={err('hours')} words={WORKING} />
       <Text style={styles.hint}>{`Only the part inside the ${words.place}’s hours can be booked.`}</Text>
 
+      <View style={styles.stepRow}>
+        <Text style={styles.label}>{`${words.Customer}s at the same time`}</Text>
+        <Stepper label={`${words.Customer}s at the same time`} value={draft.seats} min={1} max={20} onChange={(v) => set('seats', v)} />
+      </View>
+      <Text style={styles.hint}>
+        {module === 'salon' ? 'Like 4 if 4 chairs or cabins can be used at once. Each time stays open until this many people book it.' : 'Usually 1. Each time stays open until this many people book it.'}
+      </Text>
+
       <ToggleRow
         title="Pause bookings"
         subtitle={`${words.Customer}s can’t book them for now. Appointments already made stay.`}
@@ -136,6 +145,7 @@ export function StaffFormScreen({ module }: { module: ApptModule }) {
 }
 
 const styles = StyleSheet.create({
+  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
   label: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   hint: { ...Typography.caption, color: Brand.textMuted },
 });

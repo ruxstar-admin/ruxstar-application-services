@@ -23,6 +23,12 @@ import type { ApptAmenity, ApptModule, ApptRules, Audience, VendorPlace } from '
 import { AMENITIES, AMENITY, AUDIENCE, AUDIENCES, WORDS } from '../lib/appointments';
 import { buffersUpTo, emptyPlace, placeDraftOf, placeErrors, toPlaceInput, type PlaceDraft } from '../lib/forms';
 
+const CHANGE_OPTIONS = [
+  { key: 'no', label: 'Not allowed' },
+  { key: '12', label: 'Up to 12 hours before' },
+  { key: '24', label: 'Up to 24 hours before' },
+];
+
 const NAME_HINT: Record<ApptModule, string> = { salon: 'Like “Glow Studio, Kondapur”', clinic: 'Like “Sunrise Family Clinic, Kondapur”' };
 const ABOUT_HINT: Record<ApptModule, string> = { salon: 'What you’re known for, brands you use, anything to know', clinic: 'Specialities, facilities, anything patients should know' };
 
@@ -144,6 +150,14 @@ function Form({ module, rules, place, businessId }: { module: ApptModule; rules:
           : `Cancel ${draft.fullHours}+ hours before: all back. Later: nothing back.`}
       </Text>
       {err('refunds') ? <ErrorBanner message={err('refunds')!} /> : null}
+
+      <KeyedSelectField
+        label={`Let ${words.customer}s change their time`}
+        value={draft.changeHours ? String(draft.changeHours) : 'no'}
+        options={CHANGE_OPTIONS}
+        onChange={(v) => set('changeHours', v === '12' ? 12 : v === '24' ? 24 : null)}
+        hint={`Once per appointment, with the same ${words.staff}, ${words.services} and price. Appointments already booked keep the rule they were booked with.`}
+      />
 
       <Text style={styles.hint}>
         {`Ruxstar keeps ${rules.commissionBps / 100}% of each appointment.${rules.platformFee ? ` ${words.Customer}s also pay a ${money(rules.platformFee)} platform fee.` : ''}`}

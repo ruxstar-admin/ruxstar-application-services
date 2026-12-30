@@ -12,7 +12,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { Fact, Facts, Notice, Section } from '@/features/coaching/components/Parts';
-import { timeText } from '@/features/events/lib/events';
+import { dayText, timeText } from '@/features/events/lib/events';
 import { errorText } from '@/features/events/lib/messages';
 import { OrderInvoices } from '@/features/invoices/components/OrderInvoices';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
@@ -26,6 +26,7 @@ import { Feedback } from '@/lib/haptics';
 import { appointmentsOf } from '@/services/appointment-service';
 import { reviewsOf } from '@/services/review-service';
 import type { Appointment, ApptModule } from '@/types/appointments';
+import { MoveTime } from '../components/MoveTime';
 import { WORDS, appointmentState, durationText, patientText, staffText } from '../lib/appointments';
 import { apptReturn, openApptCheckout } from '../lib/checkout';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
@@ -42,6 +43,8 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
   const api = appointmentsOf(module);
   const [paying, setPaying] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [now] = useState(Date.now);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const opened = useRef(false);
@@ -89,6 +92,7 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
     }
   };
 
+  const change = booking.change;
   const back = booking.refundIfCancelled?.amount ?? 0;
   const footer = pending ? null : unpaid ? <PrimaryButton label={`Pay ${money(booking.price.total)}`} loading={paying} onPress={pay} /> : null;
   const where = `${booking.place.address}, ${booking.place.city}`;
@@ -132,6 +136,16 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
         {booking.patient ? <Fact icon="medkit-outline" title={`For ${patientText(booking.patient)}`} detail={booking.patient.reason} /> : null}
         {booking.note ? <Fact icon="chatbox-outline" title="Your note" detail={booking.note} /> : null}
       </Facts>
+      {booking.movedFrom ? <Text style={styles.muted}>{`You changed the time. It was ${dayText(booking.movedFrom)}, ${timeText(booking.movedFrom)}.`}</Text> : null}
+      {confirmed && change && Date.parse(booking.startAt) > now && !moving ? (
+        <>
+          <Text style={styles.muted}>
+            {change.allowed && change.until ? `You can change the time once, until ${dayText(change.until)}, ${timeText(change.until)} (India time).` : change.note}
+          </Text>
+          {change.allowed ? <PrimaryButton label="Change the time" variant="outline" onPress={() => setMoving(true)} /> : null}
+        </>
+      ) : null}
+      {moving ? <MoveTime module={module} booking={booking} onMoved={reload} onClose={() => setMoving(false)} /> : null}
       <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: booking.place.address, city: booking.place.city, point: booking.place.point }))} />
       <Text style={styles.muted}>{where}</Text>
 

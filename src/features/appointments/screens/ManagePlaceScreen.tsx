@@ -206,6 +206,8 @@ function Dashboard({ module, place, setPlace, reload, fresh }: { module: ApptMod
         </>
       ) : null}
 
+      <Text style={styles.small}>{place.changeHours ? `${words.Customer}s can change their time once, up to ${place.changeHours} hours before.` : 'Time changes aren’t allowed.'}</Text>
+
       <Section title={words.Staffs} />
       {place.staffList.length ? (
         <View style={styles.rows}>
@@ -214,7 +216,7 @@ function Dashboard({ module, place, setPlace, reload, fresh }: { module: ApptMod
               key={p.id}
               icon="person-outline"
               title={staffText(p)}
-              subtitle={hoursText(p.hours)}
+              subtitle={[hoursText(p.hours), (p.seats ?? 1) > 1 ? `${p.seats} ${words.customer}s at the same time` : null].filter(Boolean).join('\n')}
               badge={p.status === 'paused' ? 'Paused' : undefined}
               onPress={open ? () => editStaff(p.id) : undefined}
             />

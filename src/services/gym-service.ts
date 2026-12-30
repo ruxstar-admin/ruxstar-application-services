@@ -22,6 +22,7 @@ import type {
   MembersView,
   Membership,
   MyMembershipsView,
+  TrainerPick,
   VendorGym,
 } from '@/types/gym';
 
@@ -49,6 +50,9 @@ export const GymService = {
   cancel: (token: string, membershipId: string, options: WriteOptions) => apiPost<Membership>(`${BASE}/orders/${id(membershipId)}/cancel`, {}, token, options),
   freeze: (token: string, membershipId: string, body: FreezeBody, options: WriteOptions) =>
     apiPost<Membership>(`${BASE}/orders/${id(membershipId)}/freeze`, { ...body }, token, options),
+  /** Null to have no trainer. The gym is told. */
+  setTrainer: (token: string, membershipId: string, trainer: TrainerPick | null, options: WriteOptions) =>
+    apiPost<Membership>(`${BASE}/orders/${id(membershipId)}/trainer`, { trainer }, token, options),
   /** Ends a freeze early, or calls off one still to come; unused days go back to the plan. */
   unfreeze: (token: string, membershipId: string, options: WriteOptions) => apiPost<Membership>(`${BASE}/orders/${id(membershipId)}/unfreeze`, undefined, token, options),
   /** Only while the membership covers today. */
@@ -87,6 +91,9 @@ export const GymDeskService = {
   /** Today's by default, newest first. */
   checkins: (token: string, gymId: string, date: string | undefined, cursor?: string) =>
     apiGetPage<Checkin>(`${BASE}/desk/gyms/${id(gymId)}/checkins`, token, { date, cursor }),
+  /** The member is told. */
+  setTrainer: (token: string, membershipId: string, trainer: TrainerPick | null, options: WriteOptions) =>
+    apiPost<DeskMembership>(`${BASE}/desk/orders/${id(membershipId)}/trainer`, { trainer }, token, options),
   stats: (token: string, gymId: string) => apiGet<DeskStats>(`${BASE}/desk/gyms/${id(gymId)}/stats`, token),
   /** Before it starts; a full refund, platform fee included. The member sees the reason. */
   cancel: (token: string, membershipId: string, reason: string, options: WriteOptions) =>

@@ -137,6 +137,11 @@ describe('boardModel', () => {
     expect(closedText(ravi, '10 am', salon)).toBe('Ravi isn’t working at 10 am. Stylists take bookings only within their own hours and the salon’s.');
     expect(closedText({ ...ravi, window: null }, '10 am', clinic)).toBe('Ravi has the day off, or the clinic is closed. Change their hours to take bookings on this day.');
     expect(emptyDayText(board, salon)).toBeNull();
+    const chairs = boardModel({ ...board, staff: [{ ...asha, seats: 3, bookings: asha.bookings.map((b) => ({ ...b, seat: 2 })) }] }, 0);
+    expect(chairs.rows.map((r) => r.key)).toEqual(['s1~1', 's1~2', 's1~3']);
+    const start = Object.entries(chairs.cells).filter(([, c]) => c.state === 'booked');
+    expect(start.length).toBeGreaterThan(0);
+    expect(start.every(([key]) => key.startsWith('s1~2|'))).toBe(true);
     const off = { ...board, staff: board.staff.map((p) => ({ ...p, window: null, bookings: [], blocks: [] })) };
     expect(emptyDayText(off, clinic)).toBe('Nobody is working on this day, so there’s nothing to book. Check the clinic’s hours and each doctor’s.');
     expect(boardModel(off, 0).columns).toEqual([]);
@@ -180,7 +185,7 @@ describe('forms', () => {
     expect(draft.hours[1]).toEqual({ open: true, from: '09:00', to: '17:00' });
     expect(draft.hours[0]!.open).toBe(false);
     expect(staffErrors(draft, salon)).toEqual({});
-    expect(toStaffInput(draft)).toEqual({ name: 'Asha', title: null, about: null, hours: [{ day: 1, open: '09:00', close: '17:00' }], status: 'live' });
+    expect(toStaffInput(draft)).toEqual({ name: 'Asha', title: null, about: null, hours: [{ day: 1, open: '09:00', close: '17:00' }], seats: 1, status: 'live' });
     expect(staffErrors({ ...draft, name: '', hours: draft.hours.map((h) => ({ ...h, open: false })) }, clinic)).toEqual({
       name: 'Give the doctor a name of 2 to 60 letters.',
       hours: 'Add at least one working day.',

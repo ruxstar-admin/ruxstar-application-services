@@ -57,6 +57,8 @@ export interface PlaceDraft {
   bufferMinutes: number;
   fullHours: number;
   halfHours: number;
+  /** Customers can change the time once, up to this many hours before. Null: never. */
+  changeHours: 12 | 24 | null;
   /** Salons only. */
   audience: Audience | null;
   /** Clinics only. */
@@ -74,6 +76,7 @@ export const emptyPlace = (rules: Pick<ApptRules, 'refundFullHours' | 'refundHal
   bufferMinutes: 0,
   fullHours: rules.refundFullHours,
   halfHours: rules.refundHalfHours,
+  changeHours: null,
   audience: null,
   registration: '',
 });
@@ -89,6 +92,7 @@ export const placeDraftOf = (p: VendorPlace): PlaceDraft => ({
   bufferMinutes: p.bufferMinutes,
   fullHours: p.refunds.fullHours,
   halfHours: p.refunds.halfHours,
+  changeHours: p.changeHours ?? null,
   audience: p.audience,
   registration: p.registration ?? '',
 });
@@ -119,6 +123,7 @@ export const toPlaceInput = (d: PlaceDraft, module: ApptModule): PlaceInput => (
   hours: toHours(d.hours),
   bufferMinutes: d.bufferMinutes,
   refunds: { fullHours: d.fullHours, halfHours: d.halfHours },
+  changeHours: d.changeHours,
   ...(module === 'salon' ? { audience: d.audience } : { registration: d.registration.trim() || null }),
 });
 
@@ -130,17 +135,20 @@ export interface StaffDraft {
   about: string;
   /** By weekday, 0 = Sunday. */
   hours: DayHours[];
+  /** Customers at the same time. */
+  seats: number;
   paused: boolean;
 }
 
 /** A new stylist or doctor works the place's hours until the owner changes them. */
-export const emptyStaff = (placeHours: readonly Hours[]): StaffDraft => ({ name: '', title: '', about: '', hours: weekHoursOf(placeHours, DEFAULT_HOURS), paused: false });
+export const emptyStaff = (placeHours: readonly Hours[]): StaffDraft => ({ name: '', title: '', about: '', hours: weekHoursOf(placeHours, DEFAULT_HOURS), seats: 1, paused: false });
 
 export const staffDraftOf = (s: StaffView): StaffDraft => ({
   name: s.name,
   title: s.title ?? '',
   about: s.about ?? '',
   hours: weekHoursOf(s.hours, DEFAULT_HOURS),
+  seats: s.seats ?? 1,
   paused: s.status === 'paused',
 });
 
@@ -161,6 +169,7 @@ export const toStaffInput = (d: StaffDraft): StaffInput => ({
   title: d.title.trim() || null,
   about: d.about.trim() || null,
   hours: toHours(d.hours),
+  seats: d.seats,
   status: d.paused ? 'paused' : 'live',
 });
 
