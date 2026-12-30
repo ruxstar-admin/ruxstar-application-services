@@ -342,6 +342,8 @@ export interface StatementLine {
     id: string;
     orderNo: number;
     business: { id: string; name: string } | null;
+    /** The event or course it was for. Only on events and coaching. */
+    listingId?: string | null;
     label: string;
     customer: string;
     total: number;

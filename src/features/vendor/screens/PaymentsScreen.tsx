@@ -446,12 +446,17 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
 
   const openOrder = (id: string) => {
     const module = line?.module;
+    const listingId = line?.order?.listingId;
     setLine(null);
     if (module === 'shop' || module === 'grocery') router.push({ pathname: STORE_PATHS[module].deskOrder, params: { id } });
     else if (module === 'gigs') router.push({ pathname: '/(customer)/freelance/orders/[id]', params: { id } });
     else if (module === 'salon' || module === 'clinic') router.push({ pathname: '/(customer)/appointment-desk/[module]/booking/[id]', params: { module, id } });
     else if (module === 'halls') router.push({ pathname: '/(customer)/hall-desk/booking/[id]', params: { id } });
     else if (module === 'gym') router.push({ pathname: '/(customer)/gym-desk/member/[id]', params: { id } });
+    else if (module === 'stays') router.push({ pathname: '/(customer)/stays-desk/order/[id]', params: { id } });
+    else if (module === 'turf') router.push({ pathname: '/(customer)/ground-desk/booking/[id]', params: { id } });
+    else if (module === 'events' && listingId) router.push({ pathname: '/(vendor)/events/[id]/bookings', params: { id: listingId } });
+    else if (module === 'coaching' && listingId) router.push({ pathname: '/(vendor)/courses/[id]/students', params: { id: listingId } });
     else router.push({ pathname: '/(vendor)/sale/[id]', params: { id } });
   };
   const openInvoice = (id: string) => {
