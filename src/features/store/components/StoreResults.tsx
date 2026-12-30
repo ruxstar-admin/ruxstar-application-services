@@ -18,7 +18,7 @@ import { DIET_CHIPS } from '../lib/about';
 import { cartCount } from '../lib/cart';
 import { GROCERY_TYPES } from '../lib/grocery';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
-import { STORE_TYPES, storeTypeLabel } from '../lib/store';
+import { PRICE_RANGES, priceRange, STORE_TYPES, storeTypeLabel } from '../lib/store';
 import { useCart } from '../stores/cart-store';
 import { ProductGrid } from './ProductGrid';
 import { StoreCardView } from './StoreCardView';
@@ -28,6 +28,17 @@ const KIND_CHIPS: Record<StoreModule, { key: string; label: string }[]> = {
   shop: [{ key: 'all', label: 'All shops' }, ...STORE_TYPES.map((t) => ({ key: t, label: storeTypeLabel(t) }))],
   grocery: [{ key: 'all', label: 'All stores' }, ...GROCERY_TYPES.map((t) => ({ key: t, label: storeTypeLabel(t, 'grocery') }))],
 };
+
+const VIEWS = [
+  { key: 'products', label: 'Products' },
+  { key: 'shops', label: 'Shops' },
+] as const;
+const CATEGORY_CHIPS = [{ key: 'all', label: 'All categories' }, ...KIND_CHIPS.shop.slice(1)];
+const PRICE_CHIPS = [{ key: 'all', label: 'Any price' }, ...Object.entries(PRICE_RANGES).map(([key, r]) => ({ key, label: r.label }))];
+const STOCK_CHIPS = [
+  { key: 'all', label: 'All products' },
+  { key: 'in', label: 'In stock only' },
+];
 
 const EMPTY: Record<StoreModule, { title: string; message: string }> = {
   shop: { title: 'No local shops yet', message: 'Shops near you that deliver or let you pick up show up here as soon as they open.' },
@@ -99,7 +110,8 @@ export function BarButton({ icon, label, spoken, onPress }: { icon: keyof typeof
 }
 
 /**
- * Local shops or grocery stores for Discover: kind chips, city, the cart and your orders. The search box matches store names;
+ * Local shops or grocery stores for Discover: kind chips, city, the cart and your orders. Local shops open on Shopping, every
+ * shop's products in one place. The search box matches store names;
  * for groceries, picking an aisle shows its products across stores instead.
  */
 export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onClear: () => void; module?: StoreModule }) {
@@ -109,7 +121,11 @@ export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onCle
   const [kind, setKind] = useState('all');
   const [aisle, setAisle] = useState('all');
   const [diet, setDiet] = useState<Diet | 'all'>('all');
+  const [view, setView] = useState<'products' | 'shops'>('products');
+  const [price, setPrice] = useState('all');
+  const [stock, setStock] = useState('all');
   const city = usePlaceCity();
+  const shopping = module === 'shop' && view === 'products';
 
   const where = { ...(q ? { q } : {}), ...(city.length >= 2 ? { city } : {}) };
   const query: StoresQuery = { ...where, ...(kind !== 'all' ? { type: kind } : {}) };
@@ -119,7 +135,15 @@ export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onCle
   return (
     <>
       <DropdownRow>
-        <Dropdown title={module === 'shop' ? 'Kind of shop' : 'Kind of store'} options={KIND_CHIPS[module]} value={kind} onChange={setKind} />
+        {module === 'shop' ? <Dropdown title="Show" options={VIEWS} value={view} onChange={setView} /> : null}
+        <Dropdown
+          title={shopping ? 'Category' : module === 'shop' ? 'Kind of shop' : 'Kind of store'}
+          options={shopping ? CATEGORY_CHIPS : KIND_CHIPS[module]}
+          value={kind}
+          onChange={setKind}
+        />
+        {shopping ? <Dropdown title="Price" options={PRICE_CHIPS} value={price} onChange={setPrice} /> : null}
+        {shopping ? <Dropdown title="Stock" options={STOCK_CHIPS} value={stock} onChange={setStock} /> : null}
         {module === 'grocery' && categories?.length ? <Dropdown title="Aisle" icon="basket-outline" options={aisles} value={aisle} onChange={setAisle} /> : null}
         {module === 'grocery' && aisle !== 'all' ? <Dropdown title="Veg or non-veg" options={DIET_CHIPS} value={diet} onChange={setDiet} /> : null}
       </DropdownRow>
@@ -132,7 +156,17 @@ export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onCle
           onPress={() => router.push({ pathname: '/(customer)/orders', params: { tab: STORE_WORDS[module].ordersTab } })}
         />
       </View>
-      {module === 'grocery' && aisle !== 'all' ? (
+      {shopping ? (
+        <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          <ProductGrid
+            key={JSON.stringify([query, price, stock])}
+            module="shop"
+            query={{ ...query, ...priceRange(price), ...(stock === 'in' ? { inStock: true } : {}) }}
+            searching={!!q || !!city || kind !== 'all' || price !== 'all' || stock !== 'all'}
+            across
+          />
+        </ScrollView>
+      ) : module === 'grocery' && aisle !== 'all' ? (
         <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <ProductGrid key={JSON.stringify([where, aisle, diet])} module={module} query={{ ...where, category: aisle, inStock: true, ...(diet !== 'all' ? { diet } : {}) }} searching={!!q || !!city} across />
         </ScrollView>

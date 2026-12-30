@@ -53,6 +53,9 @@ export const storeApi = (module: StoreModule) => {
       apiGetPage<ProductCard>(`${base}/products`, token, {
         city: trimmed(query.city),
         shop: query.shop,
+        type: query.type,
+        priceMin: query.priceMin === undefined ? undefined : String(query.priceMin),
+        priceMax: query.priceMax === undefined ? undefined : String(query.priceMax),
         q: trimmed(query.q),
         inStock: query.inStock === undefined ? undefined : String(query.inStock),
         category: query.category,

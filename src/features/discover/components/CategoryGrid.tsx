@@ -16,11 +16,12 @@ const NARROW = 340;
 
 function Tile({ module, lit, beta, width, onHold, onPick }: { module: BusinessModule; lit: boolean; beta: boolean; width: `${number}%`; onHold: (on: boolean) => void; onPick: () => void }) {
   const info = BUSINESS_MODULES[module];
+  const name = module === 'shop' ? 'Shopping' : info.label;
   const light = useAnimatedStyle(() => ({ opacity: withTiming(lit ? 1 : 0, FADE) }));
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={beta ? `${info.label}, beta` : info.label}
+      accessibilityLabel={beta ? `${name}, beta` : name}
       onPressIn={() => onHold(true)}
       onPressOut={() => onHold(false)}
       onHoverIn={() => onHold(true)}
@@ -37,7 +38,7 @@ function Tile({ module, lit, beta, width, onHold, onPick }: { module: BusinessMo
       <View style={styles.icon}>
         <Ionicons name={info.icon} size={28} color={Brand.primarySoft} />
       </View>
-      <Text style={styles.label}>{info.label}</Text>
+      <Text style={styles.label}>{name}</Text>
       {beta ? <Badge label="Beta" tone="accent" /> : null}
     </Pressable>
   );

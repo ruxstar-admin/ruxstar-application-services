@@ -50,11 +50,15 @@ export function ProductGrid({ module, query, searching, across }: ProductGridPro
         title={searching || query.category || query.diet ? 'Nothing matches' : 'No products yet'}
         message={
           searching
-            ? 'Try another word.'
+            ? across && module === 'shop'
+              ? 'Try another category, price or word.'
+              : 'Try another word.'
             : query.diet
               ? 'Nothing here is marked that way. Try Any food.'
             : query.category
               ? 'Nothing in this aisle right now. Try another.'
+              : across
+                ? 'Products from every shop on Ruxstar show up here as soon as they go on sale.'
               : `This ${STORE_WORDS[module].place} hasn’t put anything on sale yet. Check back soon.`
         }
       />

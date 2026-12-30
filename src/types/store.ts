@@ -154,6 +154,10 @@ export interface ProductsQuery {
   shop?: string;
   q?: string;
   inStock?: boolean;
+  /** Local shops only: products of one kind of shop. */
+  type?: string;
+  priceMin?: number;
+  priceMax?: number;
   /** Groceries only: a key of the grocery categories. */
   category?: string;
   diet?: Diet;

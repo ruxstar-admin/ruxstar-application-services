@@ -40,7 +40,7 @@ const SEARCH_DELAY_MS = 350;
 /** Categories customers can already browse here; the rest show "coming soon". */
 const OPEN_MODULES: BusinessModule[] = ['pod', 'events', 'coaching', 'turf', 'stays', 'shop', 'gigs', 'salon', 'clinic', 'halls', 'gym', 'grocery'];
 const SEARCH_HINT: Partial<Record<Category, { placeholder: string; label: string }>> = {
-  shop: { placeholder: 'Shop name', label: 'Search local shops' },
+  shop: { placeholder: 'Product or shop', label: 'Search products and shops' },
   gigs: { placeholder: 'Gig or freelancer', label: 'Search freelancers' },
   events: { placeholder: 'Event, organiser or city', label: 'Search events' },
   coaching: { placeholder: 'Course, subject or institute', label: 'Search courses' },
