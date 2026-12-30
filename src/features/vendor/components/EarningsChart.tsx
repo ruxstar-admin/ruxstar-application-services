@@ -7,7 +7,7 @@ import { money } from '@/features/vendor/lib/pod';
 import type { Earnings } from '@/types/vendor-dashboard';
 
 const HEIGHT = 160;
-const LEFT = 52;
+const LEFT = 64;
 const PAD = 8;
 
 /** Checked together for colour-blind readers on `Brand.surface`. */
