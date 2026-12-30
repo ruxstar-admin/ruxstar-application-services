@@ -21,6 +21,7 @@ import { Feedback } from '@/lib/haptics';
 import { HallDeskService } from '@/services/hall-service';
 import type { DeskHallBooking, DeskVenue } from '@/types/halls';
 import { BOOKING_STATUS, FOOD, balanceText, bookingState, bookingWhen } from '../lib/halls';
+import { bookedServiceText } from '../lib/services';
 import { HallMoney } from './HallBookingScreen';
 
 type Asking = 'cancel' | 'unpaid' | null;
@@ -85,14 +86,15 @@ function BookingView({ booking, venue, reload }: { booking: DeskHallBooking; ven
           <Fact
             icon="restaurant-outline"
             title={booking.package.name}
-            detail={[booking.package.food ? FOOD[booking.package.food] : null, booking.package.kind === 'catering' ? `${booking.package.plates} plates` : 'Hall only', booking.package.menu]
+            detail={[booking.package.food ? FOOD[booking.package.food] : null, booking.package.kind === 'catering' ? `${booking.package.plates} plates` : 'Hall Only', booking.package.menu]
               .filter(Boolean)
               .join(' · ')}
           />
         ) : (
-          <Fact icon="business-outline" title="Just the hall" />
+          <Fact icon="business-outline" title="Hall Only" />
         )}
         {booking.addOns.length ? <Fact icon="add-circle-outline" title="Add-ons" detail={booking.addOns.map((a) => a.name).join(', ')} /> : null}
+        {booking.services.length ? <Fact icon="musical-notes-outline" title="Services" detail={`${booking.services.map(bookedServiceText).join('\n')}${booking.services.some((s) => s.by === 'outside') ? '\nThe outside provider bills separately.' : ''}`} /> : null}
         {booking.note ? <Fact icon="chatbox-outline" title="Note from the customer" detail={booking.note} /> : null}
       </Facts>
 

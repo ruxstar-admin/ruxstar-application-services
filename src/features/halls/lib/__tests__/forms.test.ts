@@ -144,9 +144,9 @@ describe('packages and add-ons', () => {
 
   it('sends catering in paise and clears it for the hall alone', () => {
     const d = { ...emptyPackage(), name: 'Gold veg', food: 'veg' as const, platePrice: '650', minPlates: '200', menu: ' Starters ' };
-    expect(toPackageInput(d)).toEqual({ kind: 'catering', name: 'Gold veg', food: 'veg', platePrice: 65_000, minPlates: 200, menu: 'Starters', status: 'live' });
-    expect(toPackageInput({ ...d, kind: 'hall_only' })).toEqual({ kind: 'hall_only', name: 'Gold veg', food: null, platePrice: null, minPlates: null, menu: 'Starters', status: 'live' });
-    const saved: PackageView = { id: 'p1', kind: 'catering', name: 'Gold', food: 'both', platePrice: 80_000, minPlates: null, menu: null, status: 'live' };
+    expect(toPackageInput(d)).toEqual({ kind: 'catering', name: 'Gold veg', food: 'veg', platePrice: 65_000, minPlates: 200, menu: 'Starters', status: 'live', services: [] });
+    expect(toPackageInput({ ...d, kind: 'hall_only' })).toEqual({ kind: 'hall_only', name: 'Gold veg', food: null, platePrice: null, minPlates: null, menu: 'Starters', status: 'live', services: [] });
+    const saved: PackageView = { id: 'p1', kind: 'catering', name: 'Gold', food: 'both', platePrice: 80_000, minPlates: null, menu: null, status: 'live', services: [] };
     expect(packageDraftOf(saved)).toMatchObject({ platePrice: '800', minPlates: '', food: 'both' });
   });
 

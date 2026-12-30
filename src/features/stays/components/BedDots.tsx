@@ -15,11 +15,11 @@ interface Dot {
 }
 
 /** A room's beds as big round dots: free ones can be tapped to pick, taken and full ones can't. */
-export function BedDots({ beds, picked, onPick }: { beds: readonly Dot[]; picked?: string | null; onPick?: (bedId: string) => void }) {
+export function BedDots({ beds, picked, onPick }: { beds: readonly Dot[]; picked?: readonly string[]; onPick?: (bedId: string) => void }) {
   return (
     <View style={styles.row}>
       {beds.map((bed) => (
-        <BedDot key={bed.id} bed={bed} picked={picked === bed.id} onPick={onPick} />
+        <BedDot key={bed.id} bed={bed} picked={!!picked?.includes(bed.id)} onPick={onPick} />
       ))}
     </View>
   );
@@ -31,7 +31,7 @@ const BedDot = memo(function BedDot({ bed, picked, onPick }: { bed: Dot; picked:
   const word = bed.state ? WORD[bed.state] : null;
   return (
     <Pressable
-      accessibilityRole={onPick ? 'radio' : 'image'}
+      accessibilityRole={onPick ? 'checkbox' : 'image'}
       accessibilityLabel={`Bed ${bed.label}${word ? `, ${word}` : ''}`}
       accessibilityState={onPick ? { checked: picked, disabled: !pickable } : undefined}
       disabled={!pickable}

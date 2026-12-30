@@ -89,7 +89,49 @@ export interface HallView {
   status: HallLiveOrPaused;
 }
 
+export type OutsideRule = 'not_allowed' | 'free' | 'royalty';
+export type RoyaltyBasis = 'event' | 'session';
+
+/** One service of a package: what the venue offers, and whether customers may bring someone else for it. */
+export interface ServiceView {
+  id: string;
+  name: string;
+  description: string | null;
+  /** The venue's own price; null when it doesn't offer it. */
+  price: number | null;
+  outside: OutsideRule;
+  royalty: number | null;
+  basis: RoyaltyBasis | null;
+  status: HallLiveOrPaused;
+}
+
+export interface ServiceInput {
+  id?: string;
+  name: string;
+  description?: string | null;
+  price?: number | null;
+  outside: OutsideRule;
+  royalty?: number | null;
+  basis?: RoyaltyBasis | null;
+  status?: HallLiveOrPaused;
+}
+
+export interface ServicePick {
+  id: string;
+  by: 'venue' | 'outside';
+}
+
+/** `outside`: `price` is the royalty to the venue, 0 when free. */
+export interface BookedService {
+  id: string;
+  name: string;
+  by: 'venue' | 'outside';
+  price: number;
+  basis: RoyaltyBasis | null;
+}
+
 export interface PackageView {
+  services: ServiceView[];
   id: string;
   kind: PackageKind;
   name: string;
@@ -201,6 +243,8 @@ export interface HallPick {
   /** Needed with a catering package; at most the hall's floating capacity. */
   guests?: number | null;
   addOnIds?: string[];
+  /** Each service once: the venue's own, or someone the customer brings. */
+  services?: ServicePick[];
 }
 
 export interface HallBookBody extends HallPick {
@@ -257,8 +301,9 @@ interface HallBookingFields {
   /** As booked; null for the hall alone. */
   package: BookedPackage | null;
   addOns: { id: string; name: string; price: number }[];
+  services: BookedService[];
   note: string | null;
-  price: { hall: number; catering: number; addOns: number; items: number; discount: number; platformFee: number; total: number };
+  price: { hall: number; catering: number; addOns: number; services: number; items: number; discount: number; platformFee: number; total: number };
   coupon: AppliedCoupon | null;
   payment: {
     advance: number;
@@ -385,6 +430,8 @@ export interface PackageInput {
   minPlates?: number | null;
   menu?: string | null;
   status?: HallLiveOrPaused;
+  /** The full list; leaving it out keeps them. */
+  services?: ServiceInput[];
 }
 
 export interface AddOnInput {

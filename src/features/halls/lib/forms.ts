@@ -17,6 +17,7 @@ import type {
   VisitInput,
 } from '@/types/halls';
 import { SESSIONS } from './halls';
+import { serviceDrafts, serviceInputs, type ServiceDraft } from './services';
 
 /** ₹5,00,000 for a session, ₹10,000 a plate and ₹2,00,000 for an add-on, in paise. */
 const MAX_SESSION_PRICE = 5_00_000_00;
@@ -202,9 +203,10 @@ export interface PackageDraft {
   minPlates: string;
   menu: string;
   paused: boolean;
+  services: ServiceDraft[];
 }
 
-export const emptyPackage = (): PackageDraft => ({ kind: 'catering', name: '', food: null, platePrice: '', minPlates: '', menu: '', paused: false });
+export const emptyPackage = (): PackageDraft => ({ kind: 'catering', name: '', food: null, platePrice: '', minPlates: '', menu: '', paused: false, services: serviceDrafts() });
 
 export const packageDraftOf = (p: PackageView): PackageDraft => ({
   kind: p.kind,
@@ -214,6 +216,7 @@ export const packageDraftOf = (p: PackageView): PackageDraft => ({
   minPlates: p.minPlates === null ? '' : String(p.minPlates),
   menu: p.menu ?? '',
   paused: p.status === 'paused',
+  services: serviceDrafts(p.services),
 });
 
 export type PackageErrors = Partial<Record<'name' | 'food' | 'platePrice' | 'minPlates' | 'menu', string>>;
@@ -232,7 +235,7 @@ export function packageErrors(d: PackageDraft): PackageErrors {
 }
 
 export function toPackageInput(d: PackageDraft): PackageInput {
-  const base = { kind: d.kind, name: d.name.trim(), menu: d.menu.trim() || null, status: d.paused ? ('paused' as const) : ('live' as const) };
+  const base = { kind: d.kind, name: d.name.trim(), menu: d.menu.trim() || null, status: d.paused ? ('paused' as const) : ('live' as const), services: serviceInputs(d.services) };
   if (d.kind !== 'catering') return { ...base, food: null, platePrice: null, minPlates: null };
   const min = wholeOf(d.minPlates);
   return { ...base, food: d.food, platePrice: paiseOf(d.platePrice), minPlates: min && min > 0 ? min : null };

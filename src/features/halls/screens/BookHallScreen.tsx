@@ -24,7 +24,9 @@ import type { BoardState } from '@/lib/booking/board';
 import { fromIst } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { HallsService } from '@/services/hall-service';
-import type { HallBookBody, HallCalendar, HallOffers, HallPick, HallSession, HallsRules, VenueDetail } from '@/types/halls';
+import type { HallBookBody, HallCalendar, HallOffers, HallPick, HallSession, HallsRules, ServicePick, VenueDetail } from '@/types/halls';
+import { ServicePicker } from '../components/Services';
+import { bookedServiceText, offersBareHall, pickedServices } from '../lib/services';
 import { DayCell, MonthGrid, MonthHeader } from '../components/MonthGrid';
 import { dayLook, freeSessions, monthRange, shiftMonth, type DayLook } from '../lib/calendar';
 import { hallReturn } from '../lib/checkout';
@@ -53,7 +55,8 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
   const [month, setMonth] = useState(range.first);
   const [day, setDay] = useState<string | null>(null);
   const [session, setSession] = useState<HallSession | null>(null);
-  const [packageId, setPackageId] = useState(HALL_ONLY);
+  const [packageId, setPackageId] = useState(() => (offersBareHall(packages) ? HALL_ONLY : packages.find((p) => p.kind === 'hall_only')!.id));
+  const [servicePicks, setServicePicks] = useState<ServicePick[]>([]);
   const [guestsText, setGuestsText] = useState('');
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -77,6 +80,11 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
   const catering = pkg?.kind === 'catering';
   const guestsError = hall ? guestsProblem(guestsText, catering, hall.floating) : null;
   const guests = guestsOf(guestsText);
+  const services = pickedServices(pkg, servicePicks);
+  const pickPackage = (next: string) => {
+    setPackageId(next);
+    setServicePicks([]);
+  };
   const ready = !!hall && !!day && !!pickedSession && !guestsError;
 
   const pick: HallPick | null = ready
@@ -86,6 +94,7 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
         ...(pkg ? { packageId: pkg.id } : {}),
         ...(guests ? { guests } : {}),
         ...(addOnIds.length ? { addOnIds } : {}),
+        ...(services.length ? { services: services.map(({ id, by }) => ({ id, by })) } : {}),
       }
     : null;
   const offersKey = pick && hall ? `${hall.id}|${JSON.stringify(pick)}|${code ?? ''}` : 'none';
@@ -102,7 +111,7 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
   const couponProblem = coupon.problem ?? (code && offers.error && offers.data?.key !== offersKey ? errorText(offers.error) : null);
 
   const pickedAddOns = addOns.filter((a) => addOnIds.includes(a.id));
-  const quote = hallQuote({ hallPrice: pickedSession?.price ?? 0, pkg, guests, addOns: pickedAddOns, discount: coupon.discount, platformFee: venue.platformFee });
+  const quote = hallQuote({ hallPrice: pickedSession?.price ?? 0, pkg, guests, addOns: pickedAddOns, services, discount: coupon.discount, platformFee: venue.platformFee });
   const startAt = day && pickedSession ? sessionStartAt(day, pickedSession.start) : null;
   const split = startAt ? paymentSplit(quote, venue.terms, startAt) : null;
 
@@ -250,9 +259,9 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
         <>
           <Section title="Package" />
           <View style={styles.picks}>
-            <PickCard title="Just the hall" lines={['Bring your own caterer and decor']} picked={!pkg} onPress={() => setPackageId(HALL_ONLY)} />
+            {offersBareHall(packages) ? <PickCard title="Hall Only" lines={['The hall alone, no food']} picked={!pkg} onPress={() => pickPackage(HALL_ONLY)} /> : null}
             {packages.map((p) => (
-              <PickCard key={p.id} title={p.name} lines={[packageText(p), ...(p.menu ? [p.menu] : [])]} picked={p.id === packageId} onPress={() => setPackageId(p.id)} />
+              <PickCard key={p.id} title={p.name} lines={[packageText(p), ...(p.menu ? [p.menu] : [])]} picked={p.id === packageId} onPress={() => pickPackage(p.id)} />
             ))}
           </View>
 
@@ -265,6 +274,8 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
             hint={catering && pkg?.minPlates ? `At least ${pkg.minPlates} plates are charged.` : `${hall!.name} takes up to ${hall!.floating} guests.`}
             error={guestsText || catering ? (guestsError ?? undefined) : undefined}
           />
+
+          {pkg ? <ServicePicker pkg={pkg} picks={servicePicks} onChange={setServicePicks} /> : null}
 
           {addOns.length ? (
             <>
@@ -304,6 +315,9 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
             {pkg && catering ? <PriceLine label={`${pkg.name}, ${quote.plates} × ${money(pkg.platePrice ?? 0)}`} amount={quote.catering} /> : null}
             {pickedAddOns.map((a) => (
               <PriceLine key={a.id} label={a.name} amount={a.price} />
+            ))}
+            {services.map((s) => (
+              <PriceLine key={s.id} label={bookedServiceText(s)} amount={s.price} />
             ))}
             {quote.discount && coupon.applied ? <PriceLine label={`Coupon ${coupon.applied.code}`} amount={quote.discount} minus /> : null}
             {quote.platformFee ? <PriceLine label="Platform fee" amount={quote.platformFee} /> : null}

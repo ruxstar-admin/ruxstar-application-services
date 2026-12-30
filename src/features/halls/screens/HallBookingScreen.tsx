@@ -28,10 +28,11 @@ import { reviewsOf } from '@/services/review-service';
 import type { HallBooking } from '@/types/halls';
 import { hallReturn, openHallCheckout } from '../lib/checkout';
 import { balanceText, BOOKING_STATUS, bookingState, bookingWhen, cancelRefundText, FOOD, PAYMENT_KIND } from '../lib/halls';
+import { bookedServiceText } from '../lib/services';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 /** What the booking cost, what has been paid and what is left. */
-export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'package' | 'addOns' | 'coupon' | 'payment' | 'payments' | 'status'> }) {
+export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'package' | 'addOns' | 'services' | 'coupon' | 'payment' | 'payments' | 'status'> }) {
   const { price, payment } = booking;
   const pkg = booking.package;
   const paid = booking.payments.filter((p) => p.paidAt);
@@ -41,6 +42,9 @@ export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'p
       {pkg && pkg.kind === 'catering' ? <PriceLine label={`${pkg.name}, ${pkg.plates} × ${money(pkg.platePrice ?? 0)}`} amount={price.catering} /> : null}
       {booking.addOns.map((a) => (
         <PriceLine key={a.id} label={a.name} amount={a.price} />
+      ))}
+      {booking.services.map((s) => (
+        <PriceLine key={s.id} label={bookedServiceText(s)} amount={s.price} />
       ))}
       {price.discount ? <PriceLine label={booking.coupon ? `Coupon ${booking.coupon.code}` : 'Discount'} amount={price.discount} minus /> : null}
       {price.platformFee ? <PriceLine label="Platform fee" amount={price.platformFee} /> : null}
@@ -175,14 +179,15 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
           <Fact
             icon="restaurant-outline"
             title={booking.package.name}
-            detail={[booking.package.food ? FOOD[booking.package.food] : null, booking.package.kind === 'catering' ? `${booking.package.plates} plates` : 'Hall only', booking.package.menu]
+            detail={[booking.package.food ? FOOD[booking.package.food] : null, booking.package.kind === 'catering' ? `${booking.package.plates} plates` : 'Hall Only', booking.package.menu]
               .filter(Boolean)
               .join(' · ')}
           />
         ) : (
-          <Fact icon="business-outline" title="Just the hall" />
+          <Fact icon="business-outline" title="Hall Only" />
         )}
         {booking.addOns.length ? <Fact icon="add-circle-outline" title="Add-ons" detail={booking.addOns.map((a) => a.name).join(', ')} /> : null}
+        {booking.services.length ? <Fact icon="musical-notes-outline" title="Services" detail={`${booking.services.map(bookedServiceText).join('\n')}${booking.services.some((s) => s.by === 'outside') ? '\nThe outside provider bills separately.' : ''}`} /> : null}
         {booking.note ? <Fact icon="chatbox-outline" title="Your note" detail={booking.note} /> : null}
       </Facts>
       <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: booking.venue.address, city: booking.venue.city, point: booking.venue.point }))} />

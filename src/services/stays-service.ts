@@ -22,6 +22,8 @@ import type {
   RoomInput,
   RoomPrices,
   RoomStatus,
+  RoomsPick,
+  SharedBed,
   StayOffers,
   StayPick,
   StayReservation,
@@ -43,10 +45,16 @@ export const StaysService = {
   availability: (token: string, propertyId: string, pick: Pick<StayPick, 'moveIn' | 'stay' | 'months' | 'nights'>) =>
     apiGet<Availability>(`/v1/stays/${id(propertyId)}/availability`, token, { ...pick }),
   /** Coupons for the stay picked; with `code`, that code is checked too. */
-  offers: (token: string, roomId: string, body: StayPick & { code?: string }) => apiPost<StayOffers>(`/v1/stays/rooms/${id(roomId)}/offers`, { ...body }, token),
+  offers: (token: string, propertyId: string, body: RoomsPick & { code?: string }) => apiPost<StayOffers>(`/v1/stays/${id(propertyId)}/offers`, { ...body }, token),
   /** Holds the beds for the checkout. Needs base KYC; a taken bed comes back as a conflict that names it. */
-  reserve: (token: string, roomId: string, body: ReserveBody, options: WriteOptions) =>
-    apiPost<PlacedReservation>(`/v1/stays/rooms/${id(roomId)}/reserve`, { ...body }, token, options),
+  reserve: (token: string, propertyId: string, body: ReserveBody, options: WriteOptions) =>
+    apiPost<PlacedReservation>(`/v1/stays/${id(propertyId)}/reserve`, { ...body }, token, options),
+  /** Beds others booked and shared with you. */
+  shared: (token: string) => apiGetPage<SharedBed>('/v1/stays/shared', token).then((p) => p.items),
+  /** Shows one bed's details to someone by their username. */
+  shareBed: (token: string, reservationId: string, bedId: string, username: string) =>
+    apiPost<StayReservation>(`/v1/stays/orders/${id(reservationId)}/beds/${id(bedId)}/share`, { username }, token),
+  unshareBed: (token: string, reservationId: string, bedId: string) => apiDelete<StayReservation>(`/v1/stays/orders/${id(reservationId)}/beds/${id(bedId)}/share`, token),
   stays: (token: string, view: MyStaysView, cursor?: string) => apiGetPage<StayReservation>('/v1/stays/orders', token, { view, cursor }),
   /** While it waits for payment, the API asks Cashfree whether it was paid. */
   stay: (token: string, reservationId: string) => apiGet<StayReservation>(`/v1/stays/orders/${id(reservationId)}`, token),

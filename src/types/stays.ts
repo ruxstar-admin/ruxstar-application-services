@@ -218,7 +218,43 @@ export interface StayPick {
   nights?: number;
 }
 
-export interface ReserveBody extends StayPick {
+/** One room asked for: some beds of a shared room, all of it, or a private room. */
+export interface RoomAsk {
+  roomId: string;
+  bedIds?: string[];
+  whole?: boolean;
+}
+
+/** Beds and rooms of one property for the same dates: one reservation and payment, or nothing. */
+export interface RoomsPick extends Omit<StayPick, 'bedId' | 'whole'> {
+  rooms: RoomAsk[];
+}
+
+/** A bed someone shared with you. */
+export interface SharedBed {
+  id: string;
+  property: { id: string; name: string; address: string; city: string; point: Point | null; photo: StayPhoto | null };
+  room: string;
+  /** Null for a private room. */
+  bed: string | null;
+  stay: StayUnit;
+  moveIn: string;
+  until: string | null;
+  sharedBy: string;
+}
+
+export interface BookedRoom {
+  id: string;
+  name: string;
+  kind: RoomKind;
+  whole: boolean;
+  beds: { id: string; label: string }[];
+  unitPrice: number;
+  quantity: number;
+  items: number;
+}
+
+export interface ReserveBody extends RoomsPick {
   coupon?: string;
   returnTo: string;
 }
@@ -259,6 +295,10 @@ interface ReservationFields {
   room: { id: string; name: string; kind: RoomKind };
   beds: { id: string; label: string }[];
   whole: boolean;
+  /** Every room with its beds and price; `room` is the first. */
+  rooms: BookedRoom[];
+  /** How many beds in all. */
+  guests: number;
   business: { id: string; name: string };
   stay: StayUnit;
   /** Months or nights paid. */
@@ -300,6 +340,8 @@ export interface StayReservation extends ReservationFields {
   canGiveNotice: boolean;
   /** The earliest move-out day a notice now can ask for. */
   noticeFrom: string | null;
+  /** Beds whose details you shared. */
+  shares: { bedId: string; name: string; username: string | null }[];
   invoices: InvoiceRef[];
   canReview?: boolean;
   reviewUntil?: string | null;

@@ -201,7 +201,7 @@ function Dashboard({ venue, setVenue, reload, fresh }: { venue: VendorVenue; set
               key={p.id}
               icon={p.kind === 'catering' ? 'restaurant-outline' : 'home-outline'}
               title={p.name}
-              subtitle={packageText(p)}
+              subtitle={[packageText(p), p.services.length ? `${p.services.length} service${p.services.length === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}
               badge={p.status === 'paused' ? 'Paused' : undefined}
               onPress={open ? () => edit('/(vendor)/venues/[id]/package', 'packageId', p.id) : undefined}
             />

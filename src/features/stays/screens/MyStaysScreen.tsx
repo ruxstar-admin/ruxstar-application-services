@@ -13,6 +13,7 @@ import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { StaysService } from '@/services/stays-service';
 import type { MyStaysView } from '@/types/stays';
+import { SharedBeds } from '../components/SharedBeds';
 import { STAY_STATUS, bedsText, stayText } from '../lib/stays';
 
 const VIEWS = [
@@ -42,6 +43,7 @@ function List({ view }: { view: MyStaysView }) {
       keyExtractor={(s) => s.id}
       contentContainerStyle={styles.list}
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={Brand.primarySoft} />}
+      ListHeaderComponent={view === 'current' ? <SharedBeds /> : null}
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.5}
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}

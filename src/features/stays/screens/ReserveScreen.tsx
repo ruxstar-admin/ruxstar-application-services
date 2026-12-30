@@ -8,6 +8,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { TextLink } from '@/components/ui/TextLink';
 import { Stepper } from '@/components/ui/Stepper';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { Card, Divider, Notice, PickCard, PriceLine, Section } from '@/features/coaching/components/Parts';
@@ -29,8 +30,10 @@ import type { PropertyDetail, StayOffers, StayUnit, StaysRules } from '@/types/s
 import { BedDots } from '../components/BedDots';
 import { OwnerDues } from '../components/OwnerDues';
 import { staysReturn } from '../lib/checkout';
-import { canTakeWhole, clampUnits, freeBeds, maxUnits, spotFree, spotTotal, stayPickOf, stayPrice, unitsOf, type Spot } from '../lib/reserve';
-import { dayShort, perText, plural, pricesText } from '../lib/stays';
+import { askOf, canTakeWhole, clampUnits, freeBeds, goneText, MAX_PICKED_BEDS, maxUnits, pricedChoice, stayPickOf, stayPrice, toggleBed, toggleRoom, unitsOf, type PricedChoice, type RoomChoice } from '../lib/reserve';
+import { dayShort, perText, plural, pricesText, roomText } from '../lib/stays';
+
+const lineOf = (p: PricedChoice) => roomText({ name: p.room.name, kind: p.room.kind, whole: p.whole, beds: p.beds });
 
 const UNIT_LABEL: Record<StayUnit, string> = { month: 'By the month', night: 'By the night' };
 
@@ -61,7 +64,11 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
   const [wantUnit, setWantUnit] = useState<StayUnit>('month');
   const [wantUnits, setWantUnits] = useState(1);
   const [day, setDay] = useState(() => istDayKey(Date.now()));
-  const [spot, setSpot] = useState<Spot | null>(null);
+  // Opened from a private room's own button, that room is what they want.
+  const [choices, setChoices] = useState<RoomChoice[]>(() => {
+    const only = rooms.find((r) => r.id === firstRoom) ?? (rooms.length === 1 ? rooms[0] : undefined);
+    return only?.kind === 'private' ? [{ roomId: only.id, bedIds: [], whole: true }] : [];
+  });
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -84,17 +91,21 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
   const fresh = avail.data?.key === stayKey ? avail.data.data : undefined;
   const roomAvail = fresh?.rooms.find((r) => r.id === roomId);
   const privateRoom = room?.kind === 'private';
-  const chosen: Spot | null = privateRoom ? { kind: 'whole' } : spot;
-  const picked = spotFree(roomAvail, chosen) ? chosen : null;
-  const items = roomAvail ? spotTotal(roomAvail, picked) : null;
+  const here = choices.find((c) => c.roomId === roomId);
+  const checked = fresh ? choices.map((choice) => ({ choice, got: pricedChoice(choice, fresh.rooms) })) : [];
+  const picks = checked.flatMap(({ got }) => (got ? [got] : []));
+  const gone = fresh ? checked.filter(({ got }) => !got).map(({ choice }) => goneText(choice, fresh.rooms)) : [];
+  const bedCount = picks.reduce((sum, p) => sum + p.beds.length, 0);
+  const tooMany = bedCount > MAX_PICKED_BEDS;
+  const items = picks.reduce((sum, p) => sum + p.items, 0);
 
-  const canPrice = !!room && !!picked && items !== null && !!fresh?.reservable;
-  const pick = stayPickOf(day, unit, n, picked);
-  const offersKey = canPrice ? `${roomId}|${JSON.stringify(pick)}|${code ?? ''}` : 'none';
+  const canPrice = !!room && picks.length > 0 && !gone.length && !tooMany && !!fresh?.reservable;
+  const pick = { ...stayPickOf(day, unit, n), rooms: picks.map(askOf) };
+  const offersKey = canPrice ? `${JSON.stringify(pick)}|${code ?? ''}` : 'none';
   const offers = useAsyncResource<{ key: string; result: StayOffers | null }>(
     () =>
       canPrice
-        ? StaysService.offers(token, roomId, { ...pick, ...(code ? { code } : {}) }).then((result) => ({ key: offersKey, result }))
+        ? StaysService.offers(token, property.id, { ...pick, ...(code ? { code } : {}) }).then((result) => ({ key: offersKey, result }))
         : Promise.resolve({ key: offersKey, result: null }),
     offersKey,
   );
@@ -102,22 +113,23 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
   const coupon = couponState(offersNow, code, 'Property');
   const checkingCoupon = !!code && canPrice && offers.data?.key !== offersKey && !offers.error;
   const couponProblem = coupon.problem ?? (code && offers.error && offers.data?.key !== offersKey ? errorText(offers.error) : null);
-  const price = stayPrice(items ?? 0, property.platformFee, coupon.discount);
+  const price = stayPrice(items, property.platformFee, coupon.discount);
 
-  const reset = () => {
-    setSpot(null);
+  const reset = () => setFailure(null);
+  const choose = (next: RoomChoice[]) => {
+    setChoices(next);
     setFailure(null);
   };
   const applyCode = (next: string) => (next === code ? offers.reload() : setCode(next));
   const verify = () => router.push('/(customer)/settings/verification');
 
   const place = async () => {
-    if (!room || !canPrice || !picked) return;
+    if (!canPrice) return;
     setBusy(true);
     setFailure(null);
     const body = { ...pick, ...(coupon.applied ? { coupon: coupon.applied.code } : {}), returnTo: staysReturn() };
     try {
-      const { reservation, checkoutUrl } = await StaysService.reserve(token, room.id, body, { idempotencyKey: attempt.current.keyFor([room.id, body]) });
+      const { reservation, checkoutUrl } = await StaysService.reserve(token, property.id, body, { idempotencyKey: attempt.current.keyFor([property.id, body]) });
       attempt.current.settle();
       Feedback.success();
       router.replace({ pathname: '/(customer)/stays/order/[id]', params: { id: reservation.id, ...(checkoutUrl ? { pay: '1' } : { fresh: '1' }) } });
@@ -125,7 +137,7 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
       Feedback.error();
       if (err instanceof ApiError && err.code === 'COUPON_INVALID') {
         setCode(null);
-        setFailure(`${err.message} We took the coupon off, so the total is ${money(stayPrice(items ?? 0, property.platformFee).total)} now.`);
+        setFailure(`${err.message} We took the coupon off, so the total is ${money(stayPrice(items, property.platformFee).total)} now.`);
       } else if (err instanceof ApiError && err.code === 'KYC_REQUIRED') {
         kyc.reload();
         setFailure('Verify your ID first, then reserve.');
@@ -148,15 +160,15 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
     );
   }
 
-  const what = picked ? (picked.kind === 'whole' ? (privateRoom ? room.name : `${room.name}, whole room`) : `${room.name}, bed ${roomAvail?.beds.find((b) => b.id === picked.bedId)?.label ?? ''}`) : '';
-  const summary = picked && canPrice ? `${what} · ${dayShort(day)} · ${plural(n, unit)}` : '';
+  const what = picks.length > 1 ? `${plural(picks.length, 'room')}, ${plural(bedCount, 'bed')}` : picks[0] ? lineOf(picks[0]) : '';
+  const summary = canPrice ? `${what} · ${dayShort(day)} · ${plural(n, unit)}` : '';
   const footer = (
     <BookingBar
       summary={summary}
       total={price.total}
       onPay={place}
       payLabel={price.total ? 'Pay' : 'Reserve'}
-      placeholder={privateRoom ? 'Pick a move-in date' : 'Pick a bed to reserve'}
+      placeholder="Pick beds or rooms"
       loading={busy}
       disabled={!verified || !canPrice || checkingCoupon}
     />
@@ -171,9 +183,10 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
       {rooms.length > 1 ? (
         <>
           <Section title="Room" />
+          <Text style={styles.small}>Booking for more people? Pick beds in as many rooms as you need and pay once.</Text>
           <View style={styles.bleed}>
             <ChoiceChips
-              options={rooms.map((r) => ({ key: r.id, label: r.name }))}
+              options={rooms.map((r) => ({ key: r.id, label: choices.some((c) => c.roomId === r.id) ? `${r.name} ✓` : r.name }))}
               value={roomId}
               onChange={(next) => {
                 setRoomId(next);
@@ -261,28 +274,40 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
         <Notice tone="warning" text={`This move-in day can’t be reserved. Pick a day within the next ${plural(rules.bookAheadDays, 'day')}.`} />
       ) : roomAvail ? (
         privateRoom ? (
-          <Notice
-            tone={roomAvail.roomTotal !== null ? 'success' : 'warning'}
-            text={roomAvail.roomTotal !== null ? `${room.name} is free from ${dayShort(day)}.` : `${room.name} is taken for these dates. Try another day or room.`}
+          <PickCard
+            title={room.name}
+            lines={[roomAvail.roomTotal !== null ? `Free from ${dayShort(day)}` : 'Taken for these dates. Try another day or room.']}
+            right={roomAvail.roomTotal !== null ? money(roomAvail.roomTotal) : undefined}
+            picked={!!here}
+            disabled={roomAvail.roomTotal === null}
+            onPress={() => choose(toggleRoom(choices, room.id))}
           />
         ) : (
           <>
-            <BedDots beds={roomAvail.beds} picked={picked?.kind === 'bed' ? picked.bedId : null} onPick={(bedId) => setSpot({ kind: 'bed', bedId })} />
-            <Text style={styles.small}>{free.length ? `${plural(free.length, 'bed')} free from ${dayShort(day)}. Tap one to pick it.` : 'Every bed is taken for these dates. Try another day or room.'}</Text>
+            <BedDots beds={roomAvail.beds} picked={here && !here.whole ? here.bedIds : undefined} onPick={(bedId) => choose(toggleBed(choices, room.id, bedId))} />
+            <Text style={styles.small}>{free.length ? `${plural(free.length, 'bed')} free from ${dayShort(day)}. Tap the ones you need.` : 'Every bed is taken for these dates. Try another day or room.'}</Text>
             {canTakeWhole(room) ? (
               <PickCard
                 title="The whole room"
                 lines={[`All ${room.beds} beds, just for you`]}
                 right={roomAvail.roomTotal !== null ? money(roomAvail.roomTotal) : undefined}
-                picked={picked?.kind === 'whole'}
+                picked={!!here?.whole}
                 disabled={roomAvail.roomTotal === null}
                 note={roomAvail.roomTotal === null ? 'Some beds are taken for these dates.' : null}
-                onPress={() => setSpot({ kind: 'whole' })}
+                onPress={() => choose(toggleRoom(choices, room.id))}
               />
             ) : null}
           </>
         )
       ) : null}
+
+      {gone.length ? (
+        <>
+          <Notice tone="warning" text={`${gone.join(', ')} ${gone.length === 1 ? 'isn’t' : 'aren’t'} free for these dates. Pick another bed, room or date.`} />
+          <TextLink label="Take out what isn’t free" onPress={() => choose(checked.filter((c) => c.got).map((c) => c.choice))} />
+        </>
+      ) : null}
+      {tooMany ? <Notice tone="warning" text={`Reserve up to ${MAX_PICKED_BEDS} beds at a time.`} /> : null}
 
       {canPrice ? (
         <>
@@ -297,7 +322,17 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
             owner="Property"
           />
           <Card>
-            <PriceLine label={`Rent, ${plural(n, unit)}`} amount={price.items} />
+            {picks.length === 1 && bedCount === 1 ? (
+              <PriceLine label={`Rent, ${plural(n, unit)}`} amount={price.items} />
+            ) : (
+              picks.map((p) => (
+                <PriceLine
+                  key={p.room.id}
+                  label={p.room.kind === 'shared' && p.beds.length > 1 ? `${lineOf(p)} · ${p.beds.length} × ${money(p.items / p.beds.length)}` : lineOf(p)}
+                  amount={p.items}
+                />
+              ))
+            )}
             {price.discount && coupon.applied ? <PriceLine label={`Coupon ${coupon.applied.code}`} amount={price.discount} minus /> : null}
             {price.fee ? <PriceLine label="Platform fee" amount={price.fee} /> : null}
             <Divider />
@@ -305,7 +340,7 @@ function Reserve({ property, rules, firstRoom }: { property: PropertyDetail; rul
             <OwnerDues deposit={property.depositDetail} extras={property.extras} />
           </Card>
           <RefundLine text={property.refundRule} refundable />
-          {price.total ? <Text style={styles.small}>{`You’ll pay on Cashfree’s secure page. The bed is held for ${rules.holdMinutes} minutes while you pay.`}</Text> : null}
+          {price.total ? <Text style={styles.small}>{`You’ll pay on Cashfree’s secure page. ${bedCount > 1 ? 'Everything you picked is' : 'It is'} held for ${rules.holdMinutes} minutes while you pay.`}</Text> : null}
         </>
       ) : null}
 

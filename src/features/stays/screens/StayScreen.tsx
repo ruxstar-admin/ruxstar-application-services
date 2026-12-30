@@ -31,6 +31,7 @@ import { Feedback } from '@/lib/haptics';
 import { reviewsOf } from '@/services/review-service';
 import { StaysService } from '@/services/stays-service';
 import type { StayReservation } from '@/types/stays';
+import { BookedBeds, RoomPrices } from '../components/BookedBeds';
 import { StayTimeline } from '../components/StayTimeline';
 import { openStaysCheckout, staysReturn } from '../lib/checkout';
 import { TenantRent } from '../components/RentCard';
@@ -147,7 +148,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
       </View>
 
       {pending ? <PendingPayment /> : null}
-      {unpaid && !pending && stay.payBy ? <Notice tone="warning" text={`Pay by ${timeText(stay.payBy)} or the bed goes back.`} /> : null}
+      {unpaid && !pending && stay.payBy ? <Notice tone="warning" text={`Pay by ${timeText(stay.payBy)} or ${stay.guests > 1 ? 'the beds go' : 'the bed goes'} back.`} /> : null}
       {stay.property.removed ? <Notice tone="error" text="Ruxstar took this place down. Reservations not moved in yet are refunded in full." /> : null}
       {cancelled ? <Notice text={cancelText(stay, 'tenant') ?? 'Cancelled.'} /> : null}
       {stay.refund && !cancelled ? (
@@ -184,6 +185,8 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
       ) : null}
       {objection && objection.status !== 'open' && objection.note ? <Notice text={`Ruxstar: ${objection.note}`} /> : null}
 
+      <BookedBeds stay={stay} onChanged={setStay} />
+
       {stay.rent ? <TenantRent rent={stay.rent} /> : null}
 
       {stay.canGiveNotice ? (
@@ -201,6 +204,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
 
       <View style={styles.summary}>
         <Text style={styles.label}>{`Reservation #${stay.orderNo}`}</Text>
+        <RoomPrices stay={stay} />
         <Text style={styles.value}>
           {`${money(stay.price.total)}${unpaid ? ' to pay' : ''}${stay.price.platformFee ? `, including a ${money(stay.price.platformFee)} platform fee` : ''}`}
         </Text>
@@ -229,7 +233,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
       <ConfirmSheet
         visible={sheet === 'cancel'}
         title="Cancel this reservation?"
-        message={unpaid ? 'The bed goes to someone else.' : back ? `The bed is given up and ${money(back)} goes back to how you paid.` : 'The bed is given up. It’s too late for a refund by the property’s rule.'}
+        message={unpaid ? `${stay.guests > 1 ? 'All the beds go' : 'The bed goes'} to someone else.` : back ? `${stay.guests > 1 ? 'The whole booking is' : 'The bed is'} given up and ${money(back)} goes back to how you paid.` : (stay.guests > 1 ? 'The whole booking is given up. ' : 'The bed is given up. ') + 'It’s too late for a refund by the property’s rule.'}
         confirmLabel="Cancel reservation"
         loading={busy}
         onConfirm={() => void run(() => withActionKey('stay-cancel', stay.id, (idempotencyKey) => StaysService.cancel(token, stay.id, undefined, { idempotencyKey })))}

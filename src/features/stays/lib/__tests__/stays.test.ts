@@ -2,7 +2,7 @@ import type { BedBoard, BoardBed, RoomAvailability, StayReservation } from '@/ty
 import { bedCell, bedLegend, bedMapModel, bedTotalsText, columnDay } from '../board';
 import { filterCount, NO_FILTERS, toQuery, withStay } from '../filters';
 import { emptyProperty, emptyRoom, priceErrors, propertyErrors, refundLimitsOf, roomErrors, toPrices, toPropertyInput, toRoomInput } from '../forms';
-import { canTakeWhole, clampUnits, freeBeds, spotFree, spotTotal, stayPickOf, stayPrice, unitsOf } from '../reserve';
+import { askOf, canTakeWhole, clampUnits, freeBeds, goneText, pricedChoice, toggleBed, toggleRoom, spotFree, spotTotal, stayPickOf, stayPrice, unitsOf } from '../reserve';
 import { distanceText, extrasLine, firstCost, rentState, rentText, bedsText, foodText, forText, kmText, noticeText, priceFromText, rulesList, stayText, stayTimeline } from '../stays';
 
 const rules = { maxMonths: 1, maxNights: 30 };
@@ -59,6 +59,22 @@ describe('reserving', () => {
     expect(spotFree(room(), { kind: 'whole' })).toBe(false);
     expect(spotFree(room({ roomTotal: 2400000 }), { kind: 'whole' })).toBe(true);
     expect(spotFree(undefined, { kind: 'whole' })).toBe(false);
+  });
+
+  it('picks several beds and rooms, prices them together, and lets go of what is taken', () => {
+    const dorm = room({ beds: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id.toUpperCase(), state: 'free' as const })), roomTotal: 3200000 });
+    const suite = room({ id: 'r2', name: 'Suite', kind: 'private', beds: [{ id: 's', label: 'A', state: 'free' }], bedTotal: null, roomTotal: 1200000 });
+    let picks = ['a', 'b', 'c', 'd'].reduce<ReturnType<typeof toggleBed>>((all, bed) => toggleBed(all, 'r1', bed), []);
+    picks = toggleRoom(picks, 'r2');
+    const priced = picks.map((c) => pricedChoice(c, [dorm, suite])!);
+    expect(priced.map((p) => p.items)).toEqual([3200000, 1200000]);
+    expect(priced.map(askOf)).toEqual([{ roomId: 'r1', bedIds: ['a', 'b', 'c', 'd'] }, { roomId: 'r2' }]);
+    const taken = { ...dorm, beds: dorm.beds.map((b) => (b.id === 'c' ? { ...b, state: 'taken' as const } : b)) };
+    expect(pricedChoice(picks[0]!, [taken])).toBeNull();
+    expect(goneText(picks[0]!, [taken])).toBe('Room 1 bed C');
+    expect(toggleBed([{ roomId: 'r1', bedIds: ['a'], whole: false }], 'r1', 'a')).toEqual([]);
+    expect(toggleBed([{ roomId: 'r1', bedIds: [], whole: true }], 'r1', 'a')).toEqual([{ roomId: 'r1', bedIds: ['a'], whole: false }]);
+    expect(toggleRoom(toggleRoom([], 'r1'), 'r1')).toEqual([]);
   });
 
   it('lets a shared room go whole only when the owner allows it', () => {
@@ -204,6 +220,11 @@ describe('words', () => {
     expect(stayText({ stay: 'month', units: 1, moveIn: '2026-12-01' })).toBe('From Tue 1 Dec · 1 month paid');
     expect(bedsText({ whole: false, beds: [{ label: 'B' }], room: { name: 'Room 2', kind: 'shared' } })).toBe('Room 2 · bed B');
     expect(bedsText({ whole: false, beds: [{ label: 'A' }], room: { name: 'Suite', kind: 'private' } })).toBe('Suite · whole room');
+    const rooms = [
+      { name: 'Room 1', kind: 'shared' as const, whole: false, beds: [{ label: 'A' }, { label: 'B' }] },
+      { name: 'Suite', kind: 'private' as const, whole: true, beds: [{ label: 'A' }] },
+    ];
+    expect(bedsText({ whole: false, beds: [], room: { name: 'Room 1, Suite', kind: 'shared' }, rooms })).toBe('Room 1 · beds A, B; Suite · whole room');
   });
 
   it('lists the house rules with the entry time first', () => {

@@ -50,7 +50,7 @@ export const AMENITIES = Object.keys(AMENITY) as HallAmenity[];
 
 export const FOOD: Record<Food, string> = { veg: 'Veg', non_veg: 'Non-veg', both: 'Veg and non-veg' };
 export const FOODS = Object.keys(FOOD) as Food[];
-export const PACKAGE_KIND: Record<PackageKind, string> = { hall_only: 'Hall only', catering: 'With catering' };
+export const PACKAGE_KIND: Record<PackageKind, string> = { hall_only: 'Hall Only', catering: 'With catering' };
 
 export const VENUE_STATUS: Record<'draft' | 'live' | 'removed', { label: string; tone: Tone }> = {
   draft: { label: 'Draft', tone: 'warning' },
@@ -91,7 +91,7 @@ export const sessionPriceText = (s: Pick<SessionView, 'price' | 'weekendPrice'>)
 
 /** "Veg · ₹650 a plate, at least 200 plates", or what a hall-only package is. */
 export function packageText(p: Pick<PackageView, 'kind' | 'food' | 'platePrice' | 'minPlates'>): string {
-  if (p.kind === 'hall_only') return 'The hall alone; bring your own caterer';
+  if (p.kind === 'hall_only') return 'The hall alone, no food';
   const parts = [p.food ? FOOD[p.food] : null, p.platePrice !== null ? `${money(p.platePrice)} a plate` : null].filter(Boolean);
   const text = parts.join(' · ');
   return p.minPlates ? `${text}, at least ${p.minPlates} plates` : text;
@@ -138,13 +138,15 @@ export function hallQuote(input: {
   pkg?: Pick<PackageView, 'kind' | 'platePrice' | 'minPlates'> | null;
   guests?: number | null;
   addOns?: readonly Pick<AddOnView, 'price'>[];
+  services?: readonly { price: number }[];
   discount?: number;
   platformFee: number;
 }): HallQuote {
   const plates = platesFor(input.pkg, input.guests);
   const catering = plates * (input.pkg?.platePrice ?? 0);
   const addOns = (input.addOns ?? []).reduce((sum, a) => sum + a.price, 0);
-  const items = input.hallPrice + catering + addOns;
+  const services = (input.services ?? []).reduce((sum, s) => sum + s.price, 0);
+  const items = input.hallPrice + catering + addOns + services;
   const discount = Math.min(input.discount ?? 0, items);
   return { hall: input.hallPrice, catering, plates, addOns, items, discount, platformFee: input.platformFee, total: items - discount + input.platformFee };
 }

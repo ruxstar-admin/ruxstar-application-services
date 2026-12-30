@@ -20,6 +20,8 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { HallsService } from '@/services/hall-service';
 import type { AddOnView, HallView, PackageView, VenueDetail } from '@/types/halls';
+import { ServiceRules } from '../components/Services';
+import { ROYALTY_NOTE } from '../lib/services';
 import { AMENITY, capacityText, guestsUpTo, PACKAGE_KIND, packageText, refundTiers, sessionPriceText, sessionText } from '../lib/halls';
 
 function Paused() {
@@ -57,6 +59,8 @@ function PackageCard({ pkg }: { pkg: PackageView }) {
       </View>
       <Text style={styles.price}>{packageText(pkg)}</Text>
       {pkg.menu ? <Text style={styles.small}>{pkg.menu}</Text> : null}
+      <ServiceRules services={pkg.services} />
+      {pkg.services.some((s) => s.status === 'live' && s.outside === 'royalty') ? <Text style={styles.small}>{ROYALTY_NOTE}</Text> : null}
     </View>
   );
 }

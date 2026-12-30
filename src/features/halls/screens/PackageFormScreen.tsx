@@ -19,6 +19,8 @@ import { Feedback } from '@/lib/haptics';
 import { VendorHallsService } from '@/services/hall-service';
 import type { Food, PackageKind, VendorVenue } from '@/types/halls';
 import { FOOD, FOODS, PACKAGE_KIND } from '../lib/halls';
+import { ServicesEditor } from '../components/Services';
+import { serviceErrors } from '../lib/services';
 import { emptyPackage, packageDraftOf, packageErrors, toPackageInput, type PackageDraft } from '../lib/forms';
 
 const KINDS: PackageKind[] = ['catering', 'hall_only'];
@@ -34,13 +36,15 @@ function Form({ venue, packageId }: { venue: VendorVenue; packageId?: string }) 
   const [failure, setFailure] = useState<string | null>(null);
   const attempt = useRef(newIdempotencyKey());
   const errors = packageErrors(draft);
+  const serviceProblems = serviceErrors(draft.services);
   const err = (field: keyof typeof errors) => (shown ? errors[field] : undefined);
   const set = <K extends keyof PackageDraft>(key: K, value: PackageDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const catering = draft.kind === 'catering';
 
   const save = async () => {
     setShown(true);
-    if (Object.keys(errors).length) {
+    if (Object.keys(errors).length || Object.keys(serviceProblems).length) {
+      setFailure('Check what’s marked in red.');
       Feedback.error();
       return;
     }
@@ -138,6 +142,8 @@ function Form({ venue, packageId }: { venue: VendorVenue; packageId?: string }) 
         placeholder={catering ? 'Welcome drink, 2 starters, rice, curries, dessert…' : 'Chairs, stage, basic lighting…'}
         error={err('menu')}
       />
+
+      <ServicesEditor list={draft.services} onChange={(services) => set('services', services)} error={(field) => (shown ? serviceProblems[field] : undefined)} />
 
       <ToggleRow
         title="Pause bookings"

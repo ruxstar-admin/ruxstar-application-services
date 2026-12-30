@@ -172,8 +172,18 @@ export function stayText(r: { stay: StayUnit; units: number; moveIn: string }): 
   return `From ${dayShort(r.moveIn)} · ${plural(r.units, 'month')} paid`;
 }
 
-export const bedsText = (r: { whole: boolean; beds: readonly { label: string }[]; room: { name: string; kind: RoomKind } }) =>
-  r.whole || r.room.kind === 'private' ? `${r.room.name} · whole room` : `${r.room.name} · bed ${r.beds.map((b) => b.label).join(', ')}`;
+interface RoomBeds {
+  name: string;
+  kind: RoomKind;
+  whole: boolean;
+  beds: readonly { label: string }[];
+}
+export const roomText = (r: RoomBeds) =>
+  r.whole || r.kind === 'private' ? `${r.name} · whole room` : `${r.name} · bed${r.beds.length === 1 ? '' : 's'} ${r.beds.map((b) => b.label).join(', ')}`;
+
+/** Every room and bed of a reservation. */
+export const bedsText = (r: { whole: boolean; beds: readonly { label: string }[]; room: { name: string; kind: RoomKind }; rooms?: readonly RoomBeds[] }) =>
+  (r.rooms ?? [{ ...r.room, whole: r.whole, beds: r.beds }]).map(roomText).join('; ');
 
 /** Where a cancelled reservation's money went, in one line. */
 export function cancelText(r: Pick<StayReservation, 'cancellation' | 'refund'>, viewer: 'tenant' | 'desk'): string | null {
