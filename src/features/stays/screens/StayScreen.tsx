@@ -207,7 +207,7 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         {stay.price.discount ? <Text style={styles.label}>{discountLine(stay.price.discount, stay.coupon, 'Property')}</Text> : null}
         <Text style={styles.label}>{`By ${stay.business.name}`}</Text>
       </View>
-      <OrderInvoices refs={stay.invoices} />
+      <OrderInvoices refs={stay.invoices} paymentOf={stay.id} />
 
       {!cancelled && !stay.movedInAt ? <RefundLine text={stay.refundRule} refundable /> : null}
       {stay.canCancel ? <TextLink muted label={unpaid ? 'Cancel' : back ? `Cancel and get ${money(back)} back` : 'Cancel'} onPress={() => open('cancel')} /> : null}

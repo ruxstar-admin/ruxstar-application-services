@@ -262,7 +262,7 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
         {order.refunded ? <PriceLine label="Refunded" amount={order.refunded} minus /> : null}
       </Card>
       {!order.return && !cancelled ? <Text style={styles.small}>{order.returnRule}</Text> : null}
-      <OrderInvoices refs={order.invoices} />
+      <OrderInvoices refs={order.invoices} paymentOf={order.id} />
 
       {order.canCancel ? (
         <TextLink

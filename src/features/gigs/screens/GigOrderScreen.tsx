@@ -194,7 +194,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: GigOrde
         <Divider />
         <PriceLine label={unpaid ? 'To pay' : 'Paid'} amount={order.price.total} strong />
       </Card>
-      <OrderInvoices refs={order.invoices} />
+      <OrderInvoices refs={order.invoices} paymentOf={order.id} />
 
       {order.can.cancel ? <TextLink muted label={unpaid ? 'Cancel order' : `Cancel and get ${money(order.price.total)} back`} onPress={() => open('cancel')} /> : null}
 

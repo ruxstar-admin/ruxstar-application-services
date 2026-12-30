@@ -1,12 +1,16 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { ListRow } from '@/components/ui/ListRow';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import type { InvoiceAudience, InvoiceRef } from '@/types/invoice';
 import { useInvoicePath } from '../lib/routes';
 import { InvoiceRow } from './InvoiceRow';
 
-/** An order's GST invoices and credit notes, each opening the document. Nothing for older orders, which have none. */
-export function OrderInvoices({ refs, audience = 'customer' }: { refs: InvoiceRef[] | undefined; audience?: InvoiceAudience }) {
+/**
+ * An order's GST invoices and credit notes, each opening the document. Nothing for older orders, which have none.
+ * `paymentOf` (the order's id) adds a link to its payment, for the customer who paid.
+ */
+export function OrderInvoices({ refs, audience = 'customer', paymentOf }: { refs: InvoiceRef[] | undefined; audience?: InvoiceAudience; paymentOf?: string }) {
   const router = useRouter();
   const path = useInvoicePath(audience);
   if (!refs?.length) return null;
@@ -21,6 +25,14 @@ export function OrderInvoices({ refs, audience = 'customer' }: { refs: InvoiceRe
           onPress={() => router.push({ pathname: path, params: { id: ref.id } })}
         />
       ))}
+      {paymentOf ? (
+        <ListRow
+          icon="wallet-outline"
+          title="Payment and refunds"
+          subtitle="How you paid, and where any refund is"
+          onPress={() => router.push({ pathname: '/(customer)/payments', params: { open: paymentOf } })}
+        />
+      ) : null}
     </View>
   );
 }

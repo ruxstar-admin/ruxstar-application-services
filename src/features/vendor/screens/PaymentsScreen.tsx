@@ -20,7 +20,7 @@ import { digitsOnly, isValidAccountNumber, isValidIfsc } from '@/features/kyc/li
 import { vendorOrderHref } from '@/features/vendor/lib/vendor-links';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { money } from '@/features/vendor/lib/pod';
-import { LINE_LOOK, PAYOUT_STATUS, REFUNDED_BY, signedAmount } from '@/features/vendor/lib/statement';
+import { EARNED, LINE_LOOK, PAYOUT_STATUS, REFUNDED_BY, signedAmount } from '@/features/vendor/lib/statement';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
@@ -31,13 +31,14 @@ import { formatDateTime } from '@/lib/dates';
 import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
 import { BusinessService } from '@/services/business-service';
-import type { Payments, Payout, PayoutMethod, StatementLine } from '@/types/business';
+import type { OrderEarning, Payments, Payout, PayoutMethod, StatementLine } from '@/types/business';
 
 const KINDS = [
   { key: 'bank', label: 'Bank account' },
   { key: 'upi', label: 'UPI ID' },
 ] as const;
 const TABS = [
+  { key: 'orders', label: 'By order' },
   { key: 'statement', label: 'Statement' },
   { key: 'payouts', label: 'Payouts' },
 ] as const;
@@ -347,6 +348,85 @@ function LineDetails({ line, onOrder, onInvoice }: { line: StatementLine; onOrde
   );
 }
 
+function EarningRow({ row, onPress }: { row: OrderEarning; onPress: () => void }) {
+  const state = EARNED[row.state];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Order #${row.order.orderNo}, ${money(row.net)}, ${state.label}`}
+      onPress={() => {
+        Feedback.tap();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.flex}>
+        <Text style={styles.rowTitle} numberOfLines={1}>{`#${row.order.orderNo} · ${row.order.label}`}</Text>
+        <Text style={styles.muted} numberOfLines={1}>
+          {[row.order.business?.name, timeAgo(row.at)].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      <View style={styles.earned}>
+        <Text style={styles.rowAmount}>{money(row.net)}</Text>
+        <Badge label={state.label} tone={state.tone} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** One order's money from payment to balance, a dated line each. */
+function EarningDetails({ row, onOrder, onInvoice }: { row: OrderEarning; onOrder: () => void; onInvoice: (id: string) => void }) {
+  return (
+    <View style={styles.details}>
+      <View style={styles.detailsHead}>
+        <View style={styles.flex}>
+          <Text style={styles.detailsAmount}>{money(row.net)}</Text>
+          <Text style={styles.muted}>{row.order.label}</Text>
+        </View>
+        <Badge label={EARNED[row.state].label} tone={EARNED[row.state].tone} />
+      </View>
+      <View style={styles.detailsCard}>
+        {row.lines.map((line) => {
+          const look = LINE_LOOK[line.kind];
+          return (
+            <View key={line.id} style={styles.step}>
+              <View style={[styles.rowIcon, { backgroundColor: look.tint }]}>
+                <Ionicons name={look.icon} size={16} color={look.color} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.rowTitle}>{look.title}</Text>
+                <Text style={styles.muted}>{[formatDateTime(line.at), line.refund?.reason].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <Text style={[styles.rowAmount, { color: line.kind === 'paid' ? Brand.text : look.color }]}>{signedAmount(line)}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <Text style={styles.hint}>{`${row.order.customer} paid ${money(row.order.total)}. Your share after refunds and delivery pay is ${money(row.net)}.`}</Text>
+      <PrimaryButton label="View order" variant="outline" onPress={onOrder} />
+      {row.lines.map((l) =>
+        l.invoice ? (
+          <PrimaryButton key={l.id} label={`${KIND_LABEL[l.invoice.kind]} ${l.invoice.number}`} variant="outline" onPress={() => onInvoice(l.invoice!.id)} />
+        ) : null,
+      )}
+    </View>
+  );
+}
+
+function EarningList({ list, onOpen }: { list: ReturnType<typeof usePaginated<OrderEarning>>; onOpen: (row: OrderEarning) => void }) {
+  if (list.loading) return <ActivityIndicator color={Brand.textMuted} style={styles.spinner} />;
+  if (list.error && !list.items.length) return <ErrorBanner message="Could not load your orders." onRetry={list.retry} />;
+  if (!list.items.length) return <Text style={styles.muted}>Nothing yet. Each paid order shows here with what you earned from it.</Text>;
+  return (
+    <View style={styles.list}>
+      {list.items.map((row) => (
+        <EarningRow key={row.id} row={row} onPress={() => onOpen(row)} />
+      ))}
+      {list.hasMore ? <PrimaryButton label="Show more" variant="outline" loading={list.loadingMore} onPress={list.loadMore} /> : null}
+    </View>
+  );
+}
+
 function PayoutRow({ payout, onPress }: { payout: Payout; onPress: () => void }) {
   const status = PAYOUT_STATUS[payout.status];
   return (
@@ -433,15 +513,19 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
   const { data, loading, error, reload, setData } = useAsyncResource(() => BusinessService.payments(token));
   const statement = usePaginated((cursor) => BusinessService.statement(token, cursor));
   const { refresh: refreshStatement } = statement;
+  const earnings = usePaginated((cursor) => BusinessService.orderEarnings(token, cursor));
+  const { refresh: refreshEarnings } = earnings;
   const refresh = useCallback(() => {
     reload();
     refreshStatement();
-  }, [reload, refreshStatement]);
+    refreshEarnings();
+  }, [reload, refreshStatement, refreshEarnings]);
   useRefetchOnFocus(refresh);
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('statement');
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('orders');
   const [changing, setChanging] = useState(false);
   const [showPending, setShowPending] = useState(false);
   const [line, setLine] = useState<StatementLine | null>(null);
+  const [earning, setEarning] = useState<OrderEarning | null>(null);
   const [payout, setPayout] = useState<Payout | null>(null);
 
   const openOrder = (id: string) => {
@@ -450,8 +534,13 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
     setLine(null);
     router.push(vendorOrderHref(module, id, listingId));
   };
+  const openEarned = (row: OrderEarning) => {
+    setEarning(null);
+    router.push(vendorOrderHref(row.module, row.order.id, row.order.listingId));
+  };
   const openInvoice = (id: string) => {
     setLine(null);
+    setEarning(null);
     router.push({ pathname: invoices.one, params: { id } });
   };
   const saved = (payoutMethod: PayoutMethod) => {
@@ -509,7 +598,9 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
             <View style={styles.tabs}>
               <SegmentedTabs options={TABS} value={tab} onChange={setTab} />
             </View>
-            {tab === 'statement' ? (
+            {tab === 'orders' ? (
+              <EarningList list={earnings} onOpen={setEarning} />
+            ) : tab === 'statement' ? (
               <StatementList list={statement} onOpen={setLine} />
             ) : data.payouts.length ? (
               <View style={styles.list}>
@@ -526,6 +617,9 @@ export function PaymentsScreen({ freelance = false }: { freelance?: boolean }) {
             </BottomSheet>
             <BottomSheet visible={changing} onClose={() => setChanging(false)} title="Where you get paid">
               {changing ? <MethodForm onSaved={saved} onCancel={() => setChanging(false)} /> : null}
+            </BottomSheet>
+            <BottomSheet visible={!!earning} onClose={() => setEarning(null)} title={earning ? `Order #${earning.order.orderNo}` : ''}>
+              {earning ? <EarningDetails row={earning} onOrder={() => openEarned(earning)} onInvoice={openInvoice} /> : null}
             </BottomSheet>
             <BottomSheet visible={!!line} onClose={() => setLine(null)} title="Payment details">
               {line ? <LineDetails line={line} onOrder={openOrder} onInvoice={openInvoice} /> : null}
@@ -573,6 +667,8 @@ const styles = StyleSheet.create({
   sheetList: { gap: Spacing.three },
   row: { ...card, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, backgroundColor: Brand.surface, borderColor: Brand.border },
   rowIcon: { width: 36, height: 36, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  earned: { alignItems: 'flex-end', gap: Spacing.one },
+  step: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   rowTitle: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   rowAmount: { ...Typography.bodyStrong, fontSize: 15, color: Brand.text },
   details: { gap: Spacing.three },

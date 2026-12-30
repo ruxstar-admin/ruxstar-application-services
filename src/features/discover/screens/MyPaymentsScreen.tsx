@@ -12,7 +12,8 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
-import { STORE_PATHS } from '@/features/store/lib/module';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { methodLabel, paidOrderHref, paymentHelpHref, refundLine } from '@/features/discover/lib/payments';
 import { moduleInfo } from '@/features/vendor/lib/business-modules';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -59,7 +60,8 @@ function PaymentRow({ payment, onPress }: { payment: Payment; onPress: () => voi
   );
 }
 
-function PaymentDetails({ payment, onOrder, onInvoices }: { payment: Payment; onOrder: () => void; onInvoices: () => void }) {
+function PaymentDetails({ payment, onOrder, onInvoices, onHelp }: { payment: Payment; onOrder: () => void; onInvoices: () => void; onHelp: () => void }) {
+  const late = payment.refunds.some((r) => r.late);
   return (
     <View style={styles.details}>
       <View style={styles.total}>
@@ -70,6 +72,7 @@ function PaymentDetails({ payment, onOrder, onInvoices }: { payment: Payment; on
         <DetailLine label="Paid to" value={payment.business.name} />
         <DetailLine label="For" value={`Order #${payment.order.orderNo} · ${payment.order.label}`} />
         <DetailLine label="Paid on" value={formatDateTime(payment.paidAt)} />
+        {payment.method ? <DetailLine label="Paid with" value={methodLabel(payment.method)} /> : null}
         {payment.paymentId ? <DetailLine label="Payment ID" value={payment.paymentId} copyable /> : null}
       </View>
       {payment.refunds.length ? (
@@ -77,20 +80,25 @@ function PaymentDetails({ payment, onOrder, onInvoices }: { payment: Payment; on
           <Text style={styles.section}>Refunds</Text>
           <View style={styles.card}>
             {payment.refunds.map((r, i) => (
-              <View key={`${r.at}-${i}`} style={styles.refund}>
+              <View key={r.id ?? i} style={styles.refund}>
                 <View style={styles.text}>
                   <Text style={styles.refundTitle}>{r.kind === 'full' ? 'Full refund' : (r.reason ?? 'Part refund')}</Text>
-                  <Text style={styles.subtitle}>{`${formatDateTime(r.at)} · ${r.status === 'done' ? 'Refunded' : 'Refunding…'}`}</Text>
+                  <Text style={styles.subtitle}>{`${formatDateTime(r.at)} · ${refundLine(r)}`}</Text>
                 </View>
                 <Text style={styles.refundAmount}>{`+${money(r.amount)}`}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.note}>Refunds go back to how you paid. Banks take up to 7 days to show them.</Text>
+          {payment.refunded < payment.amount ? (
+            <Text style={styles.note}>{`You paid ${money(payment.amount)}, ${money(payment.refunded)} comes back and ${money(payment.amount - payment.refunded)} stays paid.`}</Text>
+          ) : null}
+          <Text style={styles.note}>Refunds go back to how you paid.</Text>
+          {late ? <ErrorBanner message="This refund is late. Contact support and we'll chase it." /> : null}
         </>
       ) : null}
       <PrimaryButton label="View order" variant="outline" onPress={onOrder} />
       <PrimaryButton label="Invoices for this order" variant="outline" onPress={onInvoices} />
+      <PrimaryButton label={late ? 'Contact support' : 'Get help'} variant={late ? undefined : 'outline'} onPress={onHelp} />
     </View>
   );
 }
@@ -118,8 +126,14 @@ export function MyPaymentsScreen() {
   const toOrder = (payment: Payment) => {
     setOpen(null);
     if (payment.order.id === openId && router.canGoBack()) router.back();
-    else if (payment.module === 'shop' || payment.module === 'grocery') router.push({ pathname: STORE_PATHS[payment.module].order, params: { id: payment.order.id } });
-    else router.push({ pathname: '/(customer)/pod/order/[id]', params: { id: payment.order.id } });
+    else {
+      const href = paidOrderHref(payment);
+      if (href) router.push(href);
+    }
+  };
+  const toHelp = (payment: Payment) => {
+    setOpen(null);
+    router.push(paymentHelpHref(payment));
   };
   const toInvoices = (payment: Payment) => {
     setOpen(null);
@@ -155,8 +169,8 @@ export function MyPaymentsScreen() {
             <EmptyState
               icon="wallet-outline"
               title="No payments yet"
-              message="What you pay for orders shows up here, with any refunds."
-              actionLabel="Find a print shop"
+              message="What you pay for orders and bookings shows up here, with any refunds."
+              actionLabel="Discover"
               onAction={() => router.push('/(customer)/(tabs)/discover')}
             />
           }
@@ -164,7 +178,7 @@ export function MyPaymentsScreen() {
         />
       )}
       <BottomSheet visible={!!open} onClose={() => setOpen(null)} title="Payment">
-        {open ? <PaymentDetails payment={open} onOrder={() => toOrder(open)} onInvoices={() => toInvoices(open)} /> : null}
+        {open ? <PaymentDetails payment={open} onOrder={() => toOrder(open)} onInvoices={() => toInvoices(open)} onHelp={() => toHelp(open)} /> : null}
       </BottomSheet>
     </SafeAreaView>
   );

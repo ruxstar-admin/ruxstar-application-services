@@ -54,6 +54,7 @@ function Cards({ query, filtered, onClear }: { query: GigsQuery; filtered: boole
       ListEmptyComponent={
         <EmptyState
           icon="briefcase-outline"
+          {...(filtered ? {} : { actionLabel: 'Offer your service', onAction: () => router.push('/(customer)/freelance') })}
           {...noMatches(Boolean(filtered), undefined, { match: 'No gigs match', hint: 'Try another category, city or word.', none: 'No gigs yet', later: 'Designers, editors, writers and more show their packages here as soon as they start.' }, onClear)}
         />
       }

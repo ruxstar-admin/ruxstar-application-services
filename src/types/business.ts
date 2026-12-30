@@ -332,6 +332,20 @@ export interface Payments {
  * ending (the same money moving, not more), `refund` money going back out of the share, `withdrawal` money withdrawn and
  * `returned` a failed withdrawal coming back. Paise; negative for refunds and withdrawals.
  */
+/** GET /v1/vendor/payments/orders: what one order earned, after refunds and delivery pay. */
+export interface OrderEarning {
+  id: string;
+  module: StatementLine['module'];
+  order: NonNullable<StatementLine['order']>;
+  net: number;
+  /** `available` was added to the balance, withdrawn since or not. */
+  state: 'pending' | 'available' | 'refunded';
+  /** Its latest change. */
+  at: string;
+  /** Oldest first. */
+  lines: StatementLine[];
+}
+
 export interface StatementLine {
   id: string;
   /** `delivery` is a Ruxstar partner's pay for taking the order, out of the share. */

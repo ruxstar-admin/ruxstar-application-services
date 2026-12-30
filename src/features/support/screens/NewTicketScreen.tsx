@@ -18,7 +18,7 @@ import { useSupportSession } from '../hooks/use-support-session';
 import { attachPhotos, pickPhotos } from '../lib/photos';
 import { CATEGORIES, CATEGORY_LABEL, ORDER_MAX, ORDER_ROOM, PHOTOS_MAX, SUBJECT_MAX, SUBJECT_MIN, TEXT_MAX, supportErrorText, withOrder, type NewTicketParams } from '../lib/support';
 
-const CONTEXT_TYPES: readonly SupportContextType[] = ['order', 'business', 'verification', 'post', 'coupon'];
+const CONTEXT_TYPES: readonly SupportContextType[] = ['order', 'business', 'verification', 'post', 'coupon', 'payment'];
 const isCategory = (value?: string): value is SupportCategory => !!value && Object.hasOwn(CATEGORY_LABEL, value);
 
 /**

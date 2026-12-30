@@ -160,7 +160,7 @@ function OrderView({ order, reload, setOrder, openPay, fresh }: { order: TicketO
         {order.price.discount ? <Text style={styles.label}>{discountLine(order.price.discount, order.coupon, 'Organiser')}</Text> : null}
         <Text style={styles.label}>{`By ${hostName(order)}`}</Text>
       </View>
-      <OrderInvoices refs={order.invoices} />
+      <OrderInvoices refs={order.invoices} paymentOf={order.id} />
 
       {order.canReview ? (
         <RateOrderCard

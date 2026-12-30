@@ -151,7 +151,7 @@ function AppointmentView({ module, booking, reload, openPay, fresh }: { module: 
         {booking.price.discount ? <Text style={styles.label}>{`${money(booking.price.discount)} off${booking.coupon ? ` with ${booking.coupon.code}` : ''}`}</Text> : null}
         <Text style={styles.label}>{`By ${booking.business.name}`}</Text>
       </View>
-      <OrderInvoices refs={booking.invoices} />
+      <OrderInvoices refs={booking.invoices} paymentOf={booking.id} />
 
       {booking.status !== 'cancelled' ? <RefundLine text={booking.refundRule} refundable /> : null}
       {booking.canCancel ? <TextLink muted label={unpaid || !back ? 'Cancel' : `Cancel and get ${money(back)} back`} onPress={() => setCancelling(true)} /> : null}

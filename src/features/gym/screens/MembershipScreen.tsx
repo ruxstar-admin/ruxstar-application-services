@@ -253,7 +253,7 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
         <PriceLine label="Total" amount={m.price.total} strong />
       </Card>
       <Text style={styles.muted}>{`By ${m.business.name}`}</Text>
-      <OrderInvoices refs={m.invoices} />
+      <OrderInvoices refs={m.invoices} paymentOf={m.id} />
 
       {canRenew(m) && m.state !== 'expired' ? <TextLink label="Renew this membership" onPress={renew} /> : null}
       {m.canCancel ? (

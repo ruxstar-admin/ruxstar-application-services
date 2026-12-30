@@ -1,7 +1,7 @@
 import type { Ionicons } from '@expo/vector-icons';
 import { Brand } from '@/constants/theme';
 import { money } from '@/features/vendor/lib/pod';
-import type { Payout, StatementLine } from '@/types/business';
+import type { OrderEarning, Payout, StatementLine } from '@/types/business';
 
 type Look = { icon: keyof typeof Ionicons.glyphMap; title: string; color: string; tint: string; note: string };
 
@@ -56,6 +56,13 @@ export function signedAmount(line: Pick<StatementLine, 'kind' | 'amount'>) {
   const sign = line.kind === 'available' ? '' : line.amount > 0 ? '+' : line.amount < 0 ? '−' : '';
   return `${sign}${money(Math.abs(line.amount))}`;
 }
+
+/** Where an order's money is. Same as the website. */
+export const EARNED: Record<OrderEarning['state'], { label: string; tone: 'success' | 'warning' | 'neutral' }> = {
+  pending: { label: 'Pending', tone: 'warning' },
+  available: { label: 'Added to balance', tone: 'success' },
+  refunded: { label: 'Refunded', tone: 'neutral' },
+};
 
 export const REFUNDED_BY: Record<NonNullable<StatementLine['refund']>['by'], string> = {
   vendor: 'You',

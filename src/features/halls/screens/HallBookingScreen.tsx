@@ -191,7 +191,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
       <Section title={`Booking #${booking.orderNo}`} />
       <HallMoney booking={booking} />
       <Text style={styles.muted}>{`By ${booking.business.name}`}</Text>
-      <OrderInvoices refs={booking.invoices} />
+      <OrderInvoices refs={booking.invoices} paymentOf={booking.id} />
 
       {booking.status !== 'cancelled' ? <RefundLine text={booking.refundRule} refundable /> : null}
       {booking.canCancel ? <TextLink muted label={unpaid || !back ? 'Cancel' : `Cancel and get ${money(back)} back`} onPress={() => setCancelling(true)} /> : null}

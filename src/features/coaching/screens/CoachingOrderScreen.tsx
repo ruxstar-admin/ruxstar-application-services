@@ -209,7 +209,7 @@ function OrderView({ order, reload, openPay, fresh }: { order: CoachingOrder; re
         {order.price.discount ? <Text style={styles.label}>{discountLine(order.price.discount, order.coupon, 'Institute')}</Text> : null}
         <Text style={styles.label}>{`By ${order.business.name}`}</Text>
       </View>
-      <OrderInvoices refs={order.invoices} />
+      <OrderInvoices refs={order.invoices} paymentOf={order.id} />
 
       {order.canReview ? (
         <RateOrderCard

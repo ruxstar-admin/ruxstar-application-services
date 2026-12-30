@@ -59,10 +59,12 @@ type Target = Pick<
   | 'institutionAmbassadorsId'
   | 'welcomeKitId'
   | 'certificateId'
+  | 'invoiceId'
 >;
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
 export function notificationHref(n: Target): Href | undefined {
+  if (n.invoiceId) return { pathname: '/(customer)/invoices/[id]', params: { id: n.invoiceId } };
   if (n.postId) return { pathname: '/(customer)/post/[id]', params: { id: n.postId } };
   if (n.businessId) return { pathname: '/(vendor)/businesses/[id]', params: { id: n.businessId } };
   if (n.orderId) return { pathname: '/(customer)/pod/order/[id]', params: { id: n.orderId } };
@@ -183,6 +185,7 @@ const LINKS = {
   institution_ambassadors: (id) => ({ institutionAmbassadorsId: id }),
   institution_welcome_kit: (id) => ({ welcomeKitId: id }),
   certificates: (id) => ({ certificateId: id }),
+  invoice: (id) => ({ invoiceId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */
