@@ -91,6 +91,8 @@ export interface Variant {
   sku: string | null;
   /** Grocery only: the pack it's sold in; `values` holds its label. */
   pack?: GroceryPack;
+  /** Grocery only: the price of one kg, litre or piece, to compare packs. */
+  perUnit?: { amount: number; per: string };
 }
 
 export interface ProductOption {
@@ -101,7 +103,38 @@ export interface ProductOption {
 /** `hidden`: the shop took it off sale. `removed`: Ruxstar took it down. */
 export type ProductStatus = 'live' | 'hidden' | 'removed';
 
+export type Diet = 'veg' | 'egg' | 'non_veg';
+export type SellUnit = 'piece' | 'kg' | 'g' | 'litre' | 'kilolitre' | 'ml' | 'pack' | 'box' | 'dozen' | 'pair' | 'set' | 'metre' | 'sq ft';
+export interface ProductSpec {
+  name: string;
+  value: string;
+}
+
+/** One size or pack on a product's card, to add it from a list. */
+export interface ProductChoice {
+  variantId: string;
+  options: { name: string; value: string }[];
+  price: number;
+  mrp: number | null;
+  stock: number;
+}
+
+/** What it's made of and how it's sold, as the product form sends it. */
+export interface ProductAboutBody {
+  diet?: Diet | null;
+  ingredients?: string[];
+  specs?: ProductSpec[];
+  disclaimer?: string | null;
+  unit?: SellUnit | null;
+  /** This product can't be returned, whatever the shop's rule. */
+  noReturns?: boolean;
+}
+
 export interface ProductCard {
+  diet?: Diet;
+  /** What the price is for, such as kg. */
+  unit?: string;
+  choices?: ProductChoice[];
   id: string;
   title: string;
   photo: StorePhoto | null;
@@ -123,9 +156,16 @@ export interface ProductsQuery {
   inStock?: boolean;
   /** Groceries only: a key of the grocery categories. */
   category?: string;
+  diet?: Diet;
 }
 
 export interface ProductDetail extends ProductCard {
+  /** Every photo, the main one first; up to 4. */
+  photos?: ({ id: string } & StorePhoto)[];
+  ingredients?: string[];
+  specs?: ProductSpec[];
+  disclaimer?: string | null;
+  noReturns?: boolean;
   description: string | null;
   options: ProductOption[];
   /** A combination missing here isn't sold. */
@@ -230,6 +270,8 @@ export interface StoreOrderLine {
   category?: string;
   /** Grocery only: can't be returned. */
   perishable?: boolean;
+  /** The shop doesn't take this item back. */
+  noReturn?: boolean;
   /** Grocery only: the store didn't have it when packing, and refunded it. */
   unavailable?: boolean;
 }
@@ -312,6 +354,8 @@ export interface StoreOrder extends StoreOrderBase {
   canCancel: boolean;
   /** Delivered, the shop takes returns and the window is open. */
   canReturn: boolean;
+  /** Delivered, and why it can't be returned. */
+  whyNoReturn?: string | null;
   /** Each product, reviewed on its own once delivered. */
   /** How the delivery itself went, apart from reviews. */
   deliveryRating?: { stars: number; text: string | null } | null;
@@ -376,7 +420,7 @@ export interface VariantInput {
   sku?: string | null;
 }
 
-export interface ProductBody {
+export interface ProductBody extends ProductAboutBody {
   title: string;
   description?: string | null;
   options?: ProductOption[];

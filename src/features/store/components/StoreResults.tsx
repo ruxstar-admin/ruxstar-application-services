@@ -12,8 +12,9 @@ import { usePlaceCity } from '@/stores/place-store';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
 import { storeApi } from '@/services/store-service';
-import type { StoreModule, StoresQuery } from '@/types/store';
+import type { Diet, StoreModule, StoresQuery } from '@/types/store';
 import { useGroceryCategories } from '../hooks/use-store-rules';
+import { DIET_CHIPS } from '../lib/about';
 import { cartCount } from '../lib/cart';
 import { GROCERY_TYPES } from '../lib/grocery';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
@@ -107,6 +108,7 @@ export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onCle
   const categories = useGroceryCategories(module === 'grocery');
   const [kind, setKind] = useState('all');
   const [aisle, setAisle] = useState('all');
+  const [diet, setDiet] = useState<Diet | 'all'>('all');
   const city = usePlaceCity();
 
   const where = { ...(q ? { q } : {}), ...(city.length >= 2 ? { city } : {}) };
@@ -119,6 +121,7 @@ export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onCle
       <DropdownRow>
         <Dropdown title={module === 'shop' ? 'Kind of shop' : 'Kind of store'} options={KIND_CHIPS[module]} value={kind} onChange={setKind} />
         {module === 'grocery' && categories?.length ? <Dropdown title="Aisle" icon="basket-outline" options={aisles} value={aisle} onChange={setAisle} /> : null}
+        {module === 'grocery' && aisle !== 'all' ? <Dropdown title="Veg or non-veg" options={DIET_CHIPS} value={diet} onChange={setDiet} /> : null}
       </DropdownRow>
       <View style={styles.bar}>
         <BarButton icon="cart-outline" label={count ? String(count) : 'Cart'} spoken={count ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart, empty'} onPress={() => router.push(STORE_PATHS[module].cart)} />
@@ -131,7 +134,7 @@ export function StoreResults({ q, onClear, module = 'shop' }: { q: string; onCle
       </View>
       {module === 'grocery' && aisle !== 'all' ? (
         <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-          <ProductGrid key={JSON.stringify([where, aisle])} module={module} query={{ ...where, category: aisle, inStock: true }} searching={!!q || !!city} across />
+          <ProductGrid key={JSON.stringify([where, aisle, diet])} module={module} query={{ ...where, category: aisle, inStock: true, ...(diet !== 'all' ? { diet } : {}) }} searching={!!q || !!city} across />
         </ScrollView>
       ) : (
         <Cards

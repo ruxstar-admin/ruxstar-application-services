@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
@@ -12,10 +12,9 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { TextLink } from '@/components/ui/TextLink';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { Brand, Spacing, Typography } from '@/constants/theme';
 import { Notice, Section } from '@/features/coaching/components/Parts';
 import { errorText } from '@/features/events/lib/messages';
-import { ShopCover } from '@/features/pod/components/ShopCover';
 import { pickSquarePhoto, toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -23,19 +22,23 @@ import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { GroceryDeskService, VendorGroceryService } from '@/services/grocery-service';
 import { StoreDeskService, VendorStoreService, vendorProductsApi } from '@/services/store-service';
-import type { GroceryProductPatch } from '@/types/grocery';
-import type { ProductOption, ProductPatch, StoreModule, VendorProduct } from '@/types/store';
+import type { GroceryProductPatch, ProductStarter } from '@/types/grocery';
+import type { ProductOption, ProductPatch, SellUnit, StoreModule, VendorProduct } from '@/types/store';
 import { OptionsEditor } from '../components/OptionsEditor';
 import { PacksEditor } from '../components/PacksEditor';
+import { ProductAboutFields, StarterPicker, useStarters } from '../components/ProductAboutFields';
+import { ProductPhotosField } from '../components/ProductPhotosField';
 import { VariantTable } from '../components/VariantTable';
 import { useDeskStore } from '../hooks/use-desk-store';
 import { useGroceryCategories, useGroceryRules, useStoreRules } from '../hooks/use-store-rules';
+import { aboutBody, aboutChanges, aboutProblem, aboutState, SELL_UNITS } from '../lib/about';
 import { rememberedProduct } from '../lib/desk-products';
 import { packRowsOf, packsChanged, packsOf, packsProblem, type PackRow } from '../lib/grocery-forms';
 import { STORE_WORDS } from '../lib/module';
 import { rowsOf, syncRows, tableChanged, tableProblem, variantsOf, type VariantRow } from '../lib/variants';
 
 const PHOTO_SIDE = 1600;
+const UNITS: { key: SellUnit | ''; label: string }[] = [{ key: '', label: 'The whole item' }, ...SELL_UNITS.map((u) => ({ key: u, label: `1 ${u}` }))];
 const GST = [
   { key: '', label: 'Default' },
   { key: '0', label: '0%' },
@@ -64,7 +67,6 @@ function Form({ storeId, product, owner, module }: FormProps) {
   const rules = useStoreRules();
   const groceryRules = useGroceryRules(grocery);
   const categories = useGroceryCategories(grocery);
-  const { width } = useWindowDimensions();
   const [category, setCategory] = useState(product?.grocery?.category ?? '');
   const [perishable, setPerishable] = useState(product?.grocery?.perishable ?? false);
   const [packs, setPacks] = useState<PackRow[]>(() => packRowsOf(product));
@@ -76,7 +78,9 @@ function Form({ storeId, product, owner, module }: FormProps) {
   const [live, setLive] = useState(product ? product.status === 'live' : true);
   const [options, setOptions] = useState<ProductOption[]>(product?.options ?? []);
   const [rows, setRows] = useState<VariantRow[]>(() => (product ? rowsOf(product) : syncRows([], [])));
-  const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
+  const [photos, setPhotos] = useState<ImagePickerAsset[]>([]);
+  const [about, setAbout] = useState(() => aboutState(product, grocery));
+  const starters = useStarters(!product || about.food);
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
@@ -100,18 +104,13 @@ function Form({ storeId, product, owner, module }: FormProps) {
           : !category
             ? 'Pick the aisle it goes in.'
             : packsProblem(packs, groceryRules.maxPacks);
+  const stop = problem ?? aboutProblem(about);
 
-  const pickPhoto = async () => {
-    const asset = await pickSquarePhoto();
-    if (!asset) return;
-    if (!saved) {
-      setPhoto(asset);
-      return;
-    }
+  const photoChange = async (change: () => Promise<VendorProduct>) => {
     setBusy('photo');
     setFailure(null);
     try {
-      setSaved(await vendor.setPhoto(token, saved.id, await toUploadJpeg(asset, PHOTO_SIDE, 1)));
+      setSaved(await change());
       Feedback.success();
     } catch (err) {
       Feedback.error();
@@ -120,26 +119,34 @@ function Form({ storeId, product, owner, module }: FormProps) {
       setBusy(null);
     }
   };
-  const dropPhoto = async () => {
-    if (!saved) {
-      setPhoto(null);
-      return;
-    }
-    setBusy('photo');
-    setFailure(null);
-    try {
-      setSaved(await vendor.removePhoto(token, saved.id));
-      Feedback.success();
-    } catch (err) {
-      setFailure(errorText(err));
-    } finally {
-      setBusy(null);
-    }
+  const addPhoto = async () => {
+    const asset = await pickSquarePhoto();
+    if (!asset) return;
+    if (saved) await photoChange(async () => vendor.addPhoto(token, saved.id, await toUploadJpeg(asset, PHOTO_SIDE, 1)));
+    else setPhotos((now) => [...now, asset]);
+  };
+  const mainPhoto = (photoId: string) => {
+    if (saved) void photoChange(() => vendor.makeMain(token, saved.id, photoId));
+    else setPhotos((now) => [...now.filter((p) => p.uri === photoId), ...now.filter((p) => p.uri !== photoId)]);
+  };
+  const dropPhoto = (photoId: string) => {
+    if (saved) void photoChange(() => vendor.removeOne(token, saved.id, photoId));
+    else setPhotos((now) => now.filter((p) => p.uri !== photoId));
+  };
+  /** The product is made; a photo that fails can be added again from its page. One at a time keeps their order. */
+  const sendPhotos = async (productId: string) => {
+    for (const photo of photos) await toUploadJpeg(photo, PHOTO_SIDE, 1).then((jpeg) => vendor.addPhoto(token, productId, jpeg)).catch(() => undefined);
+  };
+  const fill = (item: ProductStarter) => {
+    setTitle(item.title);
+    if (categories?.some((c) => c.key === item.category)) setCategory(item.category);
+    setPerishable(item.perishable);
+    setAbout((now) => ({ ...now, food: true, diet: item.diet, ingredients: item.ingredients }));
   };
 
   const save = async () => {
     setChecked(true);
-    if (problem) {
+    if (stop) {
       Feedback.error();
       return;
     }
@@ -158,10 +165,10 @@ function Form({ storeId, product, owner, module }: FormProps) {
         const made = await VendorStoreService.create(
           token,
           storeId,
-          { ...words, ...(clean.length ? { options: clean } : {}), variants: variantsOf(rows) },
+          { ...words, ...aboutBody(about), ...(clean.length ? { options: clean } : {}), variants: variantsOf(rows) },
           { idempotencyKey: createKey.current },
         );
-        if (photo) await VendorStoreService.setPhoto(token, made.id, await toUploadJpeg(photo, PHOTO_SIDE, 1)).catch(() => undefined);
+        await sendPhotos(made.id);
       } else {
         const patch: ProductPatch = {
           ...(words.title !== saved.title ? { title: words.title } : {}),
@@ -169,6 +176,7 @@ function Form({ storeId, product, owner, module }: FormProps) {
           ...(words.hsn !== saved.hsn ? { hsn: words.hsn } : {}),
           ...(words.gstRateBps !== saved.gstRateBps ? { gstRateBps: words.gstRateBps } : {}),
           ...(words.status && words.status !== saved.status ? { status: words.status } : {}),
+          ...aboutChanges(saved, about),
           ...(tableChanged(saved, clean, rows) ? { options: clean, variants: variantsOf(rows) } : {}),
         };
         if (Object.keys(patch).length) await (owner ? VendorStoreService.update(token, saved.id, patch) : StoreDeskService.update(token, saved.id, patch));
@@ -187,8 +195,8 @@ function Form({ storeId, product, owner, module }: FormProps) {
   /** A grocery product goes to the grocery routes with its aisle, whether it's fresh, and its packs. */
   async function saveGrocery(words: Pick<GroceryProductPatch, 'title' | 'description' | 'hsn' | 'gstRateBps' | 'status'> & { title: string }) {
     if (!saved) {
-      const made = await VendorGroceryService.create(token, storeId, { ...words, category, perishable, packs: packsOf(packs) }, { idempotencyKey: createKey.current });
-      if (photo) await VendorGroceryService.setPhoto(token, made.id, await toUploadJpeg(photo, PHOTO_SIDE, 1)).catch(() => undefined);
+      const made = await VendorGroceryService.create(token, storeId, { ...words, ...aboutBody(about), category, perishable, packs: packsOf(packs) }, { idempotencyKey: createKey.current });
+      await sendPhotos(made.id);
       return;
     }
     const patch: GroceryProductPatch = {
@@ -197,6 +205,7 @@ function Form({ storeId, product, owner, module }: FormProps) {
       ...(words.hsn !== saved.hsn ? { hsn: words.hsn } : {}),
       ...(words.gstRateBps !== saved.gstRateBps ? { gstRateBps: words.gstRateBps } : {}),
       ...(words.status && words.status !== saved.status ? { status: words.status } : {}),
+      ...aboutChanges(saved, about),
       ...(category !== saved.grocery?.category ? { category } : {}),
       ...(perishable !== (saved.grocery?.perishable ?? false) ? { perishable } : {}),
       ...(packsChanged(saved, packs) ? { packs: packsOf(packs) } : {}),
@@ -221,23 +230,15 @@ function Form({ storeId, product, owner, module }: FormProps) {
     }
   };
 
-  const shownPhoto = saved?.photo ? { ...saved.photo, smaller: [] } : photo ? { url: photo.uri, width: photo.width, height: photo.height, smaller: [] } : null;
+  const shownPhotos = saved ? (saved.photos ?? []) : photos.map((p) => ({ id: p.uri, url: p.uri }));
   const footer = <PrimaryButton label={saved ? 'Save changes' : 'Add product'} onPress={save} loading={busy === 'save'} disabled={!!busy} />;
 
   return (
     <ScreenContainer title={saved ? 'Edit product' : 'New product'} footer={footer}>
       {removed ? <Notice tone="error" text={`Ruxstar took this down${saved?.removal ? `: ${saved.removal.reason}` : ''}. It can’t go back on sale.`} /> : null}
 
-      {owner ? (
-        <>
-          <ShopCover photo={shownPhoto} name={title || 'Product'} width={width - Spacing.three * 2} style={styles.photo} />
-          <View style={styles.links}>
-            <TextLink label={shownPhoto ? 'Change photo' : 'Add a photo'} onPress={() => void pickPhoto()} />
-            {shownPhoto ? <TextLink label="Remove photo" muted onPress={() => void dropPhoto()} /> : null}
-          </View>
-          <Text style={styles.small}>One square photo on a plain background sells best.</Text>
-        </>
-      ) : null}
+      {owner ? <ProductPhotosField photos={shownPhotos} busy={busy === 'photo'} onAdd={() => void addPhoto()} onMain={mainPhoto} onRemove={dropPhoto} /> : null}
+      {saved ? null : <StarterPicker lists={starters} onPick={fill} />}
 
       <InputField
         label="Name"
@@ -281,9 +282,15 @@ function Form({ storeId, product, owner, module }: FormProps) {
 
           <Section title={clean.length ? 'Prices and stock for each' : 'Price and stock'} />
           <Text style={styles.small}>Price is what customers pay. MRP is optional; when it’s higher, it shows struck through.</Text>
+          <Text style={styles.label}>The price is for</Text>
+          <View style={styles.bleed}>
+            <ChoiceChips options={UNITS} value={about.unit ?? ''} onChange={(u) => setAbout((now) => ({ ...now, unit: u || null }))} />
+          </View>
           <VariantTable rows={rows} onChange={setRows} hasOptions={clean.length > 0} />
         </>
       )}
+
+      <ProductAboutFields value={about} onChange={setAbout} always={grocery} suggestions={starters?.ingredients ?? []} />
 
       <Section title="Tax" />
       {grocery ? <Text style={styles.small}>Left at default, invoices use the aisle’s HSN code and GST rate.</Text> : null}
@@ -295,7 +302,7 @@ function Form({ storeId, product, owner, module }: FormProps) {
 
       {removed ? null : <ToggleRow title="On sale" subtitle={live ? 'Customers can buy it.' : 'Hidden from customers until you turn it on.'} value={live} onValueChange={setLive} />}
 
-      {checked && problem ? <ErrorBanner message={problem} /> : null}
+      {checked && stop ? <ErrorBanner message={stop} /> : null}
       {failure ? <ErrorBanner message={failure} /> : null}
       {saved && owner ? <TextLink label="Delete this product" muted onPress={() => setDeleting(true)} /> : null}
 
@@ -313,7 +320,7 @@ function Form({ storeId, product, owner, module }: FormProps) {
 }
 
 /**
- * Adding or changing a product: photo, name, options and the variant table (or a grocery product's aisle, whether it's
+ * Adding or changing a product: photos, name, what it's made of, options and the variant table (or a grocery product's aisle, whether it's
  * fresh, and its packs), tax, and whether it's on sale.
  */
 export function ProductFormScreen({ module = 'shop' }: { module?: StoreModule }) {
@@ -353,8 +360,6 @@ export function ProductFormScreen({ module = 'shop' }: { module?: StoreModule })
 }
 
 const styles = StyleSheet.create({
-  photo: { width: '100%', aspectRatio: 1, borderRadius: Radius.lg, overflow: 'hidden' },
-  links: { flexDirection: 'row', gap: Spacing.four },
   small: { ...Typography.caption, color: Brand.textMuted },
   label: { ...Typography.bodyStrong, fontSize: 14, color: Brand.text },
   bleed: { marginHorizontal: -Spacing.three },

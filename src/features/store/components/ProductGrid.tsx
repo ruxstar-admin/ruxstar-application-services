@@ -47,10 +47,12 @@ export function ProductGrid({ module, query, searching, across }: ProductGridPro
     return (
       <EmptyState
         icon={STORE_WORDS[module].icon}
-        title={searching || query.category ? 'Nothing matches' : 'No products yet'}
+        title={searching || query.category || query.diet ? 'Nothing matches' : 'No products yet'}
         message={
           searching
             ? 'Try another word.'
+            : query.diet
+              ? 'Nothing here is marked that way. Try Any food.'
             : query.category
               ? 'Nothing in this aisle right now. Try another.'
               : `This ${STORE_WORDS[module].place} hasn’t put anything on sale yet. Check back soon.`

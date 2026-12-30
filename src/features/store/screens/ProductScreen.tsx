@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
@@ -15,8 +15,10 @@ import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { Feedback } from '@/lib/haptics';
+import { money } from '@/features/vendor/lib/pod';
 import { storeApi } from '@/services/store-service';
 import type { ProductDetail, StoreModule } from '@/types/store';
+import { DietMark } from '../components/DietMark';
 import { PriceTag } from '../components/PriceTag';
 import { VariantPicker } from '../components/VariantPicker';
 import { useCartLimits, useGroceryCategories } from '../hooks/use-store-rules';
@@ -100,16 +102,26 @@ function ProductView({ product, module }: { product: ProductDetail; module: Stor
 
   return (
     <ScreenContainer title="Product" footer={footer}>
-      <ShopCover photo={product.photo ? { ...product.photo, smaller: [] } : null} name={product.title} width={width - Spacing.three * 2} style={styles.photo} dimmed={!canAdd} />
+      {(product.photos?.length ?? 0) > 1 ? (
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
+          {product.photos!.map((ph) => (
+            <ShopCover key={ph.id} photo={{ ...ph, smaller: [] }} name={product.title} width={width - Spacing.three * 2} style={[styles.photo, { width: (width - Spacing.three * 2) * 0.88 }]} dimmed={!canAdd} />
+          ))}
+        </ScrollView>
+      ) : (
+        <ShopCover photo={product.photo ? { ...product.photo, smaller: [] } : null} name={product.title} width={width - Spacing.three * 2} style={styles.photo} dimmed={!canAdd} />
+      )}
       <View style={styles.head}>
         <Text style={styles.title}>{product.title}</Text>
         <TextLink label={`From ${product.business.name}`} onPress={() => router.push({ pathname: STORE_PATHS[module].store, params: { id: store.id } })} />
+        {product.diet ? <DietMark diet={product.diet} word /> : null}
       </View>
       {product.status === 'removed' ? <Notice tone="error" text="Ruxstar took this product down. It isn’t for sale." /> : null}
       {product.status === 'hidden' ? <Notice tone="warning" text={`The ${words.place} took this off sale for now.`} /> : null}
       {live && !product.canOrder && product.whyNot ? <Notice tone="warning" text={product.whyNot} /> : null}
 
-      {variant ? <PriceTag price={variant.price} mrp={variant.mrp} big /> : <PriceTag price={product.priceFrom} mrp={product.mrpFrom} from big />}
+      {variant ? <PriceTag price={variant.price} mrp={variant.mrp} big unit={product.unit} /> : <PriceTag price={product.priceFrom} mrp={product.mrpFrom} from big unit={product.unit} />}
+      {variant?.perUnit ? <Text style={styles.muted}>{`${money(variant.perUnit.amount)} / ${variant.perUnit.per}`}</Text> : null}
       {variant && stockLine(stock) ? <Text style={[styles.stock, stock <= 0 && styles.soldOut]}>{stockLine(stock)}</Text> : null}
       {product.options.length && !variant ? <Text style={styles.muted}>{`The ${words.place} doesn’t sell this combination. Pick another.`}</Text> : null}
 
@@ -138,6 +150,30 @@ function ProductView({ product, module }: { product: ProductDetail; module: Stor
         <>
           <Section title="About this product" />
           <Text style={styles.description}>{product.description}</Text>
+        </>
+      ) : null}
+
+      {product.ingredients?.length ? (
+        <>
+          <Section title="Ingredients" />
+          <Text style={styles.description}>{product.ingredients.join(', ')}</Text>
+        </>
+      ) : null}
+      {product.specs?.length ? (
+        <>
+          <Section title="Details" />
+          {product.specs.map((s) => (
+            <View key={s.name} style={styles.spec}>
+              <Text style={styles.muted}>{s.name}</Text>
+              <Text style={styles.specValue}>{s.value}</Text>
+            </View>
+          ))}
+        </>
+      ) : null}
+      {product.disclaimer ? (
+        <>
+          <Section title="Disclaimer" />
+          <Text style={styles.muted}>{product.disclaimer}</Text>
         </>
       ) : null}
 
@@ -175,6 +211,9 @@ export function ProductScreen({ module = 'shop' }: { module?: StoreModule }) {
 
 const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 1, borderRadius: Radius.lg, overflow: 'hidden' },
+  photos: { gap: Spacing.two },
+  spec: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three, paddingVertical: Spacing.one },
+  specValue: { ...Typography.body, fontSize: 14, color: Brand.text, flexShrink: 1, textAlign: 'right' },
   head: { gap: Spacing.one, marginTop: Spacing.two },
   title: { ...Typography.title, color: Brand.text },
   muted: { ...Typography.caption, fontSize: 14, color: Brand.textMuted },

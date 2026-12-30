@@ -107,9 +107,9 @@ export const minOrderText = (store: string, items: number, minOrder: number) =>
 
 // Lines the store didn't have, and returns.
 
-/** Lines that can be sent back: not perishable and not already refunded as unavailable. */
-export const returnableLines = <L extends Pick<StoreOrderLine, 'perishable' | 'unavailable'>>(lines: readonly L[]) =>
-  lines.filter((l) => !l.perishable && !l.unavailable);
+/** Lines that can be sent back: not perishable, not sold without returns, and not already refunded as unavailable. */
+export const returnableLines = <L extends Pick<StoreOrderLine, 'perishable' | 'unavailable' | 'noReturn'>>(lines: readonly L[]) =>
+  lines.filter((l) => !l.perishable && !l.noReturn && !l.unavailable);
 
 /** Ends the text with a full stop unless it already ends a sentence. */
 export const sentence = (text: string) => (/[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);

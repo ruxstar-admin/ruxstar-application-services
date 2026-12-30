@@ -20,6 +20,7 @@ import { RiderCard } from '@/features/pod/components/RiderCard';
 import { RateDeliveryCard } from '@/features/reviews/components/RateDeliveryCard';
 import { RateOrderCard } from '@/features/reviews/components/RateOrderCard';
 import { mapsUrl } from '@/features/turf/lib/turf';
+import { contactSupport } from '@/features/support/lib/support';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { CourierCard } from '@/features/pod/components/CourierCard';
@@ -225,6 +226,17 @@ function OrderView({ order, module, reload, setOrder, openPay, fresh }: OrderVie
               setSheetFailure(null);
               setSheet('return');
             }}
+          />
+        </Card>
+      ) : null}
+
+      {!order.canReturn && order.whyNoReturn ? (
+        <Card>
+          <Text style={styles.strong}>This order can’t be returned</Text>
+          <Text style={styles.muted}>{order.whyNoReturn}</Text>
+          <TextLink
+            label="Arrived damaged or wrong? Tell Ruxstar support"
+            onPress={() => router.push(contactSupport('refunds', { type: 'payment', id: order.id, label: `Order #${order.orderNo}` }))}
           />
         </Card>
       ) : null}

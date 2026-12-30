@@ -3,7 +3,7 @@
  * `/v1/ruxstar/grocery`. It runs on the local shop engine, so stores, products, carts and orders are the store types with
  * the grocery extras here: fixed packs, perishables, delivery slots and lines the store didn't have. Amounts are paise.
  */
-import type { StoreRules, StoreSetup, StoreSetupOne, VariantInput } from './store';
+import type { Diet, ProductAboutBody, StoreRules, StoreSetup, StoreSetupOne, VariantInput } from './store';
 
 export type PackUnit = 'g' | 'kg' | 'ml' | 'l' | 'pc';
 
@@ -113,7 +113,20 @@ export type GrocerySetupBody = Partial<StoreSetup> & {
 /** One pack size: a variant with a pack instead of option values. */
 export type PackInput = Omit<VariantInput, 'values'> & { quantity: number; unit: PackUnit };
 
-export interface GroceryProductBody {
+/** Ready-made sweets, bakery items and groceries, and common ingredients, to fill in a new product. */
+export interface ProductStarter {
+  title: string;
+  category: string;
+  perishable: boolean;
+  diet: Diet;
+  ingredients: string[];
+}
+export interface ProductStarters {
+  groups: { key: string; label: string; items: ProductStarter[] }[];
+  ingredients: string[];
+}
+
+export interface GroceryProductBody extends ProductAboutBody {
   title: string;
   description?: string | null;
   category: string;

@@ -10,7 +10,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Typography } from '@/constants/theme';
-import { Card, Divider, Notice, PickCard, PriceLine, Section } from '@/features/coaching/components/Parts';
+import { Card, Divider, Notice, PriceLine, Section } from '@/features/coaching/components/Parts';
 import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
 import { couponState } from '@/features/coupons/lib/coupons';
 import { errorText } from '@/features/events/lib/messages';
@@ -25,15 +25,16 @@ import { Feedback } from '@/lib/haptics';
 import { storeApi } from '@/services/store-service';
 import type { SlotPick } from '@/types/grocery';
 import type { OrderAddress } from '@/types/order';
-import type { QuoteBody, StoreDetail, StoreMethod, StoreModule, StoreQuote } from '@/types/store';
+import type { QuoteBody, StoreDetail, StoreModule, StoreQuote } from '@/types/store';
 import { CartLines } from '../components/CartLines';
+import { MethodPicker } from '../components/MethodPicker';
 import { SlotPicker } from '../components/SlotPicker';
 import { cartCount, cartTotals, linesOf, withQuote, type Cart } from '../lib/cart';
 import { storeReturn } from '../lib/checkout';
 import { minOrderGap, minOrderText } from '../lib/grocery';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
-import { areaText, deliveryFeeText } from '../lib/store';
 import { useCart } from '../stores/cart-store';
+import { useMethod } from '../stores/method-store';
 
 /** Waits this long after the last change before pricing the cart again. */
 const QUOTE_DELAY_MS = 350;
@@ -57,7 +58,7 @@ function Checkout({ cart, store, module }: { cart: Cart; store: StoreDetail; mod
   const { setCart } = useCart(module);
   const words = STORE_WORDS[module];
   const { setup } = store;
-  const [method, setMethod] = useState<StoreMethod>(setup.delivery ? 'delivery' : 'pickup');
+  const [method, setMethod] = useMethod(store.id, setup);
   const [address, setAddress] = usePrefilledAddress(token, store.city, LAST_ADDRESS[module]);
   const [slot, setSlot] = useState<SlotPick | null>(null);
   const [slotRound, setSlotRound] = useState(0);
@@ -175,16 +176,7 @@ function Checkout({ cart, store, module }: { cart: Cart; store: StoreDetail; mod
       <CartLines lines={cart.lines} stock={stock} />
       <TextLink label="Change the cart" onPress={() => router.back()} />
 
-      <Section title="How you get it" />
-      {setup.delivery ? (
-        <PickCard
-          title="Delivery"
-          lines={[`${deliveryFeeText(setup.deliveryFee)} · ${areaText(setup, store.city)}`, `The ${words.place}’s team or a Ruxstar partner brings it.`]}
-          picked={delivery}
-          onPress={() => setMethod('delivery')}
-        />
-      ) : null}
-      {setup.pickup ? <PickCard title={`Pick up from the ${words.place}`} lines={[`Free · ${store.address}`]} picked={!delivery} onPress={() => setMethod('pickup')} /> : null}
+      <MethodPicker store={store} method={method} onChange={setMethod} place={words.place} />
 
       {needsSlot ? (
         <>

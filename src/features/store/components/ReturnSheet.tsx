@@ -56,7 +56,7 @@ export function ReturnSheet({ order, visible, busy, failure, onCancel, onConfirm
         <ChoiceChips options={RETURN_REASONS} value={reason} onChange={setReason} />
       </View>
       <Text style={styles.small}>{tripText(reason, order.method, order.price.delivery, place)}</Text>
-      {lines.length < order.lines.length ? <Text style={styles.small}>Fresh items and ones that weren’t delivered can’t be returned.</Text> : null}
+      {lines.length < order.lines.length ? <Text style={styles.small}>The other items can’t be returned: they’re fresh, sold without returns, or weren’t in stock.</Text> : null}
 
       {lines.length > 1 || (lines[0]?.quantity ?? 0) > 1 ? (
         <ScrollView style={styles.lines} contentContainerStyle={styles.linesBody}>

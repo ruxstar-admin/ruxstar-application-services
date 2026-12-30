@@ -19,13 +19,16 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { Feedback } from '@/lib/haptics';
 import { storeApi } from '@/services/store-service';
-import type { StoreDetail, StoreModule } from '@/types/store';
+import type { Diet, StoreDetail, StoreModule } from '@/types/store';
 import { CartBar, useStoreCart } from '../components/CartBar';
+import { MethodPicker } from '../components/MethodPicker';
 import { ProductGrid } from '../components/ProductGrid';
 import { useGroceryCategories } from '../hooks/use-store-rules';
+import { DIET_CHIPS } from '../lib/about';
 import { cutoffText, deliveryTimesText } from '../lib/grocery';
 import { STORE_WORDS } from '../lib/module';
 import { areaText, deliveryFeeText, storeTypeLabel } from '../lib/store';
+import { useMethod } from '../stores/method-store';
 
 /** Waits this long after the last keystroke before searching the store. */
 const SEARCH_DELAY_MS = 350;
@@ -37,6 +40,9 @@ function StoreView({ store, module }: { store: StoreDetail; module: StoreModule 
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [aisle, setAisle] = useState('all');
+  const [diet, setDiet] = useState<Diet | 'all'>('all');
+  const [method, setMethod] = useMethod(store.id, store.setup);
+  const food = module === 'grocery' || ['bakery', 'grocery', 'general_store'].includes(store.type);
   useEffect(() => {
     const t = setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
     return () => clearTimeout(t);
@@ -76,6 +82,8 @@ function StoreView({ store, module }: { store: StoreDetail; module: StoreModule 
       </View>
       {setup.notes ? <Notice text={setup.notes} /> : null}
 
+      {setup.delivery && setup.pickup ? <MethodPicker store={store} method={method} onChange={setMethod} place={words.place} /> : null}
+
       <Section title={store.products ? `Products · ${store.products}` : 'Products'} />
       <InputField
         value={text}
@@ -86,10 +94,11 @@ function StoreView({ store, module }: { store: StoreDetail; module: StoreModule 
         accessibilityLabel={`Search this ${words.place}'s products`}
       />
       {categories?.length ? <ChoiceChips options={[{ key: 'all', label: 'All' }, ...categories]} value={aisle} onChange={setAisle} secondary /> : null}
+      {food && store.products ? <ChoiceChips options={DIET_CHIPS} value={diet} onChange={setDiet} secondary /> : null}
       <ProductGrid
-        key={`${q}|${aisle}`}
+        key={`${q}|${aisle}|${diet}`}
         module={module}
-        query={{ shop: store.id, ...(q ? { q } : {}), ...(aisle !== 'all' ? { category: aisle } : {}) }}
+        query={{ shop: store.id, ...(q ? { q } : {}), ...(aisle !== 'all' ? { category: aisle } : {}), ...(diet !== 'all' ? { diet } : {}) }}
         searching={!!q}
       />
 

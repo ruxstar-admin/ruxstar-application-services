@@ -1,5 +1,5 @@
 import { apiGet, apiGetPage, apiPatch, apiPost, apiPut, type WriteOptions } from '@/lib/api-client';
-import type { GroceryCategory, GroceryProductBody, GroceryProductPatch, GroceryRules, GrocerySetupBody, GrocerySetupOne, GrocerySlots } from '@/types/grocery';
+import type { GroceryCategory, GroceryProductBody, GroceryProductPatch, GroceryRules, GrocerySetupBody, GrocerySetupOne, GrocerySlots, ProductStarters } from '@/types/grocery';
 import type { DeskStoreOrder, VendorProduct } from '@/types/store';
 import { consoleStoreApi, storeApi, storeDeskApi, vendorProductsApi } from './store-service';
 
@@ -10,6 +10,7 @@ export const GroceryService = {
   ...storeApi('grocery'),
   rules: (token: string) => apiGet<GroceryRules>('/v1/grocery/rules', token),
   categories: (token: string) => apiGetPage<GroceryCategory>('/v1/grocery/categories', token).then((p) => p.items),
+  starters: (token: string) => apiGet<ProductStarters>('/v1/grocery/starters', token),
   /** Today's and the next days' windows that haven't closed, full ones included, and whether ASAP can be picked now. */
   slots: (token: string, storeId: string) => apiGet<GrocerySlots>(`/v1/grocery/${id(storeId)}/slots`, token),
 };

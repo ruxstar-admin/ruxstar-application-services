@@ -56,6 +56,7 @@ export const storeApi = (module: StoreModule) => {
         q: trimmed(query.q),
         inStock: query.inStock === undefined ? undefined : String(query.inStock),
         category: query.category,
+        diet: query.diet,
         cursor,
       }),
     product: (token: string, productId: string) => apiGet<ProductDetail>(`${base}/products/${id(productId)}`, token),
@@ -104,6 +105,13 @@ export const vendorProductsApi = (module: StoreModule) => {
     setPhoto: (token: string, productId: string, jpeg: Uint8Array<ArrayBuffer>) =>
       apiPutBytes<VendorProduct>(`${base}/products/${id(productId)}/photo`, { data: jpeg, type: 'image/jpeg' }, token),
     removePhoto: (token: string, productId: string) => apiDelete<VendorProduct>(`${base}/products/${id(productId)}/photo`, token),
+    /** Adds one of up to 4 photos; the first is the main one. */
+    addPhoto: (token: string, productId: string, jpeg: Uint8Array<ArrayBuffer>) =>
+      apiPostBytes<VendorProduct>(`${base}/products/${id(productId)}/photos`, { data: jpeg, type: 'image/jpeg' }, token),
+    makeMain: (token: string, productId: string, photoId: string) =>
+      apiPut<VendorProduct>(`${base}/products/${id(productId)}/photos/${id(photoId)}/main`, token, {}),
+    removeOne: (token: string, productId: string, photoId: string) =>
+      apiDelete<VendorProduct>(`${base}/products/${id(productId)}/photos/${id(photoId)}`, token),
   };
 };
 

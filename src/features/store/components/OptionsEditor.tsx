@@ -30,7 +30,7 @@ function OptionCard({ option, onChange, onRemove, maxValues }: { option: Product
   const full = option.values.length >= maxValues;
   return (
     <View style={styles.card}>
-      <InputField label="Option name" value={option.name} onChangeText={(name) => onChange({ ...option, name })} maxLength={30} placeholder="Like Size or Colour" />
+      <InputField label="Option name" value={option.name} onChangeText={(name) => onChange({ ...option, name })} maxLength={30} placeholder="Like Size, Weight, Volume, Length or Colour" />
       <View style={styles.values}>
         {option.values.map((v) => (
           <Pressable
@@ -65,7 +65,7 @@ function OptionCard({ option, onChange, onRemove, maxValues }: { option: Product
   );
 }
 
-/** Up to two options, like Size and Colour, each with its values. Every mix of values becomes a row in the table below. */
+/** Up to the shop's limit of options, like Size, Weight, Length and Colour, each with its values. Every mix of values becomes a row in the table below. */
 export function OptionsEditor({ options, onChange, maxOptions, maxValues }: OptionsEditorProps) {
   return (
     <View style={styles.wrap}>
@@ -80,7 +80,7 @@ export function OptionsEditor({ options, onChange, maxOptions, maxValues }: Opti
       ))}
       {options.length < maxOptions ? (
         <PrimaryButton
-          label={options.length ? 'Add another option' : 'Add options, like size or colour'}
+          label={options.length ? 'Add another option' : 'Add options, like size, weight or colour'}
           variant="outline"
           onPress={() => onChange([...options, { name: '', values: [] }])}
         />

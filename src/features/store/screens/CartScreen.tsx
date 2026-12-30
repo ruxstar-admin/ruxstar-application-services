@@ -14,11 +14,13 @@ import { Feedback } from '@/lib/haptics';
 import { storeApi } from '@/services/store-service';
 import type { StoreModule } from '@/types/store';
 import { CartLines } from '../components/CartLines';
+import { MethodPicker } from '../components/MethodPicker';
 import { useCartLimits } from '../hooks/use-store-rules';
 import { cartCount, cartTotals, lineMax, removeLine, setQuantity } from '../lib/cart';
 import { minOrderGap, minOrderText } from '../lib/grocery';
 import { STORE_PATHS, STORE_WORDS } from '../lib/module';
 import { useCart } from '../stores/cart-store';
+import { useMethod } from '../stores/method-store';
 
 const EMPTY: Record<StoreModule, { message: string; action: string }> = {
   shop: { message: 'Find a local shop and add what you need. An order is from one shop.', action: 'Find shops' },
@@ -32,8 +34,9 @@ export function CartScreen({ module = 'shop' }: { module?: StoreModule }) {
   const rules = useCartLimits(module);
   const { cart, setCart } = useCart(module);
   const [clearing, setClearing] = useState(false);
-  const storeId = module === 'grocery' ? cart?.store.id : undefined;
+  const storeId = cart?.store.id;
   const store = useAsyncResource(() => (storeId ? storeApi(module).get(token, storeId) : Promise.resolve(null)), storeId ?? '');
+  const [method, setMethod] = useMethod(storeId ?? '', store.data?.setup);
 
   if (!cart || !cart.lines.length) {
     return (
@@ -51,7 +54,7 @@ export function CartScreen({ module = 'shop' }: { module?: StoreModule }) {
 
   const totals = cartTotals(cart.lines);
   const n = cartCount(cart);
-  const minOrder = store.data?.setup.minOrder ?? 0;
+  const minOrder = module === 'grocery' ? (store.data?.setup.minOrder ?? 0) : 0;
   const footer = (
     <>
       <PrimaryButton label="Checkout" onPress={() => router.push(STORE_PATHS[module].checkout)} />
@@ -76,6 +79,8 @@ export function CartScreen({ module = 'shop' }: { module?: StoreModule }) {
         }}
       />
 
+      {store.data && store.data.id === cart.store.id ? <MethodPicker store={store.data} method={method} onChange={setMethod} place={STORE_WORDS[module].place} /> : null}
+
       <Card>
         {totals.saved > 0 ? <PriceLine label="MRP" amount={totals.mrp} /> : null}
         {totals.saved > 0 ? <PriceLine label="You save" amount={totals.saved} minus /> : null}
@@ -83,7 +88,11 @@ export function CartScreen({ module = 'shop' }: { module?: StoreModule }) {
         <PriceLine label={`Items (${n} item${n === 1 ? '' : 's'})`} amount={totals.items} strong />
       </Card>
       {minOrderGap(totals.items, minOrder) ? <Notice tone="warning" text={minOrderText(cart.store.name, totals.items, minOrder)} /> : null}
-      <Text style={styles.small}>Delivery, fees and offers are added at checkout, where prices and stock are checked again.</Text>
+      <Text style={styles.small}>
+        {method === 'pickup'
+          ? 'No delivery fee: you collect it. Other fees and offers are added at checkout, where prices and stock are checked again.'
+          : 'Delivery, fees and offers are added at checkout, where prices and stock are checked again.'}
+      </Text>
 
       <ConfirmSheet
         visible={clearing}
