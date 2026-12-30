@@ -17,6 +17,7 @@ import { WORDS } from '@/features/appointments/lib/appointments';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
 import { ratingLine } from '@/features/reviews/lib/review';
 import { contactSupport } from '@/features/support/lib/support';
+import { SetupCard } from '@/features/vendor/components/SetupCard';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
 import { canOpen } from '@/features/vendor/hooks/use-vendor-businesses';
 import { MISSING_LABEL, kindLine, listOf, moduleInfo, moduleState, statusOf } from '@/features/vendor/lib/business-modules';
@@ -278,6 +279,8 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
               </View>
             ) : null}
 
+            {data.status === 'draft' && !data.suspension && !team ? <SetupCard business={data} onPhoto={() => void addPhoto()} /> : null}
+
             <Photos
               business={data}
               editable={!data.suspension && can('shop.details')}
@@ -537,6 +540,16 @@ export function BusinessScreen({ team = false }: { team?: boolean }) {
 
             {data.status === 'draft' && !data.suspension && !team ? (
               <View style={styles.publish}>
+                <Text style={styles.stepTitle}>Review and publish</Text>
+                <View style={styles.preview}>
+                  {data.photos[0] ? <Image source={{ uri: data.photos[0].url }} style={styles.previewImage} contentFit="cover" accessibilityLabel="Cover photo" /> : null}
+                  <View style={styles.headText}>
+                    <Text style={styles.detailLabel}>How customers see it</Text>
+                    <Text style={styles.stepTitle}>{data.name}</Text>
+                    <Text style={styles.muted}>{[typeLabel(data), data.location?.city].filter(Boolean).join(' · ')}</Text>
+                    {data.description ? <Text style={styles.muted}>{data.description}</Text> : null}
+                  </View>
+                </View>
                 <Text style={styles.muted}>
                   {data.missing.length
                     ? `To publish, add ${listOf(data.missing.map((m) => MISSING_LABEL[m]))}.`
@@ -612,6 +625,8 @@ const styles = StyleSheet.create({
   detailValue: { ...Typography.body, color: Brand.text },
   detailEmpty: { ...Typography.body, color: Brand.textFaint },
   publish: { gap: Spacing.two, paddingTop: Spacing.two },
+  preview: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: Brand.border, backgroundColor: Brand.surface },
+  previewImage: { width: 72, height: 72, borderRadius: Radius.md },
   openCard: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: Brand.border, backgroundColor: Brand.surface },
   openCardOn: { borderColor: 'rgba(52,199,89,0.45)' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.three },

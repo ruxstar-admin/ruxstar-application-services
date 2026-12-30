@@ -166,6 +166,8 @@ export interface Business {
   /** False while the Ruxstar team has paused this module. */
   moduleLive: boolean;
   missing: BusinessMissing[];
+  /** Everything it needs to be published, in the order to set it up. */
+  setup: { item: BusinessMissing; done: boolean }[];
   /** Set while the Ruxstar team has the business on hold. */
   suspension: { reason: string; at: string } | null;
   rating: Rating;

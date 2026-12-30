@@ -8,6 +8,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { BusinessCard } from '@/features/vendor/components/BusinessCard';
+import { ResumeSignup } from '@/features/vendor/components/ResumeSignup';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessCatalog } from '@/features/vendor/hooks/use-business-catalog';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
@@ -60,6 +61,7 @@ export function VendorBusinessesScreen() {
       <AsyncBoundary loading={businesses.loading} error={businesses.error} hasData={!!businesses.data} onRetry={businesses.reload} skeletonRows={4}>
         {businesses.failure ? <ErrorBanner message={businesses.failure} /> : null}
         {filter ? <TextLink label="Back to dashboard" onPress={() => router.navigate('/(vendor)/(tabs)/dashboard')} /> : null}
+        {canAdd ? <ResumeSignup /> : null}
         {list.length ? (
           <View style={styles.chips}>
             <ChoiceChips
@@ -89,7 +91,7 @@ export function VendorBusinessesScreen() {
           <EmptyState
             icon="storefront-outline"
             title="Open your first business"
-            message="Each business runs in one category: print on demand, events, coaching, stays or sports grounds. You can have several."
+            message="Each business runs in one category. If you do two things, like printing and a clothing shop, add a business for each."
             actionLabel="Add business"
             onAction={() => router.push('/(vendor)/businesses/new')}
           />

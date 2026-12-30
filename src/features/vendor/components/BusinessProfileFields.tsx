@@ -4,9 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { InputField } from '@/components/ui/InputField';
 import { SelectField } from '@/components/ui/SelectField';
+import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { digitsOnly } from '@/features/kyc/lib/validators';
 import { DESCRIPTION_MAX, type ProfileErrors, type ProfileField, type ProfileValues } from '@/features/vendor/lib/business-form';
+import { problemOnLeaving } from '@/features/vendor/lib/setup';
 import { Feedback } from '@/lib/haptics';
 import type { BusinessCatalog } from '@/types/business';
 
@@ -22,15 +24,29 @@ interface BusinessProfileFieldsProps {
   states: BusinessCatalog['states'];
   namePlaceholder?: string;
   detailHint?: string;
+  /** Said under Location: what the address is for. */
+  locationNote?: string;
+  /** A field was left with something that can't be right. */
+  onProblem: (errors: ProfileErrors) => void;
 }
 
+const ADDRESS: ProfileField[] = ['doorNo', 'building', 'street', 'area', 'pincode'];
+
 /** Name, phone, the v1 location picker (current location, state, city, address lines) and the description. */
-export function BusinessProfileFields({ values, errors, onChange, states, namePlaceholder, detailHint }: BusinessProfileFieldsProps) {
+export function BusinessProfileFields({ values, errors, onChange, states, namePlaceholder, detailHint, locationNote, onProblem }: BusinessProfileFieldsProps) {
   const cities = useMemo(() => states.find((s) => s.name === values.state)?.cities ?? [], [states, values.state]);
   const listed = cities.some((c) => same(c, values.city));
   const [otherCity, setOtherCity] = useState(() => !!values.city && !listed);
   const [locating, setLocating] = useState(false);
   const [locateNote, setLocateNote] = useState<string | null>(null);
+
+  const [fullAddress, setFullAddress] = useState(() => ADDRESS.some((f) => values[f]));
+  const showAddress = fullAddress || ADDRESS.some((f) => errors[f]);
+
+  const leaving = (field: ProfileField) => () => {
+    const problem = problemOnLeaving(field, values);
+    if (problem) onProblem({ [field]: problem });
+  };
 
   const text = (field: ProfileField, clean: (t: string) => string = (t) => t) => (t: string) => onChange({ [field]: clean(t) });
 
@@ -55,6 +71,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
       const placeCity = place.city ?? place.subregion ?? place.district ?? '';
       const city = state.cities.find((c) => same(c, placeCity)) ?? placeCity;
       setOtherCity(!state.cities.some((c) => same(c, city)));
+      setFullAddress(true);
       onChange({
         point,
         state: state.name,
@@ -75,7 +92,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
   return (
     <>
       <InputField
-        label="Business name"
+        label="Business name (required)"
         value={values.name}
         onChangeText={text('name')}
         error={errors.name}
@@ -85,9 +102,10 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
         maxLength={80}
       />
       <InputField
-        label="Business phone"
+        label="Business phone (required)"
         value={values.phone}
         onChangeText={text('phone', (t) => digitsOnly(t, 10))}
+        onBlur={leaving('phone')}
         error={errors.phone}
         hint="Customers call this number."
         keyboardType="phone-pad"
@@ -96,6 +114,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
       />
 
       <Text style={styles.section}>Location</Text>
+      {locationNote ? <Text style={styles.note}>{locationNote}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Use current location"
@@ -110,7 +129,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
       {locateNote ? <Text style={styles.note}>{locateNote}</Text> : null}
 
       <SelectField
-        label="State"
+        label="State (required)"
         value={values.state}
         options={states.map((s) => s.name)}
         onChange={(state) => {
@@ -122,7 +141,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
         error={errors.state}
       />
       <SelectField
-        label="City"
+        label="City (required)"
         value={otherCity ? OTHER_CITY : values.city}
         options={[...cities, OTHER_CITY]}
         onChange={(city) => {
@@ -136,7 +155,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
       />
       {otherCity ? (
         <InputField
-          label="City name"
+          label="City name (required)"
           value={values.city}
           onChangeText={text('city')}
           error={errors.city}
@@ -145,31 +164,42 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
           maxLength={60}
         />
       ) : null}
-      <View style={styles.row}>
-        <View style={styles.narrow}>
-          <InputField label="Door no." value={values.doorNo} onChangeText={text('doorNo')} error={errors.doorNo} maxLength={60} />
-        </View>
-        <View style={styles.flex}>
-          <InputField label="Building" value={values.building} onChangeText={text('building')} error={errors.building} maxLength={120} autoCapitalize="words" />
-        </View>
-      </View>
-      <InputField label="Street" value={values.street} onChangeText={text('street')} error={errors.street} maxLength={120} autoCapitalize="words" />
-      <View style={styles.row}>
-        <View style={styles.flex}>
-          <InputField label="Area" value={values.area} onChangeText={text('area')} error={errors.area} maxLength={120} autoCapitalize="words" />
-        </View>
-        <View style={styles.narrow}>
-          <InputField
-            label="PIN code"
-            value={values.pincode}
-            onChangeText={text('pincode', (t) => digitsOnly(t, 6))}
-            error={errors.pincode}
-            keyboardType="number-pad"
-            autoComplete="postal-code"
-            maxLength={6}
-          />
-        </View>
-      </View>
+      {showAddress ? (
+        <>
+          <View style={styles.row}>
+            <View style={styles.narrow}>
+              <InputField label="Door no." value={values.doorNo} onChangeText={text('doorNo')} error={errors.doorNo} maxLength={60} />
+            </View>
+            <View style={styles.flex}>
+              <InputField label="Building" value={values.building} onChangeText={text('building')} error={errors.building} maxLength={120} autoCapitalize="words" />
+            </View>
+          </View>
+          <InputField label="Street" value={values.street} onChangeText={text('street')} error={errors.street} maxLength={120} autoCapitalize="words" />
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <InputField label="Area" value={values.area} onChangeText={text('area')} error={errors.area} maxLength={120} autoCapitalize="words" />
+            </View>
+            <View style={styles.narrow}>
+              <InputField
+                label="PIN code"
+                value={values.pincode}
+                onChangeText={text('pincode', (t) => digitsOnly(t, 6))}
+                onBlur={leaving('pincode')}
+                error={errors.pincode}
+                hint="6 digits"
+                keyboardType="number-pad"
+                autoComplete="postal-code"
+                maxLength={6}
+              />
+            </View>
+          </View>
+        </>
+      ) : (
+        <>
+          <TextLink label="Add the door number, street and PIN code (optional)" onPress={() => setFullAddress(true)} />
+          <Text style={styles.note}>You can add these later. You need them before customers can collect orders or a rider can come.</Text>
+        </>
+      )}
 
       <InputField
         label="About (optional)"

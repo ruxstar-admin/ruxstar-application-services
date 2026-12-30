@@ -16,7 +16,8 @@ import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
 import { couponShops } from '@/features/coupons/lib/coupons';
-import { MISSING_LABEL, inStatus, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { inStatus, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { setupLine, setupPath, setupScore } from '@/features/vendor/lib/setup';
 import { indiaDay, whenText } from '@/features/vendor/lib/dashboard';
 import { nextMoney } from '@/features/vendor/lib/earnings';
 import { useAsyncResource } from '@/hooks/use-async-resource';
@@ -114,8 +115,8 @@ export function VendorDashboardScreen() {
                       key={b.id}
                       icon="construct-outline"
                       title={b.name}
-                      subtitle={b.missing.length ? `Add ${listOf(b.missing.map((m) => MISSING_LABEL[m]))}` : 'Ready to publish'}
-                      onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]', params: { id: b.id } })}
+                      subtitle={setupLine(b)}
+                      onPress={() => router.push({ pathname: setupPath(setupScore(b)?.next ?? null), params: { id: b.id } })}
                     />
                   ))}
                 </View>

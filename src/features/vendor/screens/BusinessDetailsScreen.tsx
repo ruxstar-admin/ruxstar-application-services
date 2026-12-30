@@ -13,6 +13,7 @@ import { checkProfile, GSTIN, locationOf, profileFieldOf, profileOf, type Profil
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { ApiError } from '@/lib/api-error';
+import { addressNote, needLine } from '@/features/vendor/lib/setup';
 import { Feedback } from '@/lib/haptics';
 import { shopDesk } from '@/features/vendor/lib/shop-desk';
 import type { Business, BusinessCatalog } from '@/types/business';
@@ -72,6 +73,8 @@ function Form({ id, team, business, catalog, onSaved }: { id: string; team: bool
         states={catalog.states}
         namePlaceholder={typeInfo?.namePlaceholder}
         detailHint={typeInfo?.detailHint}
+        locationNote={addressNote(business.module)}
+        onProblem={(found) => setErrors((e) => ({ ...e, ...found }))}
       />
       {team ? null : (
         <>
@@ -91,6 +94,7 @@ function Form({ id, team, business, catalog, onSaved }: { id: string; team: bool
         </>
       )}
       {failure ? <ErrorBanner message={failure} onRetry={save} /> : null}
+      {needLine(values) ? <Text style={styles.hint}>{needLine(values)}</Text> : null}
       <PrimaryButton label="Save details" loading={saving} onPress={save} />
     </>
   );
