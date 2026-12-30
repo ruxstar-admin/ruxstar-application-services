@@ -2,13 +2,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
+import { Dropdown } from '@/components/ui/Dropdown';
 import { ListRow } from '@/components/ui/ListRow';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
+import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
 import { couponShops } from '@/features/coupons/lib/coupons';
-import { MISSING_LABEL, listOf } from '@/features/vendor/lib/business-modules';
+import { MISSING_LABEL, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -31,22 +33,47 @@ export function VendorDashboardScreen() {
   const businesses = useVendorBusinesses();
   const payments = useAsyncResource(() => BusinessService.payments(token));
   useRefetchOnFocus(payments.reload);
-  const list = businesses.data ?? [];
+  const [business, choose] = useBusinessChoice(businesses.data);
+  const all = businesses.data ?? [];
+  const chosen = all.find((b) => b.id === business);
+  const list = chosen ? [chosen] : all;
   const drafts = list.filter((b) => b.status === 'draft' && !b.suspension);
   const open = businesses.openable.filter((b) => b.open).length;
 
   return (
     <VendorTabScreen title="Dashboard" onRefresh={() => (businesses.reload(), payments.reload())}>
       <AsyncBoundary loading={businesses.loading} error={businesses.error} hasData={!!businesses.data} onRetry={businesses.reload} skeletonRows={4}>
+        {all.length > 1 ? (
+          <View style={styles.pick}>
+            <Dropdown
+              title="All businesses"
+              icon="storefront-outline"
+              options={[{ key: '', label: 'All businesses' }, ...all.map((b) => ({ key: b.id, label: b.name }))]}
+              value={business ?? ''}
+              onChange={(id) => choose(id || undefined)}
+            />
+          </View>
+        ) : null}
         {list.length ? (
           <>
-            <View style={styles.card}>
-              <View style={styles.stats}>
-                <Stat value={String(open)} label="Open" />
-                <Stat value={String(businesses.openable.length - open)} label="Closed" />
-                <Stat value={String(drafts.length)} label="Drafts" />
+            {chosen ? (
+              <View style={styles.listCard}>
+                <ListRow
+                  icon="storefront-outline"
+                  title={chosen.name}
+                  subtitle={`${statusOf(chosen).label} · ${moduleInfo(chosen.module).label}`}
+                  onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]', params: { id: chosen.id } })}
+                />
               </View>
-            </View>
+            ) : (
+              <View style={styles.card}>
+                <View style={styles.stats}>
+                  <Stat value={String(open)} label="Open" />
+                  <Stat value={String(businesses.openable.length - open)} label="Closed" />
+                  <Stat value={String(drafts.length)} label="Drafts" />
+                </View>
+              </View>
+            )}
 
             {drafts.length ? (
               <>
@@ -77,7 +104,7 @@ export function VendorDashboardScreen() {
       {payments.data ? (
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/(vendor)/(tabs)/payments')} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>Payments</Text>
+            <Text style={styles.cardTitle}>{chosen ? 'Payments, all businesses' : 'Payments'}</Text>
             <Ionicons name="chevron-forward" size={18} color={Brand.textMuted} />
           </View>
           <View style={styles.stats}>
@@ -104,6 +131,7 @@ export function VendorDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  pick: { flexDirection: 'row' },
   card: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.border, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.three },
   listCard: { backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.border, borderRadius: Radius.lg, paddingHorizontal: Spacing.three },
   pressed: { opacity: 0.7 },
