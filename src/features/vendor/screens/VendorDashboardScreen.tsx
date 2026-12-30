@@ -15,8 +15,8 @@ import { CountTile, CountTiles } from '@/features/vendor/components/CountTile';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { useVendorBusinesses } from '@/features/vendor/hooks/use-vendor-businesses';
-import { couponShops } from '@/features/coupons/lib/coupons';
-import { inStatus, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { WORKS_ON, couponShops } from '@/features/coupons/lib/coupons';
+import { inStatus, listOf, moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
 import { setupLine, setupPath, setupScore } from '@/features/vendor/lib/setup';
 import { indiaDay, whenText } from '@/features/vendor/lib/dashboard';
 import { nextMoney } from '@/features/vendor/lib/earnings';
@@ -169,7 +169,7 @@ export function VendorDashboardScreen() {
 
       <View style={styles.listCard}>
         {couponShops(list).length ? (
-          <ListRow icon="pricetag-outline" title="Coupons" subtitle="Discounts on print orders, tickets and classes" onPress={() => router.push('/(vendor)/coupons')} />
+          <ListRow icon="pricetag-outline" title="Coupons" subtitle={`Discounts on ${listOf(WORKS_ON.filter((m) => list.some((b) => b.module === m.key)).map((m) => m.what))}`} onPress={() => router.push('/(vendor)/coupons')} />
         ) : null}
         <ListRow icon="card-outline" title="Ruxstar Card" subtitle="Your verified member card" onPress={() => router.push('/(vendor)/card')} />
       </View>

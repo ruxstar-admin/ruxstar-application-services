@@ -13,6 +13,7 @@ import {
   returnSplit,
   returnWindowText,
   statusOf,
+  deskStatusOf,
   tripPaidBy,
   tripText,
 } from '../store';
@@ -237,6 +238,8 @@ describe('orders and returns', () => {
     expect(statusOf({ status: 'delivered', method: 'pickup', return: null }).label).toBe('Picked up');
     expect(statusOf({ status: 'delivered', method: 'delivery', return: { status: 'requested' } }).label).toBe('Return asked');
     expect(statusOf({ status: 'paid', method: 'delivery', return: null }).label).toBe('Waiting for the shop');
+    expect(deskStatusOf({ status: 'paid', method: 'delivery', return: null }).label).toBe('New');
+    expect(deskStatusOf({ status: 'delivered', method: 'pickup', return: null }).label).toBe('Picked up');
     expect(moveLabel('delivered', 'pickup')).toBe('Picked up');
     expect(moveLabel('accepted', 'delivery')).toBe('Accept order');
     expect(linesText([{ title: 'Tee' }, { title: 'Cap' }, { title: 'Bag' }])).toBe('Tee and 2 more');

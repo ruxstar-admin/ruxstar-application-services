@@ -90,6 +90,9 @@ export function statusOf(o: { status: StoreOrderStatus; method: StoreMethod; ret
   return ORDER_STATUS[o.status];
 }
 
+/** The same badge in the shop's words: an order waiting for the shop is New to it. Same as the website. */
+export const deskStatusOf = (o: Parameters<typeof statusOf>[0]): { label: string; tone: Tone } => (o.status === 'paid' && !o.return ? { label: 'New', tone: 'warning' } : statusOf(o));
+
 /** The desk's button for each step it can move an order to. */
 export function moveLabel(status: MoveStatus, method: StoreMethod): string {
   switch (status) {

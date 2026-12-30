@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Brand, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import { canOpen } from '@/features/vendor/hooks/use-vendor-businesses';
 import { moduleInfo, statusOf } from '@/features/vendor/lib/business-modules';
+import { setupLine } from '@/features/vendor/lib/setup';
 import { Feedback } from '@/lib/haptics';
 import type { Business } from '@/types/business';
 
@@ -24,7 +25,7 @@ export function BusinessCard({ business, beta = false, busy, onPress, onToggle }
   const cover = business.photos[0];
   const switchable = canOpen(business);
   const place = business.location?.city;
-  const subtitle = business.status === 'draft' ? 'Finish setup' : [info.label, place].filter(Boolean).join(' · ');
+  const subtitle = business.status === 'draft' ? setupLine(business) : [info.label, place].filter(Boolean).join(' · ');
 
   return (
     <Pressable

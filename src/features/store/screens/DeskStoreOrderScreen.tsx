@@ -35,7 +35,7 @@ import { MarkUnavailableSheet } from '../components/MarkUnavailableSheet';
 import { useDeskStore } from '../hooks/use-desk-store';
 import { lineRefunds, sentence, slotText } from '../lib/grocery';
 import { STORE_WORDS } from '../lib/module';
-import { isMove, moveLabel, orderTimeline, returnReasonLabel, statusOf } from '../lib/store';
+import { isMove, moveLabel, orderTimeline, returnReasonLabel, deskStatusOf } from '../lib/store';
 
 const PAYOUT_LINE: Record<StorePayout, string> = {
   none: 'Nothing to pay out on this order.',
@@ -63,7 +63,7 @@ function DeskOrder({ order, module, setOrder, reload }: DeskOrderProps) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [sheetFailure, setSheetFailure] = useState<string | null>(null);
-  const status = statusOf(order, place);
+  const status = deskStatusOf(order);
   const pickup = order.method === 'pickup';
   const r = order.return;
   const moves = can('move') ? order.next.filter(isMove) : [];

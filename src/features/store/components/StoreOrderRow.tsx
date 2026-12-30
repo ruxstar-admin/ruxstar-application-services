@@ -7,7 +7,7 @@ import { Feedback } from '@/lib/haptics';
 import { timeAgo } from '@/lib/time';
 import type { StoreMethod, StoreModule, StoreOrderLine, StoreOrderStatus, StoreReturn } from '@/types/store';
 import { STORE_WORDS } from '../lib/module';
-import { itemsCount, linesText, statusOf } from '../lib/store';
+import { deskStatusOf, itemsCount, linesText, statusOf } from '../lib/store';
 
 interface StoreOrderRowProps {
   order: {
@@ -23,12 +23,14 @@ interface StoreOrderRowProps {
   /** Left out when null, as for someone on the team who can't see the money. */
   amount: number | null;
   module?: StoreModule;
+  /** Shown to the shop, in its words. */
+  forShop?: boolean;
   onPress: () => void;
 }
 
 /** One shop or grocery order in a list: what, from or for whom, how much, and where it is. */
-export function StoreOrderRow({ order, subtitle, amount, module = 'shop', onPress }: StoreOrderRowProps) {
-  const status = statusOf(order, STORE_WORDS[module].place);
+export function StoreOrderRow({ order, subtitle, amount, module = 'shop', forShop = false, onPress }: StoreOrderRowProps) {
+  const status = forShop ? deskStatusOf(order) : statusOf(order, STORE_WORDS[module].place);
   return (
     <Pressable
       accessibilityRole="button"

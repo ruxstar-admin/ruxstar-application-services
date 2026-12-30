@@ -48,6 +48,7 @@ function SaleRow({ sale }: { sale: Sale }) {
         subtitle={`${store.business.name} · ${store.customer.name}`}
         amount={store.vendorShare}
         module={kind}
+        forShop
         onPress={() => router.push({ pathname: STORE_PATHS[kind].deskOrder, params: { id: store.id } })}
       />
     );

@@ -62,6 +62,7 @@ function Orders({ storeId, view, module }: { storeId: string; view: DeskStoreOrd
           order={item}
           module={module}
           subtitle={item.customer.name}
+          forShop
           amount={item.price.total}
           onPress={() => router.push({ pathname: STORE_PATHS[module].deskOrder, params: { id: item.id } })}
         />
