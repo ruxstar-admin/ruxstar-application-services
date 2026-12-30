@@ -10,6 +10,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
+import { TextLink } from '@/components/ui/TextLink';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
@@ -99,7 +100,12 @@ export function CreatePostScreen() {
   const canAnnounce = inCommunity && communityAdmin === '1';
   const businesses = useAsyncResource(() => (kind === 'business' && !editing && !forTeam ? BusinessService.list(token) : Promise.resolve([])));
   const [picked, setPicked] = useState<string | null>(businessParam ?? null);
-  const businessId = picked ?? businesses.data?.[0]?.id;
+  const list = businesses.data ?? [];
+  const at = list.find((b) => b.id === picked) ?? list.find((b) => b.status !== 'draft') ?? list[0];
+  const businessId = at?.id ?? picked ?? undefined;
+  // A draft can't post until it is published. The API checks this too.
+  const draft = at?.status === 'draft';
+  const destination = forTeam ? teamOf : at?.name;
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [shape, setShape] = useState<Shape>('original');
   const [selected, setSelected] = useState<string | null>(null);
@@ -111,7 +117,7 @@ export function CreatePostScreen() {
 
   const uploading = drafts.some((d) => d.status === 'uploading');
   const broken = drafts.some((d) => d.status === 'failed');
-  const canSubmit = (text.trim().length > 0 || drafts.length > 0) && !uploading && !broken;
+  const canSubmit = (text.trim().length > 0 || drafts.length > 0) && !uploading && !broken && !draft && !(kind === 'business' && businesses.loading);
   const shown = drafts.find((d) => d.uri === selected) ?? drafts[0];
   const frame = drafts.length > 0 ? (SHAPE_RATIO[shape] ?? ratioOf(drafts[0].asset)) : 1;
 
@@ -207,7 +213,7 @@ export function CreatePostScreen() {
     } catch (err) {
       Feedback.error();
       setFailure(
-        forTeam && err instanceof ApiError && err.status >= 400 && err.status < 500
+        err instanceof ApiError && ((forTeam && err.status >= 400 && err.status < 500) || (kind === 'business' && err.status === 400))
           ? err.message
           : err instanceof ApiError && err.status === 403
             ? inCommunity
@@ -226,7 +232,14 @@ export function CreatePostScreen() {
     <ScreenContainer
       title={title}
       footer={
-        <PrimaryButton label={editing ? 'Save' : uploading ? 'Uploading photos…' : 'Post'} onPress={submit} disabled={!canSubmit} loading={saving} />
+        <View style={styles.footer}>
+          {kind === 'business' && !editing && destination ? (
+            <Text style={styles.note} numberOfLines={1}>
+              {`Posting for ${destination}`}
+            </Text>
+          ) : null}
+          <PrimaryButton label={editing ? 'Save' : uploading ? 'Uploading photos…' : 'Post'} onPress={submit} disabled={!canSubmit} loading={saving} />
+        </View>
       }
     >
       {kind === 'business' && !editing ? (
@@ -251,12 +264,18 @@ export function CreatePostScreen() {
                   style={[styles.pill, on && styles.pillOn]}
                 >
                   <Text style={[styles.pillText, on && styles.pillTextOn]} numberOfLines={1}>
-                    {b.name}
+                    {b.status === 'draft' ? `${b.name} (draft)` : b.name}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
+        </View>
+      ) : null}
+      {draft ? (
+        <View style={styles.picker}>
+          <Text style={styles.note}>{`${at.name} is still a draft. Finish its setup and publish it before you post for it.`}</Text>
+          <TextLink label="Finish setup" onPress={() => router.push({ pathname: '/(vendor)/businesses/[id]', params: { id: at.id } })} />
         </View>
       ) : null}
       {!editing && drafts.length === 0 ? (
@@ -433,6 +452,7 @@ const styles = StyleSheet.create({
   overlayText: { ...Typography.bodyStrong, color: Brand.text },
   note: { ...Typography.caption, color: Brand.textMuted },
   hint: { ...Typography.caption, color: Brand.error },
+  footer: { gap: Spacing.two },
   picker: { gap: Spacing.two },
   pickerLabel: { ...Typography.caption, color: Brand.textMuted },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

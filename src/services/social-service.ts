@@ -116,8 +116,8 @@ export const SocialService = {
   /** For you ranks the week's posts by likes and comments; Following is people you follow, newest first. */
   feed: (token: string, tab: FeedTab, cursor?: string) => mapPage(apiGetPage<ApiPost>('/v1/social/feed', token, { tab, cursor }), toPost),
   /** Someone's posts on one profile tab. `ref` is a username or a user id. */
-  userPosts: (token: string, ref: string, kind: PostKind, cursor?: string) =>
-    mapPage(apiGetPage<ApiPost>(`/v1/social/users/${encodeURIComponent(ref)}/posts`, token, { kind, cursor }), toPost),
+  userPosts: (token: string, ref: string, kind: PostKind, cursor?: string, business?: string) =>
+    mapPage(apiGetPage<ApiPost>(`/v1/social/users/${encodeURIComponent(ref)}/posts`, token, { kind, cursor, business }), toPost),
   saved: (token: string, cursor?: string) => mapPage(apiGetPage<ApiPost>('/v1/social/saved', token, { cursor }), toPost),
   getPost: async (token: string, id: string) => toPost(await apiGet<ApiPost>(path(id), token)),
 

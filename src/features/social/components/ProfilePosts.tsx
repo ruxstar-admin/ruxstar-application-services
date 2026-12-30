@@ -11,6 +11,7 @@ import { useLatestPosts } from '@/features/social/stores/feed-store';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { Feedback } from '@/lib/haptics';
+import { timeAgo } from '@/lib/time';
 import { SocialService } from '@/services/social-service';
 import type { Post, PostKind } from '@/types/social';
 
@@ -22,6 +23,10 @@ interface ProfilePostsProps {
   /** Username or user id. */
   owner: string;
   kind: PostKind;
+  /** Only this business's posts. */
+  business?: string;
+  /** Say which business posted each, and when, under it. */
+  labelled?: boolean;
   empty: { icon: React.ComponentProps<typeof EmptyState>['icon']; title: string; message?: string; actionLabel?: string; onAction?: () => void };
 }
 
@@ -58,10 +63,10 @@ function Tile({ post, size, onPress }: { post: Post; size: number; onPress: () =
  * open the post. Pages load with "Show more" rather than endless scroll, because a list inside a ScrollView cannot
  * tell when it reaches the end. Remount it (change its `key`) to reload.
  */
-export function ProfilePosts({ owner, kind, empty }: ProfilePostsProps) {
+export function ProfilePosts({ owner, kind, business, labelled = false, empty }: ProfilePostsProps) {
   const router = useRouter();
   const token = useAuthToken();
-  const list = usePaginated((cursor) => SocialService.userPosts(token, owner, kind, cursor));
+  const list = usePaginated((cursor) => SocialService.userPosts(token, owner, kind, cursor, business));
   const items = useLatestPosts(list.items, list.loadedAt);
   const [width, setWidth] = useState(0);
   const size = Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS);
@@ -80,15 +85,26 @@ export function ProfilePosts({ owner, kind, empty }: ProfilePostsProps) {
           : list.loading
             ? Array.from({ length: SKELETON_TILES }, (_, i) => <View key={i} style={[styles.tile, { width: size, height: size }]} />)
             : items.map((post) => (
-                <Tile
-                  key={post.id}
-                  post={post}
-                  size={size}
-                  onPress={() => {
-                    Feedback.tap();
-                    router.push({ pathname: '/(customer)/post/[id]', params: { id: post.id } });
-                  }}
-                />
+                <View key={post.id} style={{ width: size }}>
+                  <Tile
+                    post={post}
+                    size={size}
+                    onPress={() => {
+                      Feedback.tap();
+                      router.push({ pathname: '/(customer)/post/[id]', params: { id: post.id } });
+                    }}
+                  />
+                  {labelled ? (
+                    <View style={styles.label}>
+                      {post.business ? (
+                        <Text style={styles.labelName} numberOfLines={1}>
+                          {post.business.name}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.labelTime}>{timeAgo(post.createdAt)}</Text>
+                    </View>
+                  ) : null}
+                </View>
               ))}
       </View>
       {list.hasMore ? (
@@ -107,6 +123,9 @@ const styles = StyleSheet.create({
   tile: { overflow: 'hidden', backgroundColor: Brand.surfaceAlt, justifyContent: 'center' },
   tilePressed: { opacity: 0.75 },
   tileText: { ...Typography.caption, color: Brand.text, padding: Spacing.two },
+  label: { paddingHorizontal: Spacing.one, paddingTop: Spacing.one, paddingBottom: Spacing.two },
+  labelName: { ...Typography.caption, fontSize: 12, color: Brand.text },
+  labelTime: { ...Typography.caption, fontSize: 12, color: Brand.textMuted },
   many: { position: 'absolute', top: Spacing.one + 2, right: Spacing.one + 2 },
   more: { paddingTop: Spacing.one },
 });
