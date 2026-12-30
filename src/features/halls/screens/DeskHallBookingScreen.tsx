@@ -20,7 +20,8 @@ import { withActionKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { HallDeskService } from '@/services/hall-service';
 import type { DeskHallBooking, DeskVenue } from '@/types/halls';
-import { BOOKING_STATUS, FOOD, balanceText, bookingState, bookingWhen } from '../lib/halls';
+import { DamageForm } from '../components/DamageForm';
+import { BOOKING_STATUS, FOOD, balanceText, bookingState, bookingWhen, depositText } from '../lib/halls';
 import { bookedServiceText } from '../lib/services';
 import { HallMoney } from './HallBookingScreen';
 
@@ -33,7 +34,7 @@ function BookingView({ booking, venue, reload }: { booking: DeskHallBooking; ven
   const [asking, setAsking] = useState<Asking>(null);
   const status = BOOKING_STATUS[booking.status];
   const state = bookingState(booking, 'desk');
-  const owing = booking.status === 'confirmed' ? balanceText(booking.payment) : null;
+  const owing = booking.status === 'confirmed' ? balanceText(booking.payment, booking.deposit) : null;
   const mayCancel = deskCan(venue, 'halls.cancel');
 
   const cancel = async (reason: string) => {
@@ -54,6 +55,22 @@ function BookingView({ booking, venue, reload }: { booking: DeskHallBooking; ven
       setBusy(false);
     }
   };
+
+  const claim = async (body: { amount: number; reason: string }) => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await withActionKey('hall-deposit-claim', { id: booking.id, ...body }, (idempotencyKey) => HallDeskService.claimDeposit(token, booking.id, body, { idempotencyKey }));
+      Feedback.success();
+      reload();
+    } catch (err) {
+      Feedback.error();
+      setFailure(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const claiming = mayCancel && !!booking.canClaimDeposit && !!booking.deposit;
 
   return (
     <ScreenContainer title={`Booking #${booking.orderNo}`}>
@@ -107,7 +124,10 @@ function BookingView({ booking, venue, reload }: { booking: DeskHallBooking; ven
         <Text style={styles.value}>{`Your share ${money(booking.vendorShare)}`}</Text>
       </View>
 
-      {failure && !asking ? <ErrorBanner message={failure} onRetry={reload} /> : null}
+      {booking.deposit ? <Notice text={`Deposit: ${depositText(booking.deposit, 'desk')}`} /> : null}
+      {claiming ? <DamageForm most={booking.deposit!.amount} loading={busy} failure={asking ? null : failure} onSend={(body) => void claim(body)} /> : null}
+
+      {failure && !asking && !claiming ? <ErrorBanner message={failure} onRetry={reload} /> : null}
       {mayCancel && booking.canCancelUnpaid ? <TextLink muted label="Cancel for the unpaid balance" onPress={() => setAsking('unpaid')} /> : null}
       {mayCancel && booking.canCancel ? <TextLink muted label="Cancel, refund in full" onPress={() => setAsking('cancel')} /> : null}
 
@@ -117,7 +137,7 @@ function BookingView({ booking, venue, reload }: { booking: DeskHallBooking; ven
         message={
           asking === 'unpaid'
             ? `The balance wasn’t paid in time. ${booking.customer.name} gets back what their refund rule gives today and sees your reason. The date opens up again.`
-            : `${booking.customer.name} gets back everything they paid, platform fee included, and sees your reason. The date opens up again.`
+            : `${booking.customer.name} gets back everything they paid, platform fee included${booking.deposit?.state === 'held' ? ', and the deposit' : ''}, and sees your reason. The date opens up again.`
         }
         prompt="Why are you cancelling?"
         placeholder={asking === 'unpaid' ? 'Like “The balance wasn’t paid after two reminders”' : 'Like “The hall is under repair that week”'}

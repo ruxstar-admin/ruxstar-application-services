@@ -28,6 +28,16 @@ const GUESTS = [
   { key: '1000', label: '1,000+ guests' },
 ] as const;
 
+/** What the venue has: one of these, or together. */
+const HAS = [
+  { key: 'any', label: 'Has anything' },
+  { key: 'parking', label: 'Parking' },
+  { key: 'ac', label: 'AC' },
+  { key: 'catering', label: 'Catering' },
+  { key: 'parking,ac', label: 'Parking and AC' },
+  { key: 'parking,ac,catering', label: 'All three' },
+] as const;
+
 function Cards({ filters, onClear }: { filters: VenueFilters; onClear: () => void }) {
   const router = useRouter();
   const token = useAuthToken();
@@ -65,7 +75,7 @@ function Cards({ filters, onClear }: { filters: VenueFilters; onClear: () => voi
       ListEmptyComponent={
         <EmptyState
           icon="business-outline"
-          {...noMatches(Boolean(filters.q || filters.guests || filters.date), filters.city, { match: 'No venues match', hint: 'Try another size, date or name.', none: 'No venues yet', later: 'Function halls and banquets show up here as soon as they open for bookings.' }, onClear)}
+          {...noMatches(Boolean(filters.q || filters.guests || filters.date || filters.parking || filters.ac || filters.catering), filters.city, { match: 'No venues match', hint: 'Try another size, date or name.', none: 'No venues yet', later: 'Function halls and banquets show up here as soon as they open for bookings.' }, onClear)}
         />
       }
       ListFooterComponent={list.loadingMore ? <ActivityIndicator color={Brand.primarySoft} style={styles.footer} /> : null}
@@ -78,6 +88,7 @@ function Cards({ filters, onClear }: { filters: VenueFilters; onClear: () => voi
 export function VenueResults({ q, onClear }: { q: string; onClear: () => void }) {
   const city = usePlaceCity();
   const [guests, setGuests] = useState<(typeof GUESTS)[number]['key']>('any');
+  const [has, setHas] = useState<(typeof HAS)[number]['key']>('any');
   const [date, setDate] = useState('any');
   const [dates] = useState(() => [
     { key: 'any', label: 'Any date' },
@@ -89,19 +100,22 @@ export function VenueResults({ q, onClear }: { q: string; onClear: () => void })
     ...(city ? { city } : {}),
     ...(guests !== 'any' ? { guests: Number(guests) } : {}),
     ...(date !== 'any' ? { date } : {}),
+    ...(has !== 'any' ? Object.fromEntries(has.split(',').map((k) => [k, true])) : {}),
   };
   return (
     <>
       <View style={styles.bar}>
         <Dropdown title="Guests" options={GUESTS} value={guests} onChange={setGuests} icon="people-outline" />
         <Dropdown title="Date" options={dates} value={date} onChange={setDate} icon="calendar-outline" />
+        <Dropdown title="Has" options={HAS} value={has} onChange={setHas} icon="options-outline" />
       </View>
       <Cards
-        key={`${q}|${city}|${guests}|${date}`}
+        key={`${q}|${city}|${guests}|${date}|${has}`}
         filters={filters}
         onClear={() => {
           setGuests('any');
           setDate('any');
+          setHas('any');
           onClear();
         }}
       />
@@ -110,7 +124,7 @@ export function VenueResults({ q, onClear }: { q: string; onClear: () => void })
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   list: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three, flexGrow: 1 },
   skeletons: { paddingHorizontal: Spacing.three, gap: Spacing.four },
   skeletonCard: { gap: Spacing.two },

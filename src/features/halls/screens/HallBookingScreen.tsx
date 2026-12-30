@@ -27,15 +27,16 @@ import { HallsService } from '@/services/hall-service';
 import { reviewsOf } from '@/services/review-service';
 import type { HallBooking } from '@/types/halls';
 import { hallReturn, openHallCheckout } from '../lib/checkout';
-import { balanceText, BOOKING_STATUS, bookingState, bookingWhen, cancelRefundText, FOOD, PAYMENT_KIND } from '../lib/halls';
+import { balanceText, BOOKING_STATUS, bookingState, bookingWhen, cancelRefundText, CHARGE_LABEL, depositText, firstPayment, FOOD, PAYMENT_KIND } from '../lib/halls';
 import { bookedServiceText } from '../lib/services';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
 
 /** What the booking cost, what has been paid and what is left. */
-export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'package' | 'addOns' | 'services' | 'coupon' | 'payment' | 'payments' | 'status'> }) {
+export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'package' | 'addOns' | 'services' | 'coupon' | 'payment' | 'payments' | 'status' | 'charges' | 'deposit'> }) {
   const { price, payment } = booking;
   const pkg = booking.package;
   const paid = booking.payments.filter((p) => p.paidAt);
+  const due = booking.deposit?.state === 'due' ? 'Balance and deposit' : 'Balance';
   return (
     <Card>
       <PriceLine label="Hall" amount={price.hall} />
@@ -46,16 +47,20 @@ export function HallMoney({ booking }: { booking: Pick<HallBooking, 'price' | 'p
       {booking.services.map((s) => (
         <PriceLine key={s.id} label={bookedServiceText(s)} amount={s.price} />
       ))}
+      {(booking.charges ?? []).map((c) => (
+        <PriceLine key={c.kind} label={CHARGE_LABEL[c.kind]} amount={c.price} />
+      ))}
       {price.discount ? <PriceLine label={booking.coupon ? `Coupon ${booking.coupon.code}` : 'Discount'} amount={price.discount} minus /> : null}
       {price.platformFee ? <PriceLine label="Platform fee" amount={price.platformFee} /> : null}
       <Divider />
       <PriceLine label="Total" amount={price.total} strong />
+      {booking.deposit ? <PriceLine label="Refundable deposit" amount={booking.deposit.amount} /> : null}
       {paid.length ? <Divider /> : null}
       {paid.map((p) => (
         <PriceLine key={`${p.kind}|${p.paidAt}`} label={`${PAYMENT_KIND[p.kind]} paid ${dayText(p.paidAt!)}`} amount={p.amount} />
       ))}
       {booking.status === 'confirmed' && payment.due > 0 ? (
-        <PriceLine label={payment.balanceDueAt ? `Balance due by ${dayText(payment.balanceDueAt)}` : 'Balance due'} amount={payment.due} strong />
+        <PriceLine label={payment.balanceDueAt ? `${due} due by ${dayText(payment.balanceDueAt)}` : `${due} due`} amount={payment.due} strong />
       ) : null}
     </Card>
   );
@@ -75,7 +80,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
   useWhilePending(pending, reload);
   const confirmed = booking.status === 'confirmed';
   const state = bookingState(booking, 'customer');
-  const owing = balanceText(booking.payment);
+  const owing = balanceText(booking.payment, booking.deposit);
 
   const pay = useCallback(async () => {
     setPaying(true);
@@ -132,9 +137,9 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
 
   const back = booking.refundIfCancelled?.amount ?? 0;
   const footer = pending ? null : unpaid ? (
-    <PrimaryButton label={`Pay ${money(booking.payment.advance)}`} loading={paying} onPress={pay} />
+    <PrimaryButton label={`Pay ${money(firstPayment(booking))}`} loading={paying} onPress={pay} />
   ) : booking.canPayBalance ? (
-    <PrimaryButton label={`Pay the balance, ${money(booking.payment.due)}`} loading={paying} onPress={() => void payBalance()} />
+    <PrimaryButton label={`Pay the balance${booking.deposit?.state === 'due' ? ' and deposit' : ''}, ${money(booking.payment.due)}`} loading={paying} onPress={() => void payBalance()} />
   ) : null;
   const where = `${booking.venue.address}, ${booking.venue.city}`;
 
@@ -195,6 +200,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: HallBooking
 
       <Section title={`Booking #${booking.orderNo}`} />
       <HallMoney booking={booking} />
+      {booking.deposit ? <Notice text={`Deposit: ${depositText(booking.deposit, 'customer')}`} /> : null}
       <Text style={styles.muted}>{`By ${booking.business.name}`}</Text>
       <OrderInvoices refs={booking.invoices} paymentOf={booking.id} />
 

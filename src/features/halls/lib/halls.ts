@@ -6,10 +6,12 @@ import type { RefundTier } from '@/lib/booking/refund';
 import { fromIst } from '@/lib/dates';
 import type {
   AddOnView,
+  ChargeKind,
   Food,
   HallAmenity,
   HallBooking,
   HallBookingStatus,
+  HallDeposit,
   HallPaymentKind,
   HallRefundRule,
   HallSession,
@@ -18,6 +20,7 @@ import type {
   PackageView,
   SessionView,
   VisitStatus,
+  VenueCharges,
 } from '@/types/halls';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -121,6 +124,34 @@ export function platesFor(pkg: Pick<PackageView, 'kind' | 'minPlates'> | null | 
   return Math.max(guests ?? 0, pkg.minPlates ?? 0);
 }
 
+export const CHARGE_LABEL: Record<ChargeKind, string> = { electricity: 'Electricity', cleaning: 'Cleaning' };
+
+/** What the venue adds to every booking. */
+export const chargesOf = (c?: VenueCharges): { kind: ChargeKind; price: number }[] =>
+  (['electricity', 'cleaning'] as const).flatMap((kind) => (c?.[kind] ? [{ kind, price: c[kind] }] : []));
+
+/** When a deposit goes back, the same words as the website. */
+export const DEPOSIT_RULE = 'It comes back 48 hours after the event, unless Ruxstar agrees there was damage.';
+
+/** Where a booking's deposit stands, for the customer or the venue. */
+export function depositText(d: HallDeposit, viewer: 'customer' | 'desk'): string {
+  const customer = viewer === 'customer';
+  const who = customer ? 'The venue' : 'You';
+  const to = customer ? 'to how you paid' : 'to the customer';
+  if (d.state === 'due') return `${money(d.amount)} to pay. ${DEPOSIT_RULE}`;
+  if (d.state === 'held')
+    return d.returnAt ? `Ruxstar holds ${money(d.amount)}. It goes back on ${dayText(d.returnAt)}, unless Ruxstar agrees there was damage.` : `Ruxstar holds ${money(d.amount)}. ${DEPOSIT_RULE}`;
+  if (d.state === 'claimed') return `${who} asked to keep ${d.claim ? `${money(d.claim.amount)} for damage: “${d.claim.reason}”` : 'part of it for damage'}. Ruxstar is checking and will decide.`;
+  const note = d.note ? ` Ruxstar’s note: “${d.note}”` : '';
+  if (d.kept <= 0) return `${money(d.amount)} went back ${to}.${note}`;
+  const back = d.amount - d.kept;
+  return `${who} kept ${money(d.kept)} for damage${back > 0 ? ` and ${money(back)} went back ${to}` : ''}.${note}`;
+}
+
+/** What the first checkout asks for: the deposit goes with the last payment, so with this one when there is no balance. */
+export const firstPayment = (b: Pick<HallBooking, 'payment' | 'deposit'>) =>
+  b.payment.advance + (b.payment.balance === 0 && b.deposit?.state === 'due' ? b.deposit.amount : 0);
+
 export interface HallQuote {
   hall: number;
   catering: number;
@@ -139,6 +170,7 @@ export function hallQuote(input: {
   guests?: number | null;
   addOns?: readonly Pick<AddOnView, 'price'>[];
   services?: readonly { price: number }[];
+  charges?: VenueCharges;
   discount?: number;
   platformFee: number;
 }): HallQuote {
@@ -146,7 +178,7 @@ export function hallQuote(input: {
   const catering = plates * (input.pkg?.platePrice ?? 0);
   const addOns = (input.addOns ?? []).reduce((sum, a) => sum + a.price, 0);
   const services = (input.services ?? []).reduce((sum, s) => sum + s.price, 0);
-  const items = input.hallPrice + catering + addOns + services;
+  const items = input.hallPrice + catering + addOns + services + chargesOf(input.charges).reduce((sum, c) => sum + c.price, 0);
   const discount = Math.min(input.discount ?? 0, items);
   return { hall: input.hallPrice, catering, plates, addOns, items, discount, platformFee: input.platformFee, total: items - discount + input.platformFee };
 }
@@ -197,12 +229,13 @@ export function refundPercent(rule: HallRefundRule, startAt: string, now: number
 export const refundAmount = (paid: number, percent: number) => Math.round((paid * percent) / 100);
 
 /** The sentence above the customer's Cancel: what comes back, by the API's `refundIfCancelled`. */
-export function cancelRefundText(b: Pick<HallBooking, 'status' | 'payment' | 'refundIfCancelled'>): string {
+export function cancelRefundText(b: Pick<HallBooking, 'status' | 'payment' | 'refundIfCancelled' | 'deposit'>): string {
+  const deposit = b.deposit?.state === 'held' ? ` The ${money(b.deposit.amount)} deposit comes back in full.` : '';
   if (b.status === 'awaiting_payment') return 'Nothing has been paid yet. The date goes back to the venue.';
   const r = b.refundIfCancelled;
-  if (!r || r.amount <= 0) return `Cancelling now gives nothing back of the ${money(b.payment.paid)} you’ve paid.`;
-  if (r.percent >= 100) return `You get back everything you’ve paid: ${money(r.amount)}.`;
-  return `You get back ${r.percent}% of what you’ve paid: ${money(r.amount)} of ${money(b.payment.paid)}.`;
+  if (!r || r.amount <= 0) return `Cancelling now gives nothing back of the ${money(b.payment.paid)} you’ve paid.${deposit}`;
+  if (r.percent >= 100) return `You get back everything you’ve paid: ${money(r.amount)}.${deposit}`;
+  return `You get back ${r.percent}% of what you’ve paid: ${money(r.amount)} of ${money(b.payment.paid)}.${deposit}`;
 }
 
 /** "Sat, 21 Nov · Evening · 6 pm–11:30 pm". */
@@ -221,10 +254,11 @@ export function bookingState(b: Pick<HallBooking, 'status' | 'cancelledBy' | 'un
 }
 
 /** The one line about money still to pay, or null when nothing is. */
-export function balanceText(p: HallBooking['payment']): string | null {
+export function balanceText(p: HallBooking['payment'], deposit?: HallDeposit | null): string | null {
   if (p.due <= 0) return null;
-  if (p.overdue) return `Balance of ${money(p.due)} is overdue`;
-  return p.balanceDueAt ? `Balance of ${money(p.due)} due by ${dayText(p.balanceDueAt)}` : `Balance of ${money(p.due)} to pay`;
+  const what = deposit?.state === 'due' ? 'Balance and deposit' : 'Balance';
+  if (p.overdue) return `${what} of ${money(p.due)} ${deposit?.state === 'due' ? 'are' : 'is'} overdue`;
+  return p.balanceDueAt ? `${what} of ${money(p.due)} due by ${dayText(p.balanceDueAt)}` : `${what} of ${money(p.due)} to pay`;
 }
 
 /** "Sat, 21 Nov · 11 am–12 pm" from a day and two clocks. */

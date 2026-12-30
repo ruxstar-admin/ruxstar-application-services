@@ -65,9 +65,18 @@ export interface CourseCard {
   nextStart: string | null;
   /** Null when the course has no demo class. */
   demo: { fee: number; free: boolean } | null;
+  /** From where you asked; only on a nearby search. */
+  distanceKm?: number;
 }
 
 export interface CourseFilters {
+  /** With a batch that has class on Saturday or Sunday. */
+  weekend?: boolean;
+  /** Around this point, nearest first. */
+  lat?: number;
+  lng?: number;
+  /** 1 to 50. */
+  radiusKm?: number;
   city?: string;
   category?: CourseCategory;
   /** true: online only. false: in person only. */

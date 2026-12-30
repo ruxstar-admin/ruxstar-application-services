@@ -54,7 +54,7 @@ function Booking({ ground, rules, firstCourt, onStale }: { ground: GroundDetail;
   const daySlots = useAsyncResource(() => TurfService.slots(token, courtId, day), `${courtId}|${day}`);
   const today = daySlots.data && daySlots.data.date === day && daySlots.data.court.id === courtId ? daySlots.data : undefined;
   const slots = slotsOf(today);
-  const selected = keepSelection(slots, picked);
+  const selected = keepSelection(slots, picked, court?.gapMinutes);
   const pickedSlots = slots.filter((s) => selected.includes(s.key));
   const starts = pickedSlots.map((s) => s.start);
   const summary = selectionSummary(slots, selected);
@@ -190,7 +190,7 @@ function Booking({ ground, rules, firstCourt, onStale }: { ground: GroundDetail;
         <ErrorBanner message={errorText(daySlots.error)} onRetry={daySlots.reload} />
       ) : (
         <>
-          <SlotGrid slots={slots} selected={selected} onChange={setPicked} emptyText={noSlotsText(today)} />
+          <SlotGrid gapMinutes={court.gapMinutes} slots={slots} selected={selected} onChange={setPicked} emptyText={noSlotsText(today)} />
           {slots.length ? <Legend items={LEGEND} /> : null}
         </>
       )}

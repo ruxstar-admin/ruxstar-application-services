@@ -103,6 +103,8 @@ export interface CourtView {
   name: string;
   sports: Sport[];
   slotMinutes: number;
+  /** Minutes kept free after every slot. */
+  gapMinutes?: number;
   hours: Hours[];
   prices: Prices;
   addOns: AddOn[];
@@ -161,7 +163,7 @@ export interface DaySlot {
 
 /** GET /v1/turf/courts/:id/slots. Slots that have started aren't listed. */
 export interface DaySlots {
-  court: { id: string; name: string; slotMinutes: number; status: CourtStatus };
+  court: { id: string; name: string; slotMinutes: number; gapMinutes?: number; status: CourtStatus };
   date: string;
   /** False when the court is closed that day. */
   open: boolean;
@@ -225,6 +227,8 @@ interface BookingFields {
   court: { id: string; name: string };
   business: { id: string; name: string };
   sport: Sport | null;
+  /** The booking this one plays on after. */
+  extends?: { id: string; orderNo: number } | null;
   slotMinutes: number;
   addOns: (AddOn & { quantity: number })[];
   weeks: number;
@@ -256,6 +260,15 @@ export interface PlacedBooking {
   checkoutUrl: string;
 }
 
+/** GET /v1/turf/orders/:id/extension: the slot right after a booking, while it can still be added. */
+export interface TurfExtension {
+  slot: { startAt: string; endAt: string; start: string; end: string; price: number } | null;
+  platformFee: number;
+  total: number;
+  refundRule: string;
+  why: string | null;
+}
+
 // The owner's setup.
 
 export interface VenueInput {
@@ -280,10 +293,14 @@ export interface AddOnInput {
   per: AddOnPer;
 }
 
+/** Minutes kept free after every slot, to clean up or change over. */
+export type GapMinutes = 0 | 10 | 15 | 30;
+
 export interface CourtInput {
   name: string;
   sports: string[];
   slotMinutes: SlotMinutes;
+  gapMinutes?: GapMinutes;
   hours: Hours[];
   prices: Prices;
   addOns?: AddOnInput[];

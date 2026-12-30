@@ -38,7 +38,7 @@ const UPLOAD_TIMEOUT_MS = 3 * 60_000;
 export const CoachingService = {
   rules: (token: string) => apiGet<CoachingRules>('/v1/coaching/rules', token),
   list: (token: string, filters: CourseFilters, cursor?: string) =>
-    apiGetPage<CourseCard>('/v1/coaching', token, { ...filters, online: filters.online === undefined ? undefined : String(filters.online), cursor }),
+    apiGetPage<CourseCard>('/v1/coaching', token, { ...filters, online: filters.online === undefined ? undefined : String(filters.online), weekend: filters.weekend ? 'true' : undefined, cursor }),
   get: (token: string, courseId: string) => apiGet<CourseDetail>(`/v1/coaching/${id(courseId)}`, token),
   /** Coupons for the batch's fee; with `code`, that code is checked too. */
   offers: (token: string, batchId: string, code?: string) =>

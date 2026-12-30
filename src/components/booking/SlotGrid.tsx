@@ -14,6 +14,8 @@ interface SlotGridProps {
   /** Picked slot keys, always back to back. */
   selected: string[];
   onChange: (selected: string[]) => void;
+  /** Minutes the court keeps free after every slot. */
+  gapMinutes?: number;
   columns?: number;
   emptyText?: string;
 }
@@ -22,7 +24,7 @@ interface SlotGridProps {
  * A day's slots as a grid of cells with time, price and state. Tapping keeps the pick back to back: next to it extends,
  * elsewhere starts again, an end shrinks it. For several courts, put `ChoiceChips` of courts above and pass that court's slots.
  */
-export function SlotGrid({ slots, selected, onChange, columns = 3, emptyText = 'No slots on this day. Try another date.' }: SlotGridProps) {
+export function SlotGrid({ slots, selected, onChange, gapMinutes, columns = 3, emptyText = 'No slots on this day. Try another date.' }: SlotGridProps) {
   const rows = useMemo(() => {
     const out: Slot[][] = [];
     for (let i = 0; i < slots.length; i += columns) out.push(slots.slice(i, i + columns));
@@ -31,7 +33,7 @@ export function SlotGrid({ slots, selected, onChange, columns = 3, emptyText = '
   const picked = useMemo(() => new Set(selected), [selected]);
 
   const press = useStableHandler((key: string) => {
-    const next = toggleSlot(slots, selected, key);
+    const next = toggleSlot(slots, selected, key, gapMinutes);
     if (next.length === selected.length && next.every((k, i) => k === selected[i])) return;
     Feedback.select();
     onChange(next);

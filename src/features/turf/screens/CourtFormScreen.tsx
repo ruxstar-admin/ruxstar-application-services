@@ -18,10 +18,10 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { keepIdempotencyKey, newIdempotencyKey } from '@/lib/api-client';
 import { Feedback } from '@/lib/haptics';
 import { TurfService, VendorTurfService } from '@/services/turf-service';
-import type { SlotMinutes, Sport, TurfRules, VendorGround } from '@/types/turf';
+import type { GapMinutes, SlotMinutes, Sport, TurfRules, VendorGround } from '@/types/turf';
 import { AddOnsEditor, PricesEditor } from '../components/PriceEditors';
 import { WeekHours } from '../components/WeekHours';
-import { courtDraftOf, courtErrors, emptyCourt, hasCourtErrors, toCourtInput, type CourtDraft } from '../lib/forms';
+import { courtDraftOf, courtErrors, emptyCourt, GAPS, hasCourtErrors, toCourtInput, type CourtDraft } from '../lib/forms';
 import { slotLengthText } from '../lib/turf';
 
 function Form({ rules, sports, ground, courtId }: { rules: TurfRules; sports: Sport[]; ground: VendorGround; courtId?: string }) {
@@ -97,6 +97,12 @@ function Form({ rules, sports, ground, courtId }: { rules: TurfRules; sports: Sp
       </View>
       <Text style={styles.hint}>Players book one or more slots in a row, up to {rules.maxSlots} at a time.</Text>
 
+      <Text style={styles.label}>Cleaning gap after each slot</Text>
+      <View style={styles.bleed}>
+        <ChoiceChips options={GAP_CHIPS} value={String(draft.gapMinutes)} onChange={(v) => set('gapMinutes', Number(v) as GapMinutes)} />
+      </View>
+      <Text style={styles.hint}>The court stays free for this long after every slot, to clean up or change over.</Text>
+
       <Text style={styles.label}>Opening hours</Text>
       <WeekHours hours={draft.hours} onChange={(v) => set('hours', v)} error={shownErrors.hours} />
 
@@ -157,6 +163,8 @@ export function CourtFormScreen({ groundId, courtId }: { groundId: string; court
     </ScreenContainer>
   );
 }
+
+const GAP_CHIPS = GAPS.map((m) => ({ key: String(m), label: m ? `${m} min` : 'None' }));
 
 const styles = StyleSheet.create({
   bleed: { marginHorizontal: -Spacing.three },

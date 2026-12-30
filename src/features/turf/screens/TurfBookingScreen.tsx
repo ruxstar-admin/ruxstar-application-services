@@ -27,6 +27,7 @@ import { reviewsOf } from '@/services/review-service';
 import { TurfService } from '@/services/turf-service';
 import type { TurfBooking } from '@/types/turf';
 import { OccurrenceRows } from '../components/OccurrenceRows';
+import { PlayLonger } from '../components/PlayLonger';
 import { openTurfCheckout, turfReturn } from '../lib/checkout';
 import { BOOKING_STATUS, mapsUrl, refundFor, slotLengthText } from '../lib/turf';
 import { PendingPayment, useWhilePending } from '@/components/ui/PendingPayment';
@@ -76,6 +77,8 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
   const confirmed = booking.status === 'confirmed';
   const cancellable = booking.occurrences.filter((o) => o.status === 'booked' && o.canCancel);
   const weekly = booking.occurrences.length > 1;
+  const [now] = useState(() => Date.now());
+  const stillOn = confirmed && booking.occurrences.some((o) => o.status === 'booked' && Date.parse(o.endAt) > now);
 
   const pay = useCallback(async () => {
     setPaying(true);
@@ -138,6 +141,12 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
         </View>
         <Badge label={status.label} tone={status.tone} />
       </View>
+      {booking.extends ? (
+        <TextLink
+          label={`Plays on after booking #${booking.extends.orderNo}`}
+          onPress={() => router.push({ pathname: '/(customer)/turf/booking/[id]', params: { id: booking.extends!.id } })}
+        />
+      ) : null}
 
       {pending ? <PendingPayment /> : null}
       {unpaid && !pending && booking.payBy ? <Notice tone="warning" text={`Pay by ${timeText(booking.payBy)} or the slots go back.`} /> : null}
@@ -153,6 +162,7 @@ function BookingView({ booking, reload, openPay, fresh }: { booking: TurfBooking
 
       <Section title={weekly ? 'Dates' : 'When'} />
       <OccurrenceRows occurrences={booking.occurrences} viewer="customer" />
+      {stillOn ? <PlayLonger booking={booking} /> : null}
       <TextLink label="Get directions" onPress={() => Linking.openURL(mapsUrl({ address: booking.ground.address, city: booking.ground.city, point: booking.ground.point }))} />
       <Text style={styles.muted}>{where}</Text>
 

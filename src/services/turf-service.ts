@@ -18,6 +18,7 @@ import type {
   Prices,
   Sport,
   TurfBooking,
+  TurfExtension,
   TurfOffers,
   TurfRules,
   VendorGround,
@@ -46,6 +47,11 @@ export const TurfService = {
   /** Leave out `occurrences` for every date still to come. */
   cancel: (token: string, bookingId: string, occurrences: number[] | undefined, options: WriteOptions) =>
     apiPost<TurfBooking>(`/v1/turf/orders/${id(bookingId)}/cancel`, occurrences ? { occurrences } : {}, token, options),
+  /** The slot right after the booking, or why there isn't one. */
+  extension: (token: string, bookingId: string) => apiGet<TurfExtension>(`/v1/turf/orders/${id(bookingId)}/extension`, token),
+  /** Books that slot as its own linked booking, held while it's paid. */
+  extend: (token: string, bookingId: string, body: { startAt: string; expectedTotal: number; returnTo: string }, options: WriteOptions) =>
+    apiPost<PlacedBooking>(`/v1/turf/orders/${id(bookingId)}/extend`, { ...body }, token, options),
 };
 
 /** `/v1/vendor`: the owner's grounds and courts. */

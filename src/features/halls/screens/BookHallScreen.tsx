@@ -31,7 +31,7 @@ import { DayCell, MonthGrid, MonthHeader } from '../components/MonthGrid';
 import { dayLook, freeSessions, monthRange, shiftMonth, type DayLook } from '../lib/calendar';
 import { hallReturn } from '../lib/checkout';
 import { guestsOf, guestsProblem } from '../lib/forms';
-import { capacityText, hallQuote, packageText, paymentSplit, priceFromText, refundTiers, SESSION_NAME, sessionStartAt } from '../lib/halls';
+import { CHARGE_LABEL, DEPOSIT_RULE, capacityText, chargesOf, hallQuote, packageText, paymentSplit, priceFromText, refundTiers, SESSION_NAME, sessionStartAt } from '../lib/halls';
 
 const NOTE_MAX = 500;
 const HALL_ONLY = 'hall';
@@ -111,9 +111,12 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
   const couponProblem = coupon.problem ?? (code && offers.error && offers.data?.key !== offersKey ? errorText(offers.error) : null);
 
   const pickedAddOns = addOns.filter((a) => addOnIds.includes(a.id));
-  const quote = hallQuote({ hallPrice: pickedSession?.price ?? 0, pkg, guests, addOns: pickedAddOns, services, discount: coupon.discount, platformFee: venue.platformFee });
+  const quote = hallQuote({ hallPrice: pickedSession?.price ?? 0, pkg, guests, addOns: pickedAddOns, services, charges: venue.charges, discount: coupon.discount, platformFee: venue.platformFee });
   const startAt = day && pickedSession ? sessionStartAt(day, pickedSession.start) : null;
   const split = startAt ? paymentSplit(quote, venue.terms, startAt) : null;
+  const deposit = venue.deposit ?? 0;
+  /** The deposit goes with the last payment, so with this one when there is no balance. */
+  const payNow = split ? split.now + (split.later ? 0 : deposit) : 0;
 
   const reset = () => {
     setFailure(null);
@@ -171,7 +174,7 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
   const footer = (
     <BookingBar
       summary={day && pickedSession ? `${dayText(fromIst(day, '12:00'))} · ${SESSION_NAME[pickedSession.session]}${split?.later ? ' · advance' : ''}` : ''}
-      total={split?.now ?? 0}
+      total={payNow}
       onPay={book}
       payLabel={split?.later ? 'Pay advance' : 'Pay'}
       placeholder={!hall ? 'Pick a hall to book' : !day ? 'Pick a date' : 'Pick a session'}
@@ -319,6 +322,9 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
             {services.map((s) => (
               <PriceLine key={s.id} label={bookedServiceText(s)} amount={s.price} />
             ))}
+            {chargesOf(venue.charges).map((c) => (
+              <PriceLine key={c.kind} label={CHARGE_LABEL[c.kind]} amount={c.price} />
+            ))}
             {quote.discount && coupon.applied ? <PriceLine label={`Coupon ${coupon.applied.code}`} amount={quote.discount} minus /> : null}
             {quote.platformFee ? <PriceLine label="Platform fee" amount={quote.platformFee} /> : null}
             <Divider />
@@ -330,6 +336,7 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
                 <PriceLine label={`Balance by ${dayText(split.dueAt!)}`} amount={split.later} />
               </>
             ) : null}
+            {deposit ? <PriceLine label={split.later ? 'Refundable deposit, with the balance' : 'Refundable deposit, paid now'} amount={deposit} /> : null}
           </Card>
           <Text style={styles.small}>
             {split.later
@@ -338,6 +345,7 @@ function Booking({ venue, rules, firstHall }: { venue: VenueDetail; rules: Halls
                 ? 'Your event is close, so the whole amount is paid now.'
                 : 'This venue takes the whole amount when you book.'}
           </Text>
+          {deposit ? <Text style={styles.small}>{`The deposit is refundable. ${DEPOSIT_RULE}`}</Text> : null}
           <RefundLine tiers={refundTiers(venue.refunds)} what="the event" />
           <Text style={styles.small}>{`You’ll pay on Cashfree’s secure page. The date is held for ${rules.holdMinutes} minutes while you pay.`}</Text>
         </>

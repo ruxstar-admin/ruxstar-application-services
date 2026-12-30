@@ -206,6 +206,8 @@ describe('forms', () => {
     expect(input.prices).toEqual({ base: 80000, weekend: null, peak: [{ days: [1, 5], start: '18:00', end: '22:00', price: 120000 }] });
     expect(input.addOns).toEqual([{ name: 'Ball', price: 5000, per: 'booking' }]);
     expect(input.status).toBe('live');
+    expect(input.gapMinutes).toBe(0);
+    expect(toCourtInput({ ...draft, gapMinutes: 15 }).gapMinutes).toBe(15);
   });
 
   it('catches overlapping peaks, short days and too many add-ons', () => {

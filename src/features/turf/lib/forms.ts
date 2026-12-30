@@ -1,5 +1,5 @@
 import { paiseOf } from '@/features/events/lib/events';
-import type { AddOnPer, Amenity, CourtInput, CourtView, GroundInput, Hours, Peak, SlotMinutes, TurfRules, VendorGround } from '@/types/turf';
+import type { AddOnPer, Amenity, CourtInput, CourtView, GapMinutes, GroundInput, Hours, Peak, SlotMinutes, TurfRules, VendorGround } from '@/types/turf';
 
 /** The highest price a slot, peak or add-on can have, in paise. */
 const MAX_PRICE = 1_00_000_00;
@@ -110,10 +110,13 @@ export interface AddOnDraft {
   per: AddOnPer;
 }
 
+export const GAPS: readonly GapMinutes[] = [0, 10, 15, 30];
+
 export interface CourtDraft {
   name: string;
   sports: string[];
   slotMinutes: SlotMinutes;
+  gapMinutes: GapMinutes;
   /** By weekday, 0 = Sunday. */
   hours: DayHours[];
   base: string;
@@ -130,6 +133,7 @@ export const emptyCourt = (n: number, slotMinutes: SlotMinutes = 60): CourtDraft
   name: `Court ${n}`,
   sports: [],
   slotMinutes,
+  gapMinutes: 0,
   hours: Array.from({ length: 7 }, () => ({ open: true, from: '06:00', to: '23:00' })),
   base: '',
   weekend: '',
@@ -143,6 +147,7 @@ export function courtDraftOf(c: CourtView): CourtDraft {
     name: c.name,
     sports: c.sports.map((s) => s.key),
     slotMinutes: c.slotMinutes === 30 || c.slotMinutes === 90 ? c.slotMinutes : 60,
+    gapMinutes: GAPS.find((g) => g === c.gapMinutes) ?? 0,
     hours: weekHoursOf(c.hours),
     base: rupees(c.prices.base),
     weekend: c.prices.weekend === null ? '' : rupees(c.prices.weekend),
@@ -216,6 +221,7 @@ export function toCourtInput(d: CourtDraft): CourtInput {
     name: d.name.trim(),
     sports: d.sports,
     slotMinutes: d.slotMinutes,
+    gapMinutes: d.gapMinutes,
     hours: toHours(d.hours),
     prices: toPrices(d),
     addOns: toAddOns(d.addOns),

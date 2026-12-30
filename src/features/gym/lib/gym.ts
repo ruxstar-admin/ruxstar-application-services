@@ -164,6 +164,12 @@ export function priceFromText(card: Pick<GymCard, 'monthlyFrom' | 'dayPass' | 't
 }
 
 /** "800 m away", "2.4 km away". */
+/** "Paid ₹1,500 in cash at the gym", for members added by the desk. */
+export function offlineText(o: NonNullable<Membership['offline']>): string {
+  const how = o.method === 'cash' ? ' in cash' : o.method === 'upi' ? ' by UPI' : o.method === 'card' ? ' by card' : '';
+  return o.paid ? `Paid ${money(o.paid)}${how} at the gym` : `Paid${how} at the gym`;
+}
+
 export const distanceText = (km: number) => (km < 1 ? `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m away` : `${km.toFixed(1)} km away`);
 
 export interface GymQuote {

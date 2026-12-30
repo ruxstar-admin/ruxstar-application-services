@@ -39,6 +39,7 @@ import {
   dayRangeText,
   daysLeftText,
   freezeWindow,
+  offlineText,
   openFreeze,
   progressOf,
   renewFrom,
@@ -257,13 +258,13 @@ function MembershipView({ m, reload, openPay, fresh, freezeLeadDays }: { m: Memb
       ) : null}
 
       <Section title={`Membership #${m.orderNo}`} />
-      <Card>
+      {m.offline ? <Text style={styles.muted}>{offlineText(m.offline)}</Text> : <Card>
         <PriceLine label={m.plan.label} amount={m.price.items} />
         {m.price.discount ? <PriceLine label={m.coupon ? `Coupon ${m.coupon.code}` : 'Discount'} amount={m.price.discount} minus /> : null}
         {m.price.platformFee ? <PriceLine label="Platform fee" amount={m.price.platformFee} /> : null}
         <Divider />
         <PriceLine label="Total" amount={m.price.total} strong />
-      </Card>
+      </Card>}
       <Text style={styles.muted}>{`By ${m.business.name}`}</Text>
       <OrderInvoices refs={m.invoices} paymentOf={m.id} />
 

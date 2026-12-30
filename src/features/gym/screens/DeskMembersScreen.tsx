@@ -8,7 +8,9 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
@@ -16,7 +18,7 @@ import { istDayKey } from '@/lib/booking/days';
 import { Feedback } from '@/lib/haptics';
 import { GymDeskService } from '@/services/gym-service';
 import type { DeskMembership, MembersView } from '@/types/gym';
-import { MEMBERSHIP_STATE, MEMBERS_VIEWS, dayRangeText, daysLeftText, planName } from '../lib/gym';
+import { MEMBERSHIP_STATE, MEMBERS_VIEWS, dayRangeText, daysLeftText, gymCan, planName } from '../lib/gym';
 
 const EMPTY: Record<MembersView, { title: string; message: string }> = {
   active: { title: 'No active members', message: 'Members whose plan is running today show up here, frozen ones too.' },
@@ -28,7 +30,7 @@ const EMPTY: Record<MembersView, { title: string; message: string }> = {
 
 function MemberRow({ m, today, onPress }: { m: DeskMembership; today: string; onPress: () => void }) {
   const state = MEMBERSHIP_STATE[m.state];
-  const lines = [`${planName(m.plan)} · ${dayRangeText(m.startDate, m.endDate)}`, m.checkedInToday ? 'In today' : daysLeftText(m, today)];
+  const lines = [`${planName(m.plan)} · ${dayRangeText(m.startDate, m.endDate)}`, m.checkedInToday ? 'In today' : daysLeftText(m, today), ...(m.offline ? ['Paid at the gym'] : [])];
   return (
     <Pressable
       accessibilityRole="button"
@@ -93,12 +95,16 @@ function List({ gymId, view }: { gymId: string; view: MembersView }) {
 export function DeskMembersScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const token = useAuthToken();
   const [view, setView] = useState<MembersView>('active');
+  const gyms = useAsyncResource(() => GymDeskService.gyms(token), 'gym-desk');
+  const mayAdd = gymCan(gyms.data?.find((g) => g.id === id), 'gym.members');
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <ScreenHeader title="Members" onBack={() => router.back()} />
         <SegmentedTabs options={MEMBERS_VIEWS} value={view} onChange={setView} />
+        {mayAdd ? <TextLink label="Add a member who paid at the gym" onPress={() => router.push({ pathname: '/(customer)/gym-desk/[id]/add-member', params: { id } })} /> : null}
       </View>
       <List key={view} gymId={id} view={view} />
     </SafeAreaView>

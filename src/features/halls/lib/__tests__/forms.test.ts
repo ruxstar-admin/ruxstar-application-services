@@ -65,7 +65,10 @@ describe('the venue form', () => {
       advancePercent: 25,
       balanceDueDays: 7,
       refunds: { fullDays: 30, halfDays: 7 },
+      charges: { electricity: null, cleaning: null },
+      deposit: null,
     });
+    expect(toVenueInput({ ...d, electricity: '1500', deposit: '10000' })).toMatchObject({ charges: { electricity: 150_000, cleaning: null }, deposit: 1_000_000 });
     const saved = {
       name: 'Gardens',
       description: null,

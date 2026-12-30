@@ -22,6 +22,7 @@ import type {
   MembersView,
   Membership,
   MyMembershipsView,
+  OfflineMemberInput,
   TrainerPick,
   VendorGym,
 } from '@/types/gym';
@@ -82,6 +83,9 @@ export const GymDeskService = {
   gyms: (token: string) => apiGetPage<DeskGym>(`${BASE}/desk/gyms`, token).then((p) => p.items),
   members: (token: string, gymId: string, view: MembersView, cursor?: string) =>
     apiGetPage<DeskMembership>(`${BASE}/desk/gyms/${id(gymId)}/members`, token, { view, cursor }),
+  /** Adds someone who joined and paid at the gym. */
+  addOffline: (token: string, gymId: string, body: OfflineMemberInput, options: WriteOptions) =>
+    apiPost<DeskMembership>(`${BASE}/desk/gyms/${id(gymId)}/members`, { ...body }, token, options),
   membership: (token: string, membershipId: string) => apiGet<DeskMembership>(`${BASE}/desk/orders/${id(membershipId)}`, token),
   /** What the member's QR code holds. Every outcome comes back as a result, not an error. */
   scan: (token: string, gymId: string, code: string, options: WriteOptions) =>

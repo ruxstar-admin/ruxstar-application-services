@@ -175,6 +175,28 @@ export interface VenueFilters {
   /** Venues with a hall that takes this many. */
   guests?: number;
   date?: string;
+  parking?: boolean;
+  ac?: boolean;
+  catering?: boolean;
+}
+
+/** Added to every booking; null: included in the hall's price. Paise. */
+export interface VenueCharges {
+  electricity: number | null;
+  cleaning: number | null;
+}
+export type ChargeKind = keyof VenueCharges;
+
+/** The refundable deposit on a booking: due with the last payment, back 48 hours after the event unless Ruxstar agrees there was damage. */
+export interface HallDeposit {
+  amount: number;
+  state: 'due' | 'held' | 'claimed' | 'returned';
+  paidAt: string | null;
+  returnAt: string | null;
+  claim: { amount: number; reason: string; at: string } | null;
+  /** What the venue was given of it for damage. */
+  kept: number;
+  note: string | null;
 }
 
 export interface HallTerms {
@@ -193,6 +215,8 @@ export interface HallRefundRule {
 }
 
 export interface VenueDetail extends VenueCard {
+  charges?: VenueCharges;
+  deposit?: number | null;
   description: string | null;
   venue: { address: string; city: string; pincode: string | null; point: Point | null };
   photos: HallPhoto[];
@@ -302,6 +326,9 @@ interface HallBookingFields {
   package: BookedPackage | null;
   addOns: { id: string; name: string; price: number }[];
   services: BookedService[];
+  charges?: { kind: ChargeKind; price: number }[];
+  /** Apart from the price and `payment.paid`; in `payment.due` while it's to be paid. */
+  deposit?: HallDeposit | null;
   note: string | null;
   price: { hall: number; catering: number; addOns: number; services: number; items: number; discount: number; platformFee: number; total: number };
   coupon: AppliedCoupon | null;
@@ -400,6 +427,8 @@ export interface VenueSetupInput {
   advancePercent?: number;
   balanceDueDays?: number;
   refunds?: { fullDays: number; halfDays: number };
+  charges?: VenueCharges;
+  deposit?: number | null;
 }
 
 export interface SessionInput {
@@ -503,9 +532,25 @@ export interface DeskHallBooking extends HallBookingFields {
   canCancel: boolean;
   /** The balance is overdue: cancelling refunds what the customer would get cancelling today. */
   canCancelUnpaid: boolean;
+  /** The event is over and the deposit hasn't gone back: damage can be reported. */
+  canClaimDeposit?: boolean;
 }
 
 // The console.
+
+/** A deposit a venue asked to keep part of. */
+export interface ConsoleDeposit {
+  id: string;
+  orderNo: number;
+  venue: { id: string; name: string };
+  hall: string;
+  business: { id: string; name: string };
+  customer: { id: string; name: string };
+  endAt: string;
+  deposit: HallDeposit;
+}
+/** open: waiting for a decision. */
+export type DepositsView = 'open' | 'decided';
 
 export interface ConsoleVenue extends VenueCard {
   status: VenueStatus;

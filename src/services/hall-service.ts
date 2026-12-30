@@ -2,12 +2,14 @@ import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, type Wr
 import type {
   AcceptVisitInput,
   AddOnInput,
+  ConsoleDeposit,
   ConsoleVenue,
   ConsoleVenueDetail,
   ConsoleVenueFilter,
   DeskCalendar,
   DeskHallBooking,
   DeskVenue,
+  DepositsView,
   HallBookBody,
   HallBooking,
   HallCalendar,
@@ -37,7 +39,8 @@ const BASE = '/v1/halls';
 /** `/v1/halls`: venues and their halls' calendars, booking and paying, the customer's bookings and site visits. */
 export const HallsService = {
   rules: (token: string) => apiGet<HallsRules>(`${BASE}/rules`, token),
-  list: (token: string, filters: VenueFilters, cursor?: string) => apiGetPage<VenueCard>(BASE, token, { ...filters, cursor }),
+  list: (token: string, { parking, ac, catering, ...filters }: VenueFilters, cursor?: string) =>
+    apiGetPage<VenueCard>(BASE, token, { ...filters, parking: parking ? 'true' : undefined, ac: ac ? 'true' : undefined, catering: catering ? 'true' : undefined, cursor }),
   get: (token: string, venueId: string) => apiGet<VenueDetail>(`${BASE}/${id(venueId)}`, token),
   /** Every day of `month` with each session's price and whether it's free. */
   calendar: (token: string, hallId: string, month: string) => apiGet<HallCalendar>(`${BASE}/halls/${id(hallId)}/calendar`, token, { month }),
@@ -113,6 +116,9 @@ export const HallDeskService = {
   /** The balance is overdue: the customer gets back what cancelling today would give them. */
   cancelUnpaid: (token: string, bookingId: string, reason: string | undefined, options: WriteOptions) =>
     apiPost<DeskHallBooking>(`${BASE}/desk/orders/${id(bookingId)}/cancel-unpaid`, reason ? { reason } : {}, token, options),
+  /** Asks Ruxstar to keep part of the deposit for damage, within 48 hours of the event. */
+  claimDeposit: (token: string, bookingId: string, body: { amount: number; reason: string }, options: WriteOptions) =>
+    apiPost<DeskHallBooking>(`${BASE}/desk/orders/${id(bookingId)}/deposit-claim`, body, token, options),
   visits: (token: string, venueId: string, view: VisitsView, cursor?: string) =>
     apiGetPage<HallVisit>(`${BASE}/desk/venues/${id(venueId)}/visits`, token, { view, cursor }),
   /** At the time asked, or another one. */
@@ -124,6 +130,10 @@ export const HallDeskService = {
 
 /** `/v1/ruxstar/halls/venues`: every venue for the console, and taking one down. */
 export const ConsoleHallsService = {
+  deposits: (token: string, view: DepositsView, cursor?: string) => apiGetPage<ConsoleDeposit>('/v1/ruxstar/halls/deposits', token, { view, cursor }),
+  /** `keep` goes to the venue and the rest back to the customer. */
+  decideDeposit: (token: string, bookingId: string, body: { keep: number; note: string }, options: WriteOptions) =>
+    apiPost<ConsoleDeposit>(`/v1/ruxstar/halls/deposits/${id(bookingId)}/decide`, body, token, options),
   venues: (token: string, filter: ConsoleVenueFilter, cursor?: string) =>
     apiGetPage<ConsoleVenue>('/v1/ruxstar/halls/venues', token, { ...filter, q: filter.q?.trim() || undefined, cursor }),
   venue: (token: string, venueId: string) => apiGet<ConsoleVenueDetail>(`/v1/ruxstar/halls/venues/${id(venueId)}`, token),

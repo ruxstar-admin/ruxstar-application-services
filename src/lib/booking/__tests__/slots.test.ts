@@ -46,6 +46,14 @@ describe('toggleSlot', () => {
     expect(toggleSlot(split, ['11:00'], '16:00')).toEqual(['16:00']);
   });
 
+  it('joins slots split by the court’s cleaning gap, and only that gap', () => {
+    const gapped = [slot('18:00', '19:00'), slot('19:15', '20:15'), slot('21:00', '22:00')];
+    expect(toggleSlot(gapped, ['18:00'], '19:15', 15)).toEqual(['18:00', '19:15']);
+    expect(toggleSlot(gapped, ['18:00', '19:15'], '21:00', 15)).toEqual(['21:00']);
+    expect(keepSelection(gapped, ['18:00', '19:15'], 15)).toEqual(['18:00', '19:15']);
+    expect(keepSelection(gapped, ['18:00', '19:15'])).toEqual(['18:00']);
+  });
+
   it('treats a midnight end as the end of the day', () => {
     const late = [slot('23:00', '00:00'), slot('00:00', '01:00')];
     expect(toggleSlot(late, ['23:00'], '00:00')).toEqual(['00:00']);

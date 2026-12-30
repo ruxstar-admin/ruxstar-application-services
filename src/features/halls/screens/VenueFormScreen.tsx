@@ -121,6 +121,14 @@ function Form({ rules, venue, businessId }: { rules: HallsRules; venue?: VendorV
       ) : null}
       {err('balance') ? <ErrorBanner message={err('balance')!} /> : null}
 
+      <Text style={styles.label}>Extra charges and deposit</Text>
+      <InputField label="Electricity (₹, optional)" value={draft.electricity} onChangeText={(v) => set('electricity', v)} keyboardType="decimal-pad" maxLength={9} hint="Blank when it’s in the hall’s price" error={err('electricity')} />
+      <InputField label="Cleaning (₹, optional)" value={draft.cleaning} onChangeText={(v) => set('cleaning', v)} keyboardType="decimal-pad" maxLength={9} hint="Blank when it’s in the hall’s price" error={err('cleaning')} />
+      <InputField label="Refundable deposit (₹, optional)" value={draft.deposit} onChangeText={(v) => set('deposit', v)} keyboardType="decimal-pad" maxLength={9} error={err('deposit')} />
+      <Text style={styles.hint}>
+        Charges are added to every booking. The deposit is paid with the balance and Ruxstar holds it. It goes back 48 hours after the event, unless you report damage by then and Ruxstar agrees.
+      </Text>
+
       <Text style={styles.label}>Refunds when a customer cancels</Text>
       <View style={styles.stepRow}>
         <Text style={styles.stepText}>Full refund up to this many days before</Text>

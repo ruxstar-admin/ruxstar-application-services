@@ -72,6 +72,7 @@ const SECTIONS: { title: string; icon: Icon; tint: Tint; items: Item[] }[] = [
     items: [
       { label: 'Payouts', icon: 'wallet-outline', href: '/(admin)/payouts', needs: ['payouts.view'] },
       { label: 'Refunds', icon: 'wallet-outline', href: '/(admin)/refunds', needs: ['orders.view'] },
+      { label: 'Hall deposits', icon: 'business-outline', href: '/(admin)/hall-deposits', needs: ['orders.view'] },
       { label: 'Invoices', icon: 'document-text-outline', href: '/(admin)/invoices', needs: ['orders.view'] },
       { label: 'GST', icon: 'calculator-outline', href: '/(admin)/gst', needs: ['modules.view'] },
       { label: 'Coupons', icon: 'pricetag-outline', href: '/(admin)/coupons', needs: ['coupons.view'] },

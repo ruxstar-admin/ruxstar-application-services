@@ -184,6 +184,18 @@ export interface Freeze {
   endedEarly: boolean;
 }
 
+export type PaidBy = 'cash' | 'upi' | 'card';
+
+/** Someone who joined and paid at the gym. */
+export interface OfflineMemberInput {
+  name: string;
+  phone: string;
+  plan: PlanKind;
+  startDate: string;
+  paid?: number | null;
+  method?: PaidBy | null;
+}
+
 interface MembershipFields {
   id: string;
   orderNo: number;
@@ -192,6 +204,8 @@ interface MembershipFields {
   gym: { id: string; name: string; address: string; city: string; point: Point | null; photo: GymPhoto | null; suspended: boolean };
   business: { id: string; name: string };
   plan: { kind: PlanKind; label: string; price: number; freezeDays: number; days: number };
+  /** Paid at the gym, not on Ruxstar: `price` is 0 and there are no Ruxstar invoices. */
+  offline?: { paid: number | null; method: PaidBy | null } | null;
   startDate: string;
   endDate: string;
   startAt: string;

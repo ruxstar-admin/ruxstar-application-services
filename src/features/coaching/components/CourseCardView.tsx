@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { dayText } from '@/features/events/lib/events';
 import { ShopCover } from '@/features/pod/components/ShopCover';
+import { distanceText } from '@/features/gym/lib/gym';
 import { Feedback } from '@/lib/haptics';
 import type { CourseCard } from '@/types/coaching';
 import { AVAILABILITY, CATEGORY_ICON, CATEGORY_LABEL, demoLine, feeLine, placeLine } from '../lib/coaching';
@@ -10,7 +11,7 @@ import { AVAILABILITY, CATEGORY_ICON, CATEGORY_LABEL, demoLine, feeLine, placeLi
 /** A course on Discover: the photo, then the title, institute, where, the next start and the fee. */
 export function CourseCardView({ course, onPress }: { course: CourseCard; onPress: () => void }) {
   const { width } = useWindowDimensions();
-  const place = placeLine(course);
+  const place = course.distanceKm !== undefined ? `${placeLine(course)} · ${distanceText(course.distanceKm)}` : placeLine(course);
   const fee = feeLine(course);
   const demo = demoLine(course.demo);
   const state = course.availability ? AVAILABILITY[course.availability] : null;

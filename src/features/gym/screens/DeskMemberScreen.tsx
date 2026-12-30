@@ -22,7 +22,7 @@ import { Feedback } from '@/lib/haptics';
 import { GymDeskService } from '@/services/gym-service';
 import type { CheckinResult, DeskGym, DeskMembership } from '@/types/gym';
 import { MemberTrainerSection } from '../components/TrainerPicker';
-import { CHECKIN_RESULT, MEMBERSHIP_STATE, canCheckInByHand, cancelledText, dateText, dayRangeText, daysLeftText, gymCan, openFreeze, planName } from '../lib/gym';
+import { CHECKIN_RESULT, MEMBERSHIP_STATE, canCheckInByHand, cancelledText, dateText, dayRangeText, daysLeftText, gymCan, offlineText, openFreeze, planName } from '../lib/gym';
 
 function MemberView({ m, gym, reload }: { m: DeskMembership; gym: DeskGym | null; reload: () => void }) {
   const token = useAuthToken();
@@ -126,6 +126,9 @@ function MemberView({ m, gym, reload }: { m: DeskMembership; gym: DeskGym | null
       ) : null}
 
       <Section title="Money" />
+      {m.offline ? <Notice text={`${offlineText(m.offline)}.`} /> : null}
+      {m.offline ? null : (
+      <>
       <Card>
         <PriceLine label={m.plan.label} amount={m.price.items} />
         {m.price.discount ? <PriceLine label={m.coupon ? `Coupon ${m.coupon.code}` : 'Discount'} amount={m.price.discount} minus /> : null}
@@ -136,14 +139,20 @@ function MemberView({ m, gym, reload }: { m: DeskMembership; gym: DeskGym | null
       <View style={styles.summary}>
         <Text style={styles.value}>{`Your share ${money(m.vendorShare)}`}</Text>
       </View>
+      </>
+      )}
 
       {failure && !asking ? <ErrorBanner message={failure} onRetry={reload} /> : null}
-      {mayCancel ? <TextLink muted label="Cancel, refund in full" onPress={() => setAsking(true)} /> : null}
+      {mayCancel ? <TextLink muted label={m.offline ? 'Cancel membership' : 'Cancel, refund in full'} onPress={() => setAsking(true)} /> : null}
 
       <ReasonSheet
         visible={asking}
-        title="Cancel and refund?"
-        message={`It hasn’t started yet. ${m.customer.name} gets back everything they paid, platform fee included, and sees your reason.`}
+        title={m.offline ? 'Cancel this membership?' : 'Cancel and refund?'}
+        message={
+          m.offline
+            ? `${m.customer.name} paid you at the gym, so any money is between you and them. Ruxstar refunds nothing.`
+            : `It hasn’t started yet. ${m.customer.name} gets back everything they paid, platform fee included, and sees your reason.`
+        }
         prompt="Why are you cancelling?"
         placeholder="Like “The gym is closed for renovation that month”"
         confirmLabel="Cancel membership"

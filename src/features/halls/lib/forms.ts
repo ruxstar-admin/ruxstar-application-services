@@ -55,7 +55,15 @@ export interface VenueDraft {
   balanceDueDays: number;
   fullDays: number;
   halfDays: number;
+  /** Rupees; blank when included in the price, or no deposit. */
+  electricity: string;
+  cleaning: string;
+  deposit: string;
 }
+
+const EXTRAS = ['electricity', 'cleaning', 'deposit'] as const;
+const rupeesOrBlank = (paise: number | null | undefined) => (paise ? rupees(paise) : '');
+const extraOf = (text: string) => (text.trim() ? paiseOf(text) : null);
 
 export const emptyVenue = (rules: Pick<HallsRuleSettings, 'advancePercent' | 'balanceDueDays' | 'refundFullDays' | 'refundHalfDays'>): VenueDraft => ({
   name: '',
@@ -68,6 +76,9 @@ export const emptyVenue = (rules: Pick<HallsRuleSettings, 'advancePercent' | 'ba
   balanceDueDays: rules.balanceDueDays,
   fullDays: rules.refundFullDays,
   halfDays: rules.refundHalfDays,
+  electricity: '',
+  cleaning: '',
+  deposit: '',
 });
 
 export const venueDraftOf = (v: VendorVenue): VenueDraft => ({
@@ -81,9 +92,12 @@ export const venueDraftOf = (v: VendorVenue): VenueDraft => ({
   balanceDueDays: v.terms.balanceDueDays,
   fullDays: v.refunds.fullDays,
   halfDays: v.refunds.halfDays,
+  electricity: rupeesOrBlank(v.charges?.electricity),
+  cleaning: rupeesOrBlank(v.charges?.cleaning),
+  deposit: rupeesOrBlank(v.deposit),
 });
 
-export type VenueErrors = Partial<Record<'name' | 'address' | 'city' | 'pincode' | 'advance' | 'balance' | 'refunds', string>>;
+export type VenueErrors = Partial<Record<'name' | 'address' | 'city' | 'pincode' | 'advance' | 'balance' | 'refunds' | 'electricity' | 'cleaning' | 'deposit', string>>;
 
 export function venueErrors(
   d: VenueDraft,
@@ -101,6 +115,7 @@ export function venueErrors(
     e.balance = `The balance can be due from ${rules.minBalanceDueDays} to ${rules.maxBalanceDueDays} days before the event.`;
   if (d.fullDays < rules.minFullDays || d.fullDays > rules.maxFullDays) e.refunds = `The full refund can be from ${rules.minFullDays} to ${rules.maxFullDays} days before.`;
   else if (d.halfDays > d.fullDays) e.refunds = 'The part refund has to be closer to the event than the full one.';
+  for (const f of EXTRAS) if (d[f].trim() && !inRange(paiseOf(d[f]), MAX_ADD_ON_PRICE)) e[f] = 'From ₹1 to ₹2,00,000, or leave it blank.';
   return e;
 }
 
@@ -112,6 +127,8 @@ export const toVenueInput = (d: VenueDraft): VenueSetupInput => ({
   advancePercent: d.advancePercent,
   balanceDueDays: d.balanceDueDays,
   refunds: { fullDays: d.fullDays, halfDays: d.halfDays },
+  charges: { electricity: extraOf(d.electricity), cleaning: extraOf(d.cleaning) },
+  deposit: extraOf(d.deposit),
 });
 
 // A hall.
