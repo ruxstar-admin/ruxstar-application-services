@@ -294,6 +294,12 @@ function Board({ module, place }: { module: ApptModule; place: DeskPlace }) {
       <Section title="More" />
       <View style={styles.rows}>
         <Row
+          icon="people-outline"
+          title="Today’s token queue"
+          subtitle="Walk-ins, call next, and a waiting room screen"
+          onPress={() => router.push({ pathname: '/(customer)/appointment-desk/[module]/[id]/queue', params: { module, id: place.id } })}
+        />
+        <Row
           icon="receipt-outline"
           title="Appointments"
           subtitle={`Upcoming and past, with each ${words.customer}`}

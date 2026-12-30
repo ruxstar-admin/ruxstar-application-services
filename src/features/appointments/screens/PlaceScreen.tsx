@@ -20,6 +20,7 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { appointmentsOf } from '@/services/appointment-service';
 import type { ApptModule, PlaceDetail, ServiceView } from '@/types/appointments';
+import { TokenBox } from '../components/Tokens';
 import { AMENITY, AUDIENCE, WORDS, doneByText, durationText, staffText } from '../lib/appointments';
 
 function ServiceCard({ module, service, place, onBook }: { module: ApptModule; service: ServiceView; place: PlaceDetail; onBook?: () => void }) {
@@ -102,6 +103,8 @@ function PlaceView({ module, place }: { module: ApptModule; place: PlaceDetail }
           </Facts>
         </>
       ) : null}
+
+      {place.status === 'live' ? <TokenBox module={module} placeId={place.id} own={place.whyNot === `This is your ${words.place}.`} /> : null}
 
       <RefundLine tiers={refundTiers(place.refunds)} what="the appointment starts" />
       <Text style={styles.small}>{`If the ${words.place} cancels, you get everything back.`}</Text>

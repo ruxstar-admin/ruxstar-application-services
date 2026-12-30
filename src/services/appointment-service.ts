@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, type WriteOptions } from '@/lib/api-client';
+import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, apiPut, type WriteOptions } from '@/lib/api-client';
 import type {
   ApptBoard,
   ApptBookBody,
@@ -14,6 +14,13 @@ import type {
   DayTimes,
   DeskAppointment,
   DeskPlace,
+  DeskQueue,
+  DeskToken,
+  MyToken,
+  PlaceQueue,
+  QueueRules,
+  TokenAction,
+  WalkInInput,
   PlaceCard,
   PlaceDetail,
   PlaceFilters,
@@ -54,6 +61,12 @@ export const appointmentsOf = (module: ApptModule) => {
     /** The one change of time. A time someone else has is a conflict, and nothing changes. */
     move: (token: string, bookingId: string, startAt: string, options: WriteOptions) =>
       apiPost<Appointment>(`${base}/orders/${id(bookingId)}/move`, { startAt }, token, options),
+    /** Today's queues: numbers only. */
+    queue: (token: string, placeId: string) => apiGet<PlaceQueue>(`${base}/${id(placeId)}/queue`, token),
+    tokens: (token: string) => apiGetPage<MyToken>(`${base}/tokens`, token).then((p) => p.items),
+    takeToken: (token: string, placeId: string, staffId: string, options: WriteOptions) =>
+      apiPost<MyToken>(`${base}/${id(placeId)}/tokens`, { staffId }, token, options),
+    cancelToken: (token: string, tokenId: string, options: WriteOptions) => apiPost<MyToken>(`${base}/tokens/${id(tokenId)}/cancel`, {}, token, options),
   };
 };
 
@@ -104,6 +117,17 @@ export const appointmentDeskOf = (module: ApptModule) => {
       apiPost<{ done: number }>(`${base}/time/block`, { ...body }, token, options),
     unblock: (token: string, body: { staffId: string; startAt: string; endAt: string }, options: WriteOptions) =>
       apiPost<{ done: number }>(`${base}/time/unblock`, { ...body }, token, options),
+    queue: (token: string, placeId: string) => apiGet<DeskQueue>(`${base}/places/${id(placeId)}/queue`, token),
+    setQueue: (token: string, placeId: string, rules: QueueRules, options: WriteOptions) =>
+      apiPut<DeskQueue>(`${base}/places/${id(placeId)}/queue`, token, { ...rules }, options),
+    walkIn: (token: string, body: WalkInInput, options: WriteOptions) => apiPost<DeskToken>(`${base}/queue/walk-in`, { ...body }, token, options),
+    /** `current` is the called token on screen, so two people pressing Next move the queue once. */
+    next: (token: string, body: { staffId: string; current: string | null }, options: WriteOptions) =>
+      apiPost<DeskQueue>(`${base}/queue/next`, { ...body }, token, options),
+    pause: (token: string, body: { staffId: string; paused: string | null }, options: WriteOptions) =>
+      apiPut<DeskQueue>(`${base}/queue/pause`, token, { ...body }, options),
+    tokenAction: (token: string, tokenId: string, action: TokenAction, options: WriteOptions) =>
+      apiPost<DeskQueue>(`${base}/tokens/${id(tokenId)}`, { action }, token, options),
   };
 };
 

@@ -15,6 +15,7 @@ import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { appointmentsOf } from '@/services/appointment-service';
 import type { Appointment, ApptModule } from '@/types/appointments';
 import type { MyBookingsView } from '@/types/turf';
+import { MyTokens } from '../components/Tokens';
 import { WORDS, appointmentState, patientText } from '../lib/appointments';
 
 const VIEWS = [
@@ -87,6 +88,7 @@ export function MyAppointmentsScreen({ module }: { module: ApptModule }) {
       <View style={styles.header}>
         <ScreenHeader title={`Your ${WORDS[module].place} appointments`} onBack={() => router.back()} />
         <SegmentedTabs options={VIEWS} value={view} onChange={setView} />
+        {view === 'current' ? <MyTokens module={module} /> : null}
       </View>
       <List key={view} module={module} view={view} />
     </SafeAreaView>

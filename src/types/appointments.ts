@@ -33,6 +33,65 @@ export type LiveOrPaused = 'live' | 'paused';
 export type ApptStatus = 'awaiting_payment' | 'confirmed' | 'cancelled';
 export type PlacePhoto = GroundPhoto;
 
+export type TokenStatus = 'waiting' | 'called' | 'done' | 'skipped' | 'cancelled';
+/** One person's queue today. Numbers only, never names. */
+export interface QueueHead {
+  staff: { id: string; name: string; title: string | null };
+  /** The token whose turn it is. */
+  current: number | null;
+  waiting: number;
+  /** Roughly how long a new token waits. */
+  waitMinutes: number;
+  /** Why the queue is on hold. */
+  paused: string | null;
+}
+/** GET /v1/{module}/{id}/queue. */
+export interface PlaceQueue {
+  place: { id: string; name: string };
+  day: string;
+  online: boolean;
+  queues: (QueueHead & { canTake: boolean; whyNot: string | null })[];
+}
+export interface MyToken {
+  id: string;
+  place: { id: string; name: string };
+  staff: { id: string; name: string };
+  number: number;
+  status: TokenStatus;
+  current: number | null;
+  ahead: number;
+  waitMinutes: number;
+  paused: string | null;
+}
+export interface QueueRules {
+  online: boolean;
+  perDay: number;
+  minutes: number;
+}
+export interface DeskToken {
+  id: string;
+  number: number;
+  name: string;
+  phone: string | null;
+  online: boolean;
+  urgent: boolean;
+  status: TokenStatus;
+}
+/** GET /v1/{module}/desk/places/{id}/queue. */
+export interface DeskQueue {
+  place: { id: string; name: string };
+  day: string;
+  rules: QueueRules;
+  queues: (QueueHead & { tokens: DeskToken[] })[];
+}
+export interface WalkInInput {
+  staffId: string;
+  name: string;
+  phone?: string;
+  urgent?: boolean;
+}
+export type TokenAction = 'skip' | 'recall' | 'done' | 'urgent' | 'cancel';
+
 /** GET /v1/{module}/rules. */
 export interface ApptRules {
   refundFullHours: number;
