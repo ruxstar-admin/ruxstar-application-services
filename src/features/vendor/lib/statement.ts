@@ -64,6 +64,18 @@ export const EARNED: Record<OrderEarning['state'], { label: string; tone: 'succe
   refunded: { label: 'Refunded', tone: 'neutral' },
 };
 
+const KEPT_LINE: Look = {
+  ...LINE_LOOK.refund,
+  icon: 'close',
+  title: 'Kept by Ruxstar',
+  note: 'The customer never answered about the design, so the order was cancelled. Nobody was refunded and there is no payout.',
+};
+/** An order cancelled because the customer never answered about the design: not a refund. Same as the website. */
+export const isKept = (line: Pick<StatementLine, 'refund'>) => !!line.refund?.id.startsWith('forfeit:');
+export const lookOf = (line: Pick<StatementLine, 'kind' | 'refund'>) => (isKept(line) ? KEPT_LINE : LINE_LOOK[line.kind]);
+export const earnedOf = (row: { state: OrderEarning['state']; lines: Pick<StatementLine, 'refund'>[] }) =>
+  row.lines.some(isKept) ? { label: 'Cancelled, no payout', tone: 'neutral' as const } : EARNED[row.state];
+
 export const REFUNDED_BY: Record<NonNullable<StatementLine['refund']>['by'], string> = {
   vendor: 'You',
   customer: 'The customer, before you accepted',

@@ -20,7 +20,7 @@ import { digitsOnly, isValidAccountNumber, isValidIfsc } from '@/features/kyc/li
 import { vendorOrderHref } from '@/features/vendor/lib/vendor-links';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { money } from '@/features/vendor/lib/pod';
-import { EARNED, LINE_LOOK, PAYOUT_STATUS, REFUNDED_BY, signedAmount } from '@/features/vendor/lib/statement';
+import { earnedOf, isKept, LINE_LOOK, lookOf, PAYOUT_STATUS, REFUNDED_BY, signedAmount } from '@/features/vendor/lib/statement';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
@@ -272,7 +272,7 @@ function Upcoming({ data }: { data: Payments }) {
 }
 
 function StatementRow({ line, onPress }: { line: StatementLine; onPress: () => void }) {
-  const look = LINE_LOOK[line.kind];
+  const look = lookOf(line);
   const where = line.order ? [`#${line.order.orderNo}`, line.order.business?.name] : [line.payout?.to];
   return (
     <Pressable
@@ -299,7 +299,7 @@ function StatementRow({ line, onPress }: { line: StatementLine; onPress: () => v
 }
 
 function LineDetails({ line, onOrder, onInvoice }: { line: StatementLine; onOrder: (id: string) => void; onInvoice: (id: string) => void }) {
-  const look = LINE_LOOK[line.kind];
+  const look = lookOf(line);
   const { order, refund, payout, invoice } = line;
   return (
     <View style={styles.details}>
@@ -318,13 +318,13 @@ function LineDetails({ line, onOrder, onInvoice }: { line: StatementLine; onOrde
         {order ? (
           <>
             {order.business ? <DetailLine label="Business" value={order.business.name} /> : null}
-            <DetailLine label={line.kind === 'refund' ? 'Refunded to' : 'Paid by'} value={order.customer} />
+            <DetailLine label={line.kind === 'refund' && !isKept(line) ? 'Refunded to' : 'Paid by'} value={order.customer} />
             <DetailLine label="Order" value={`#${order.orderNo} · ${order.label} · ${money(order.total)} paid`} />
             {order.paymentId ? <DetailLine label="Payment ID" value={order.paymentId} copyable /> : null}
             {order.paidAt && line.kind !== 'paid' ? <DetailLine label="Paid on" value={formatDateTime(order.paidAt)} /> : null}
           </>
         ) : null}
-        {refund ? (
+        {refund && !isKept(line) ? (
           <>
             <DetailLine label="Refund ID" value={refund.id} copyable />
             <DetailLine label="Refunded by" value={REFUNDED_BY[refund.by]} />
@@ -349,7 +349,7 @@ function LineDetails({ line, onOrder, onInvoice }: { line: StatementLine; onOrde
 }
 
 function EarningRow({ row, onPress }: { row: OrderEarning; onPress: () => void }) {
-  const state = EARNED[row.state];
+  const state = earnedOf(row);
   return (
     <Pressable
       accessibilityRole="button"
@@ -383,11 +383,11 @@ function EarningDetails({ row, onOrder, onInvoice }: { row: OrderEarning; onOrde
           <Text style={styles.detailsAmount}>{money(row.net)}</Text>
           <Text style={styles.muted}>{row.order.label}</Text>
         </View>
-        <Badge label={EARNED[row.state].label} tone={EARNED[row.state].tone} />
+        <Badge label={earnedOf(row).label} tone={earnedOf(row).tone} />
       </View>
       <View style={styles.detailsCard}>
         {row.lines.map((line) => {
-          const look = LINE_LOOK[line.kind];
+          const look = lookOf(line);
           return (
             <View key={line.id} style={styles.step}>
               <View style={[styles.rowIcon, { backgroundColor: look.tint }]}>
