@@ -11,6 +11,7 @@ import { OrderRow } from '@/features/pod/components/OrderRow';
 import { SHOP_STATUS_LABEL } from '@/features/pod/lib/order';
 import { StoreOrderRow } from '@/features/store/components/StoreOrderRow';
 import { STORE_PATHS } from '@/features/store/lib/module';
+import { useBusinessChoice } from '@/features/vendor/hooks/use-business-choice';
 import { VendorTabScreen } from '@/features/vendor/components/VendorTabScreen';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -67,9 +68,12 @@ function SaleRow({ sale }: { sale: Sale }) {
 export function VendorOrdersScreen() {
   const token = useAuthToken();
   const [view, setView] = useState<ShopOrderView>('new');
-  const [business, setBusiness] = useState<string>(ALL);
-  const shops = useAsyncResource(() => BusinessService.list(token).then((all) => all.filter((b) => SELLS.includes(b.module))));
-  const list = usePaginated((cursor) => ShopOrderService.all(token, { view, business: business === ALL ? undefined : business }, cursor));
+  const router = useRouter();
+  const businesses = useAsyncResource(() => BusinessService.list(token));
+  const [business, setBusiness] = useBusinessChoice(businesses.data);
+  const booked = businesses.data?.find((b) => b.id === business && !SELLS.includes(b.module));
+  const shops = (businesses.data ?? []).filter((b) => SELLS.includes(b.module));
+  const list = usePaginated((cursor) => ShopOrderService.all(token, { view, business }, cursor));
   useRefetchOnFocus(list.refresh);
 
   const first = useRef(true);
@@ -82,17 +86,25 @@ export function VendorOrdersScreen() {
     retry();
   }, [view, business, retry]);
 
-  const choices = (shops.data?.length ?? 0) > 1 ? [{ key: ALL, label: 'All businesses' }, ...shops.data!.map((b) => ({ key: b.id, label: b.name }))] : null;
+  const choices = shops.length > 1 || booked ? [{ key: ALL, label: 'All businesses' }, ...shops.map((b) => ({ key: b.id, label: b.name }))] : null;
 
   return (
     <VendorTabScreen title="Orders" onRefresh={list.refresh}>
       <SegmentedTabs options={VIEWS} value={view} onChange={setView} />
       {choices ? (
         <View style={styles.chips}>
-          <ChoiceChips options={choices} value={business} onChange={setBusiness} secondary />
+          <ChoiceChips options={choices} value={business ?? ALL} onChange={(id) => setBusiness(id === ALL ? undefined : id)} secondary />
         </View>
       ) : null}
-      {list.loading ? (
+      {booked ? (
+        <EmptyState
+          icon="calendar-outline"
+          title={`${booked.name} takes bookings, not orders`}
+          message="Open it to see its bookings, or pick a shop above."
+          actionLabel={`Open ${booked.name}`}
+          onAction={() => router.push({ pathname: '/(vendor)/businesses/[id]', params: { id: booked.id } })}
+        />
+      ) : list.loading ? (
         <View style={styles.skeletons}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={72} radius={18} />
