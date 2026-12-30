@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ListRow } from '@/components/ui/ListRow';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { Mentions } from '@/features/social/components/Mentions';
 import { PostCard } from '@/features/social/components/PostCard';
 import { PostText } from '@/features/social/components/PostText';
 import { usePostActions } from '@/features/social/hooks/use-post-actions';
@@ -82,6 +83,7 @@ export function PostDetailScreen() {
   const post = useLatestPost(resource.data, loadedAt);
   const comments = usePaginated((cursor) => SocialService.comments(token, id, cursor));
   const [draft, setDraft] = useState('');
+  const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState<Comment | null>(null);
   const inputRef = useRef<TextInput>(null);
@@ -199,12 +201,16 @@ export function PostDetailScreen() {
             </Pressable>
           </View>
         ) : null}
+        <View style={styles.mentions}>
+          <Mentions text={draft} caret={caret} max={MAX_COMMENT} onChange={setDraft} />
+        </View>
         <View style={styles.composer}>
           <TextInput
             ref={inputRef}
             style={styles.composerInput}
             value={draft}
             onChangeText={setDraft}
+            onSelectionChange={(e) => setCaret(e.nativeEvent.selection.start)}
             placeholder="Add a comment"
             placeholderTextColor={Brand.textFaint}
             maxLength={MAX_COMMENT}
@@ -306,6 +312,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: Brand.surfaceAlt,
   },
+  mentions: { paddingHorizontal: Spacing.three },
   counter: { ...Typography.caption, color: Brand.textFaint },
   counterLow: { color: Brand.error },
 });

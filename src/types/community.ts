@@ -16,6 +16,8 @@ export interface CollegeInfo {
   institutionId: string;
   type: InstitutionType;
   city: string;
+  address?: string;
+  website?: string | null;
   status: InstitutionStatus;
   logo: PostPhoto | null;
   cover: PostPhoto | null;
@@ -42,6 +44,8 @@ export interface Community {
   college: CollegeInfo | null;
   /** A college's campus ambassadors, in position order; empty elsewhere. */
   ambassadors: Ambassador[];
+  /** A club's admins, up to 6; empty elsewhere. */
+  admins?: InstitutionPerson[];
   createdAt: string;
 }
 

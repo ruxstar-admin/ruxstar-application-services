@@ -18,7 +18,7 @@ import { InstitutionService } from '@/services/institution-service';
 import type { AmbassadorPosition } from '@/types/institution';
 import { openPositions, PITCH_MAX, PITCH_MIN, POSITION_LABEL, POSTS_AND_RUNS_EVENTS } from '../lib/ambassadors';
 
-/** A linked student applies for one open campus ambassador position, with a pitch for its representatives and Ruxstar. */
+/** A linked student applies for one open campus ambassador position, with a pitch for its representatives. */
 export function ApplyAmbassadorScreen() {
   const router = useRouter();
   const token = useAuthToken();
@@ -53,7 +53,7 @@ export function ApplyAmbassadorScreen() {
   return (
     <ScreenContainer title="Apply to be an ambassador" footer={<PrimaryButton label="Send application" onPress={submit} disabled={!ready} loading={saving} />}>
       <AsyncBoundary loading={held.loading && !held.data} error={held.error} hasData={!!held.data} onRetry={held.reload}>
-        <Text style={styles.lead}>Its representatives can back your application, and Ruxstar decides. One application at a time.</Text>
+        <Text style={styles.lead}>The college’s representatives decide. One application at a time.</Text>
         {open.length ? (
           <>
             <Section title="Position" />

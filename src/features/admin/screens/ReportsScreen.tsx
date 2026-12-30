@@ -64,6 +64,7 @@ function ReportDetail({ c, onDone }: { c: ReportCase; onDone: (done: ReportCase,
     <View style={styles.detail}>
       <Facts>
         <Fact label="Reports" value={String(c.reports)} />
+        {c.references?.length ? <Fact label="Report numbers" value={c.references.join(', ')} /> : null}
         <Fact label="Last reported" value={shortDate(c.lastAt)} />
         {post ? <Fact label="Posted" value={shortDate(post.createdAt)} /> : null}
         {post?.author ? <Fact label="Author account" value={post.author.status === 'active' ? 'Active' : post.author.status === 'locked' ? 'On hold' : 'Deleted'} warn={post.author.status !== 'active'} /> : null}
@@ -217,6 +218,7 @@ function PersonDetail({ c, onDone }: { c: PersonCase; onDone: (done: PersonCase,
     <View style={styles.detail}>
       <Facts>
         <Fact label="Reports" value={String(c.reports)} />
+        {c.references?.length ? <Fact label="Report numbers" value={c.references.join(', ')} /> : null}
         <Fact label="First reported" value={shortDate(c.firstAt)} />
         <Fact label="Last reported" value={shortDate(c.lastAt)} />
         {c.user ? <Fact label="Account" value={c.user.status === 'active' ? 'Active' : c.user.status === 'locked' ? 'On hold' : 'Deleted'} warn={c.user.status !== 'active'} /> : null}

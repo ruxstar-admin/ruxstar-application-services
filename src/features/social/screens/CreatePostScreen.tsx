@@ -9,12 +9,15 @@ import { Badge } from '@/components/ui/Badge';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenContainer } from '@/components/ui/ScreenContainer';
+import { KeyedSelectField } from '@/components/ui/KeyedSelectField';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { TextLink } from '@/components/ui/TextLink';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { toUploadJpeg } from '@/features/profile/lib/profile-photo';
+import { Mentions } from '@/features/social/components/Mentions';
 import { PhotoStrip, StripTile } from '@/features/social/components/PhotoStrip';
+import { openEvents } from '@/features/social/lib/listing';
 import { useFeedStore } from '@/features/social/stores/feed-store';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { useAuthToken } from '@/hooks/use-auth-token';
@@ -22,6 +25,7 @@ import { useDelayedFocus } from '@/hooks/use-delayed-focus';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import { BusinessService } from '@/services/business-service';
+import { CommunityEventsService, VendorEventsService } from '@/services/events-service';
 import { SocialService } from '@/services/social-service';
 import type { PostKind, PostVisibility } from '@/types/social';
 
@@ -55,7 +59,7 @@ const ratioOf = (asset: ImagePicker.ImagePickerAsset) =>
  * Create a post (up to four photos and a caption), or edit the text of your own post when opened with an `id`.
  * Photos come first: pick or take them, choose their shape, drag them into order, then write.
  * `kind=business` posts to the Business tab; the vendor portal opens it that way.
- * `communityId` (with `communityName`) posts into a community, which is the only place it shows; there it can be for its members
+ * `communityId` (with `communityName`) posts into a community: it shows there and in its members' feeds, and it can be for its members
  * only, and with `communityAdmin=1` it can go out as an announcement. Editing a community post passes its `visibility`.
  */
 export function CreatePostScreen() {
@@ -105,6 +109,17 @@ export function CreatePostScreen() {
   const businessId = at?.id ?? picked ?? undefined;
   // A draft can't post until it is published. The API checks this too.
   const draft = at?.status === 'draft';
+  const [caret, setCaret] = useState(0);
+  // Its open events, any of which the post can link to. Without them the post still works.
+  const organiser = !forTeam && at?.module === 'events' && !draft ? at.id : null;
+  const eventsOf = editing ? null : inCommunity ? communityId : organiser;
+  const events = useAsyncResource(
+    async () =>
+      eventsOf ? openEvents<{ id: string; title: string; status: string; endsAt: string }>((await (inCommunity ? CommunityEventsService : VendorEventsService).list(token, eventsOf)).items) : [],
+    eventsOf ?? '',
+  );
+  const linkable = events.data ?? [];
+  const [eventId, setEventId] = useState('');
   const destination = forTeam ? teamOf : at?.name;
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [shape, setShape] = useState<Shape>('original');
@@ -204,9 +219,9 @@ export function CreatePostScreen() {
           ...(kind === 'business' && businessId ? { businessId } : {}),
           ...(inCommunity ? { communityId, visibility: membersOnly ? 'members' : 'public' } : {}),
           ...(canAnnounce && announcement ? { announcement: true } : {}),
+          ...(linkable.some((e) => e.id === eventId) ? { eventId } : {}),
         });
-        // A community post shows on the community's page only, which reloads when it is shown again.
-        if (!inCommunity) addPost(post);
+        addPost(post);
       }
       Feedback.success();
       router.back();
@@ -245,7 +260,7 @@ export function CreatePostScreen() {
       {kind === 'business' && !editing ? (
         <Badge label={forTeam ? `Posts for ${teamOf}, under the owner’s name` : 'Shows on your Business tab'} tone="accent" />
       ) : null}
-      {inCommunity ? <Badge label={communityName ? `Posts in ${communityName} only` : 'Posts in this community only'} tone="accent" /> : null}
+      {inCommunity ? <Badge label={communityName ? `Posts in ${communityName}` : 'Posts in this community'} tone="accent" /> : null}
       {kind === 'business' && !editing && (businesses.data?.length ?? 0) > 1 ? (
         <View style={styles.picker}>
           <Text style={styles.pickerLabel}>Posting for</Text>
@@ -373,6 +388,7 @@ export function CreatePostScreen() {
           setText(value);
           setFailure(null);
         }}
+        onSelectionChange={(e) => setCaret(e.nativeEvent.selection.start)}
         placeholder={
           drafts.length > 0
             ? 'Write a caption'
@@ -388,6 +404,16 @@ export function CreatePostScreen() {
         accessibilityLabel={drafts.length > 0 ? 'Caption' : 'Post text'}
       />
       <Text style={[styles.count, text.length > MAX_LENGTH - 50 && styles.countNear]}>{`${text.length}/${MAX_LENGTH}`}</Text>
+
+      <Mentions text={text} caret={caret} max={MAX_LENGTH} onChange={setText} />
+      {linkable.length ? (
+        <KeyedSelectField
+          label="Link an event (optional)"
+          value={eventId}
+          options={[{ key: '', label: 'No event' }, ...linkable.map((e) => ({ key: e.id, label: e.title }))]}
+          onChange={setEventId}
+        />
+      ) : null}
 
       {scoped ? (
         <ToggleRow

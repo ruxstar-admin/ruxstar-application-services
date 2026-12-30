@@ -8,7 +8,6 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Spacing, Typography } from '@/constants/theme';
 import { ConversationRow } from '@/features/chat/components/ConversationRow';
-import { MyCommunities } from '@/features/communities/components/MyCommunities';
 import { useMessagesUnread } from '@/features/chat/hooks/use-messages-unread';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { Feedback } from '@/lib/haptics';
@@ -19,11 +18,8 @@ const REFRESH_MS = 15_000;
 const PAGE = 20;
 const MAX_PAGE = 50;
 
-/**
- * One box of chats, newest message first. Refreshes on focus and every 15 seconds, keeping pages already scrolled to.
- * Not `active` while another tab is shown, so it stops polling.
- */
-function useChatList(box: ChatBox, active: boolean) {
+/** One box of chats, newest message first. Refreshes on focus and every 15 seconds, keeping pages already scrolled to. */
+function useChatList(box: ChatBox) {
   const token = useAuthToken();
   const [items, setItems] = useState<Chat[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -58,11 +54,10 @@ function useChatList(box: ChatBox, active: boolean) {
 
   useFocusEffect(
     useCallback(() => {
-      if (!active) return;
       refresh();
       const timer = setInterval(refresh, REFRESH_MS);
       return () => clearInterval(timer);
-    }, [refresh, active]),
+    }, [refresh]),
   );
 
   const loadMore = () => {
@@ -88,15 +83,13 @@ function useChatList(box: ChatBox, active: boolean) {
 
 export function MessagesScreen() {
   const router = useRouter();
-  const [tab, setTab] = useState<ChatBox | 'communities'>('chats');
-  const box: ChatBox = tab === 'requests' ? 'requests' : 'chats';
+  const [box, setBox] = useState<ChatBox>('chats');
   const { requests } = useMessagesUnread();
-  const list = useChatList(box, tab !== 'communities');
+  const list = useChatList(box);
 
   const tabs = [
     { key: 'chats' as const, label: 'Chats' },
     { key: 'requests' as const, label: requests > 0 ? `Requests (${requests})` : 'Requests' },
-    { key: 'communities' as const, label: 'Communities' },
   ];
 
   const open = useCallback((c: Chat) => router.push({ pathname: '/(customer)/chat/[id]', params: { id: c.id, title: c.title } }), [router]);
@@ -122,18 +115,16 @@ export function MessagesScreen() {
       <View style={styles.tabs}>
         <SegmentedTabs
           options={tabs}
-          value={tab}
+          value={box}
           onChange={(next) => {
-            if (next === tab) return;
-            if (next !== 'communities' && next !== box) list.reset();
-            setTab(next);
+            if (next === box) return;
+            list.reset();
+            setBox(next);
           }}
         />
       </View>
 
-      {tab === 'communities' ? (
-        <MyCommunities />
-      ) : list.items === null ? (
+      {list.items === null ? (
         list.failed ? (
           <EmptyState icon="cloud-offline-outline" title="Could not load your chats" actionLabel="Try again" onAction={list.refresh} />
         ) : (

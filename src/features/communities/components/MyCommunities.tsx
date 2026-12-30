@@ -19,7 +19,7 @@ import type { Community } from '@/types/community';
 import type { InstitutionCard } from '@/types/institution';
 import { NewCommunitySheet } from './NewCommunitySheet';
 
-/** The Communities box on Messages: the ones you are in, what waits on Ruxstar or a college, and ways to find or start one. */
+/** The Communities tab of the feed: the ones you are in, what waits on Ruxstar or a college, and ways to find or start one. */
 export function MyCommunities() {
   const router = useRouter();
   const token = useAuthToken();

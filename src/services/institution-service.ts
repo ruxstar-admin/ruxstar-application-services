@@ -4,6 +4,7 @@ import type {
   Ambassador,
   AmbassadorApplication,
   AmbassadorApply,
+  AmbassadorPosition,
   AmbassadorStatus,
   BankBody,
   Institution,
@@ -126,7 +127,7 @@ export const InstitutionService = {
   /** Its linked students apply for a position no one holds, one open application at a time. */
   applyAmbassador: (token: string, id: string, body: AmbassadorApply, options: WriteOptions) =>
     apiPost<AmbassadorApplication>(`${one(id)}/ambassadors/apply`, { ...body }, token, options),
-  /** Your applications there, newest first, with Ruxstar's answers. */
+  /** Your applications there, newest first, with the college's answers. */
   myAmbassador: (token: string, id: string) => apiGetPage<AmbassadorApplication>(`${one(id)}/ambassadors/me`, token),
   /** Takes back your open application. */
   withdrawAmbassador: (token: string, id: string, options: WriteOptions) =>
@@ -134,9 +135,20 @@ export const InstitutionService = {
   /** Verified representatives: applications and ambassadors, open applications without `status`. */
   ambassadorApplications: (token: string, id: string, status?: AmbassadorStatus, cursor?: string) =>
     apiGetPage<AmbassadorApplication>(`${one(id)}/ambassador-applications`, token, { status, cursor }),
-  /** Verified representatives back an open application for Ruxstar to see; backing it again changes nothing. */
+  /** Verified representatives back an open application; backing it again changes nothing. */
   endorseAmbassador: (token: string, id: string, applicationId: string, options: WriteOptions) =>
     apiPost<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/endorse`, undefined, token, options),
+  /** Verified representatives make an applicant an ambassador until the last day of the term, `YYYY-MM-DD`. */
+  approveAmbassador: (token: string, id: string, applicationId: string, until: string, options: WriteOptions) =>
+    apiPost<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/approve`, { until }, token, options),
+  /** Turns an application down, or removes an ambassador, with the reason they see. */
+  endAmbassador: (token: string, id: string, applicationId: string, action: 'reject' | 'remove', reason: string, options: WriteOptions) =>
+    apiPost<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/${action}`, { reason }, token, options),
+  setAmbassadorTerm: (token: string, id: string, applicationId: string, until: string) =>
+    apiPut<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/term`, token, { until }),
+  /** Picks a linked student without an application. */
+  pickAmbassador: (token: string, id: string, body: { userId: string; position: AmbassadorPosition; until: string }, options: WriteOptions) =>
+    apiPost<AmbassadorApplication>(`${one(id)}/ambassadors`, { ...body }, token, options),
   /** Its representatives: NOT_FOUND until Ruxstar sends it. */
   welcomeKit: (token: string, id: string) => apiGet<WelcomeKit>(`${one(id)}/welcome-kit`, token),
   /** Verified representatives: posts its announcement, with the poster, in the college community as you. */

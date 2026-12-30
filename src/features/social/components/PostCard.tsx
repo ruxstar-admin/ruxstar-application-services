@@ -11,22 +11,23 @@ import { SharePostSheet } from '@/features/chat/components/SharePostSheet';
 import { VerifiedTick } from '@/features/kyc/components/VerifiedTick';
 import { PostImages } from '@/features/social/components/PostImages';
 import { PostText } from '@/features/social/components/PostText';
+import { EVENT_STATUS, listingOf } from '@/features/social/lib/listing';
 import { Feedback } from '@/lib/haptics';
 import { compactCount, timeAgo } from '@/lib/time';
-import type { Post, PostBusiness } from '@/types/social';
+import type { Post, PostBusiness, PostEvent } from '@/types/social';
 
-/** The shop a business post is for, with Order when it is a print shop taking orders now. */
-function BusinessLine({ business }: { business: PostBusiness }) {
+/** The business a post is for, opening its page. Order when it is a print shop taking orders now, else what its page is for. */
+function BusinessLine({ business, action }: { business: PostBusiness; action: boolean }) {
   const router = useRouter();
-  const pod = business.module === 'pod';
+  const listing = listingOf(business);
   return (
     <View style={styles.business}>
       <Pressable
-        accessibilityRole={pod ? 'link' : undefined}
-        accessibilityLabel={pod ? `Open ${business.name}` : business.name}
-        disabled={!pod}
+        accessibilityRole={listing ? 'link' : undefined}
+        accessibilityLabel={listing ? `Open ${business.name}` : business.name}
+        disabled={!listing}
         style={styles.businessName}
-        onPress={() => router.push({ pathname: '/(customer)/pod/shop/[id]', params: { id: business.id } })}
+        onPress={() => listing && router.push(listing.href)}
       >
         <Ionicons name="storefront-outline" size={16} color={Brand.primarySoft} />
         <Text style={styles.businessText} numberOfLines={1}>
@@ -46,7 +47,50 @@ function BusinessLine({ business }: { business: PostBusiness }) {
           <Ionicons name="print-outline" size={16} color={Brand.onAction} />
           <Text style={styles.orderText}>Order</Text>
         </Pressable>
+      ) : listing && action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${listing.action}, ${business.name}`}
+          style={[styles.order, styles.plain]}
+          onPress={() => {
+            Feedback.press();
+            router.push(listing.href);
+          }}
+        >
+          <Text style={styles.plainText}>{listing.action}</Text>
+        </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** The event a post links to: Get tickets while it is on sale, else where it stands. */
+function EventLine({ event }: { event: PostEvent }) {
+  const router = useRouter();
+  const open = () => router.push({ pathname: '/(customer)/events/[id]', params: { id: event.id } });
+  return (
+    <View style={styles.business}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Open ${event.title}`} style={styles.businessName} onPress={open}>
+        <Ionicons name="calendar-outline" size={16} color={Brand.primarySoft} />
+        <Text style={styles.businessText} numberOfLines={1}>
+          {event.title}
+        </Text>
+      </Pressable>
+      {event.status === 'open' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Get tickets for ${event.title}`}
+          style={styles.order}
+          onPress={() => {
+            Feedback.press();
+            open();
+          }}
+        >
+          <Text style={styles.orderText}>Get tickets</Text>
+        </Pressable>
+      ) : (
+        <Badge label={EVENT_STATUS[event.status]} tone={event.status === 'cancelled' ? 'error' : 'neutral'} />
+      )}
     </View>
   );
 }
@@ -88,6 +132,7 @@ function Action({ icon, label, color = Brand.textMuted, accessibilityLabel, onPr
 
 /** One feed post: author row, text, photos, and like / comment / share / save actions. Memoised for long lists. */
 export const PostCard = memo(function PostCard({ post, onLike, onSave, onOpenComments, onOpenMenu, onOpenAuthor }: PostCardProps) {
+  const router = useRouter();
   const [sharing, setSharing] = useState(false);
   const share = () => {
     setSharing(false);
@@ -122,6 +167,20 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onOpenCom
         </Pressable>
       </View>
 
+      {post.community ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${post.community.name}`}
+          hitSlop={8}
+          style={styles.community}
+          onPress={() => router.push({ pathname: '/(customer)/community/[id]', params: { id: post.community!.id } })}
+        >
+          <Ionicons name="people-outline" size={16} color={Brand.primarySoft} />
+          <Text style={styles.communityText} numberOfLines={1}>
+            {post.community.name}
+          </Text>
+        </Pressable>
+      ) : null}
       {post.announcement || post.visibility === 'members' ? (
         <View style={styles.tags}>
           {post.announcement ? <Badge label="Announcement" tone="accent" /> : null}
@@ -130,7 +189,8 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onOpenCom
       ) : null}
       {post.text ? <PostText text={post.text} style={styles.text} /> : null}
       <PostImages photos={post.photos} onDoubleTap={() => !post.likedByMe && onLike(post)} />
-      {post.business ? <BusinessLine business={post.business} /> : null}
+      {post.business ? <BusinessLine business={post.business} action={!post.event} /> : null}
+      {post.event ? <EventLine event={post.event} /> : null}
 
       <View style={styles.actions}>
         <Action
@@ -165,6 +225,10 @@ const styles = StyleSheet.create({
   meta: { ...Typography.caption, color: Brand.textMuted },
   text: { ...Typography.body, color: Brand.text },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: -Spacing.one },
+  community: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start', maxWidth: '100%' },
+  communityText: { ...Typography.caption, fontFamily: Typography.bodyStrong.fontFamily, color: Brand.primarySoft, flexShrink: 1 },
+  plain: { backgroundColor: Brand.surfaceAlt },
+  plainText: { ...Typography.bodyStrong, color: Brand.text },
   business: {
     flexDirection: 'row',
     alignItems: 'center',

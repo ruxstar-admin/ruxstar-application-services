@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
+import { MyCommunities } from '@/features/communities/components/MyCommunities';
 import { PostCard } from '@/features/social/components/PostCard';
 import { usePostActions } from '@/features/social/hooks/use-post-actions';
 import { usePostMenu } from '@/features/social/hooks/use-post-menu';
@@ -24,7 +25,8 @@ const END_REACHED_THRESHOLD = 0.6;
 const TABS = [
   { key: 'for_you', label: 'For you' },
   { key: 'following', label: 'Following' },
-] as const satisfies readonly { key: FeedTab; label: string }[];
+  { key: 'communities', label: 'Communities' },
+] as const satisfies readonly { key: FeedTab | 'communities'; label: string }[];
 
 function FeedSkeleton() {
   return (
@@ -44,6 +46,7 @@ export function FeedScreen() {
   const router = useRouter();
   const token = useAuthToken();
   const [tab, setTab] = useState<FeedTab>('for_you');
+  const [communities, setCommunities] = useState(false);
   const feed = usePaginated((cursor) => SocialService.feed(token, tab, cursor));
   const { setItems } = feed;
   const items = useLatestPosts(feed.items, feed.loadedAt);
@@ -128,9 +131,10 @@ export function FeedScreen() {
       <View style={styles.tabs}>
         <SegmentedTabs
           options={TABS}
-          value={tab}
+          value={communities ? 'communities' : tab}
           onChange={(next) => {
-            if (next === tab) return;
+            setCommunities(next === 'communities');
+            if (next === 'communities' || next === tab) return;
             setTab(next);
             feed.retry();
             listRef.current?.scrollToOffset({ offset: 0, animated: false });
@@ -138,7 +142,9 @@ export function FeedScreen() {
         />
       </View>
 
-      {feed.loading ? (
+      {communities ? (
+        <MyCommunities />
+      ) : feed.loading ? (
         <FeedSkeleton />
       ) : feed.error && items.length === 0 ? (
         <EmptyState icon="cloud-offline-outline" title="Could not load your feed" message="Check your connection and try again." actionLabel="Try again" onAction={feed.retry} />
@@ -155,7 +161,7 @@ export function FeedScreen() {
           refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.refresh} tintColor={Brand.primarySoft} />}
           ListEmptyComponent={
             tab === 'following' ? (
-              <EmptyState icon="people-outline" title="No one to show yet" message="Follow people and their posts show up here, newest first." />
+              <EmptyState icon="people-outline" title="No one to show yet" message="Follow people or join communities, and their posts show up here, newest first." />
             ) : (
               <EmptyState icon="newspaper-outline" title="Nothing here yet" message="Be the first to post something." />
             )
@@ -165,17 +171,19 @@ export function FeedScreen() {
         />
       )}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Create post"
-        style={styles.fab}
-        onPress={() => {
-          Feedback.press();
-          router.push('/(customer)/create-post');
-        }}
-      >
-        <Ionicons name="add" size={28} color={Brand.onAction} />
-      </Pressable>
+      {communities ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Create post"
+          style={styles.fab}
+          onPress={() => {
+            Feedback.press();
+            router.push('/(customer)/create-post');
+          }}
+        >
+          <Ionicons name="add" size={28} color={Brand.onAction} />
+        </Pressable>
+      )}
 
       {sheets}
     </SafeAreaView>

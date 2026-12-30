@@ -30,7 +30,7 @@ export const fieldsText = (fields: string[]) => fields.map((f) => FIELD_LABEL[f 
 
 /** The last moment of a day in India, as the API takes it. */
 export const endOfDay = (day: string) => new Date(`${day}T23:59:59+05:30`).toISOString();
-const dayIn = (iso: string | null) => (iso ? todayInIndia(Date.parse(iso)) : '');
+export const dayIn = (iso: string | null) => (iso ? todayInIndia(Date.parse(iso)) : '');
 
 export interface JoinDraft {
   rollNo: string;

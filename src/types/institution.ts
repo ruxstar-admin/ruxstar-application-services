@@ -343,7 +343,7 @@ export interface Statement extends StatementMonth {
 }
 
 export type AmbassadorPosition = 'campus_lead' | 'community_lead' | 'content_creator' | 'business_lead' | 'event_lead';
-/** `applied` waits for Ruxstar; `ended` when they stopped being a linked student. */
+/** `applied` waits for the college; `ended` when they stopped being a linked student. */
 export type AmbassadorStatus = 'applied' | 'approved' | 'rejected' | 'withdrawn' | 'removed' | 'ended';
 
 /** One of a verified college's campus ambassadors; one person per position. */
@@ -352,15 +352,18 @@ export interface Ambassador {
   user: InstitutionPerson;
 }
 
-/** A linked student's application to be a campus ambassador, backed by its representatives and decided by Ruxstar. */
+/** A linked student's application to be a campus ambassador, decided by its representatives, or a student they picked. */
 export interface AmbassadorApplication {
   id: string;
   position: AmbassadorPosition;
   user: InstitutionPerson;
+  /** Empty when the college picked them. */
   pitch: string;
+  /** The last moment of their term; null without one. */
+  termEndsAt?: string | null;
   status: AmbassadorStatus;
   endorsements: { user: InstitutionPerson; at: string }[];
-  /** Ruxstar's reason for turning it down or removing them. */
+  /** The reason for turning it down or removing them. */
   reason: string | null;
   decidedAt: string | null;
   endedAt: string | null;

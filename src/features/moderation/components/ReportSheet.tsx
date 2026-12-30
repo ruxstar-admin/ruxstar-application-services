@@ -37,11 +37,13 @@ function ReportFlow<R extends string>({
 }: Omit<ReportSheetProps<R>, 'visible' | 'title' | 'reasons'> & { reasons: readonly { key: R; label: string }[] }) {
   const [step, setStep] = useState<Step>('reason');
   const [busy, setBusy] = useState(false);
+  const [reference, setReference] = useState<string | null>(null);
 
   const send = async (reason: R) => {
     setBusy(true);
     try {
-      await onReport(reason);
+      const sent = (await onReport(reason)) as { reference?: string } | undefined;
+      setReference(sent?.reference ?? null);
       Feedback.success();
       setStep('done');
     } catch (err) {
@@ -73,7 +75,7 @@ function ReportFlow<R extends string>({
           <Ionicons name="checkmark" size={24} color={Brand.text} />
         </View>
         <Text style={styles.doneTitle}>Thanks for telling us</Text>
-        <Text style={styles.note}>The Ruxstar team will take a look.</Text>
+        <Text style={styles.note}>{`The Ruxstar team will take a look.${reference ? ` Your report number is ${reference}.` : ''}`}</Text>
         {onBlock ? <PrimaryButton label={`Also block ${subject}`} variant="outline" onPress={blockToo} loading={busy} /> : null}
         <PrimaryButton label="Done" onPress={onClose} disabled={busy} />
       </>

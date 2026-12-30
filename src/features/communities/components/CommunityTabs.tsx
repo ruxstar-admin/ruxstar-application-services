@@ -208,7 +208,7 @@ export function AboutTab({ community, header, onRefresh }: TabProps) {
               <ListRow
                 icon="star-outline"
                 title={community.ambassadors.length ? 'All ambassador positions' : 'No ambassadors yet'}
-                subtitle={college.me.representative === 'verified' ? 'Applications for you to back' : 'Apply, or see your application'}
+                subtitle={college.me.representative === 'verified' ? 'Approve applications, or pick a student' : 'Apply, or see your application'}
                 onPress={() => router.push({ pathname: '/(customer)/community/college/[id]/ambassadors', params: { id: college.institutionId } })}
               />
             ) : !community.ambassadors.length ? (

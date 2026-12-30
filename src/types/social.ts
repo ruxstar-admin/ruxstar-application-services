@@ -35,7 +35,21 @@ export interface PostBusiness {
   name: string;
   module: string;
   orderable: boolean;
+  /** Its public page in its module while people can open it; null when closed or it has several. */
+  listing?: string | null;
 }
+
+/** The event a business or community post links to. */
+export interface PostEvent {
+  id: string;
+  title: string;
+  startsAt: string;
+  status: 'open' | 'sold_out' | 'ended' | 'cancelled';
+}
+
+/** The kinds of phone alert someone can turn off. Orders are always on. */
+export type AlertKind = 'community' | 'messages' | 'offers';
+export type AlertPreferences = Record<AlertKind, boolean> & { orders: true };
 
 export type FeedTab = 'for_you' | 'following';
 
@@ -58,6 +72,9 @@ export interface Post {
   mine: boolean;
   /** The community it was posted in; null for the feed. */
   communityId: string | null;
+  /** That community's name, for the line above the post. */
+  community?: { id: string; name: string } | null;
+  event?: PostEvent | null;
   visibility: PostVisibility;
   /** Pinned by the community's admins: it shows under Announcements and its members were told. */
   announcement: boolean;

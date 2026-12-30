@@ -168,6 +168,8 @@ export interface ReportCase {
   } | null;
   status: ReportStatus;
   reports: number;
+  /** What reporters were given to quote to support, up to 20. */
+  references?: string[];
   reasons: Record<ReportReason, number>;
   firstAt: string;
   lastAt: string;
@@ -184,6 +186,8 @@ export interface PersonCase {
   user: { id: string; name: string; username: string; avatarUrl: string | null; status: AccountStatus } | null;
   status: ReportStatus;
   reports: number;
+  /** What reporters were given to quote to support, up to 20. */
+  references?: string[];
   reasons: Record<PersonReportReason, number>;
   /** What reporters wrote, newest first, up to 5. */
   notes: string[];

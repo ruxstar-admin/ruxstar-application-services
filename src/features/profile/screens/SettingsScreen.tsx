@@ -92,6 +92,7 @@ export function SettingsScreen() {
           onValueChange={() => void changePush()}
         />
       ) : null}
+      <ListRow icon="options-outline" title="Phone alerts" subtitle="Community updates, messages and offers" onPress={() => router.push('/(customer)/settings/alerts')} />
       <ToggleRow
         icon="radio-button-on-outline"
         title="Show activity status"

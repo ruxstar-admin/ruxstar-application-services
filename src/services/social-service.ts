@@ -1,6 +1,8 @@
 import { notificationLink, type NotificationScreen } from '@/features/social/lib/notification-target';
 import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPostBytes, apiPut } from '@/lib/api-client';
 import type {
+  AlertKind,
+  AlertPreferences,
   AppNotification,
   Author,
   Comment,
@@ -9,6 +11,7 @@ import type {
   Person,
   Post,
   PostBusiness,
+  PostEvent,
   PostKind,
   PostPhoto,
   PostVisibility,
@@ -40,6 +43,8 @@ export interface ApiPost {
   savedByMe: boolean;
   mine: boolean;
   communityId: string | null;
+  community?: { id: string; name: string } | null;
+  event?: PostEvent | null;
   visibility: PostVisibility;
   announcement: boolean;
 }
@@ -65,6 +70,8 @@ interface ApiNotification {
 }
 
 type Done = { done: true };
+/** A report's reference, to quote to support. */
+type Reported = Done & { reference?: string };
 
 export const toAuthor = (a: ApiAuthor): Author => ({
   id: a.id,
@@ -126,12 +133,12 @@ export const SocialService = {
     apiPostBytes<PostPhoto & { id: string }>('/v1/social/media', { data: jpeg, type: 'image/jpeg' }, token),
   /**
    * `businessId` says which business a business post is for; needed when the vendor has more than one.
-   * `communityId` posts into a community, where only its admins and granted posters may post; it shows only there. In one,
+   * `communityId` posts into a community, where only its admins and granted posters may post; it shows there and in its members' feeds. In one,
    * `visibility: members` keeps it for its members, and its admins can post it as an `announcement`, which tells its members.
    */
   createPost: async (
     token: string,
-    post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string; visibility?: PostVisibility; announcement?: boolean },
+    post: { text: string; mediaIds: string[]; kind: PostKind; businessId?: string; communityId?: string; visibility?: PostVisibility; announcement?: boolean; eventId?: string },
   ) => toPost(await apiPost<ApiPost>('/v1/social/posts', post, token)),
   /** `visibility` only for a community post. */
   updatePost: async (token: string, id: string, text: string, visibility?: PostVisibility) =>
@@ -149,7 +156,7 @@ export const SocialService = {
     type SaveState = { savedByMe: boolean };
     return saved ? apiPut<SaveState>(`${path(id)}/save`, token) : apiDelete<SaveState>(`${path(id)}/save`, token);
   },
-  reportPost: (token: string, id: string, reason: ReportReason) => apiPost<Done>(`${path(id)}/report`, { reason }, token),
+  reportPost: (token: string, id: string, reason: ReportReason) => apiPost<Reported>(`${path(id)}/report`, { reason }, token),
 
   comments: (token: string, id: string, cursor?: string) => mapPage(apiGetPage<ApiComment>(`${path(id)}/comments`, token, { cursor }), toComment),
   addComment: async (token: string, id: string, text: string) => toComment(await apiPost<ApiComment>(`${path(id)}/comments`, { text }, token)),
@@ -165,7 +172,11 @@ export const SocialService = {
   /** Both of you stop seeing each other, and follows both ways end. They aren't told. */
   block: (token: string, id: string, on: boolean) => (on ? apiPut<Relation>(`${user(id)}/block`, token) : apiDelete<Relation>(`${user(id)}/block`, token)),
   blocked: (token: string, cursor?: string) => mapPage(apiGetPage<ApiPerson>('/v1/social/blocks', token, { cursor }), toPerson),
-  reportUser: (token: string, id: string, reason: UserReportReason) => apiPost<Done>(`${user(id)}/report`, { reason }, token),
+  reportUser: (token: string, id: string, reason: UserReportReason) => apiPost<Reported>(`${user(id)}/report`, { reason }, token),
+
+  /** Which phone alerts someone gets. Everything still shows under Notifications. */
+  alertPreferences: (token: string) => apiGet<AlertPreferences>('/v1/notifications/preferences', token),
+  setAlert: (token: string, kind: AlertKind, on: boolean) => apiPatch<AlertPreferences>('/v1/notifications/preferences', { [kind]: on }, token),
 
   notifications: (token: string, cursor?: string) =>
     mapPage(apiGetPage<ApiNotification>('/v1/notifications', token, { cursor }), toNotification),

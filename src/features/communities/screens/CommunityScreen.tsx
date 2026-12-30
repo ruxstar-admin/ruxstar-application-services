@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary';
+import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
@@ -15,7 +16,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextLink } from '@/components/ui/TextLink';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
-import { Notice } from '@/features/coaching/components/Parts';
+import { Notice, Section } from '@/features/coaching/components/Parts';
 import { CommunityAvatar } from '@/features/communities/components/CommunityRow';
 import { AboutTab, ClubsTab, EventsTab, ManageTab } from '@/features/communities/components/CommunityTabs';
 import {
@@ -31,6 +32,7 @@ import {
   type CommunityTab,
 } from '@/features/communities/lib/roles';
 import { OpenRequest } from '@/features/institutions/components/OpenRequest';
+import { POSITION_LABEL } from '@/features/institutions/lib/ambassadors';
 import { turnedDownText } from '@/features/institutions/lib/institution';
 import { ShopCover } from '@/features/pod/components/ShopCover';
 import { PostCard } from '@/features/social/components/PostCard';
@@ -50,6 +52,40 @@ import type { Community } from '@/types/community';
 import type { Post } from '@/types/social';
 
 const COVER_WIDTH = 720;
+
+/** The faces of a college or club, right under its profile: its campus ambassadors, or its admins. */
+function RunBy({ community }: { community: Community }) {
+  const router = useRouter();
+  const people =
+    community.kind === 'club'
+      ? (community.admins ?? []).map((user) => ({ user, role: 'Admin' }))
+      : community.ambassadors.map((a) => ({ user: a.user, role: POSITION_LABEL[a.position] }));
+  if (!people.length) return null;
+  return (
+    <View>
+      <Section title={community.kind === 'club' ? 'Club admins' : 'Campus ambassadors'} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.faces}>
+        {people.map(({ user, role }) => (
+          <Pressable
+            key={`${user.id}-${role}`}
+            accessibilityRole="link"
+            accessibilityLabel={`${user.name}, ${role}`}
+            style={styles.face}
+            onPress={() => router.push({ pathname: '/(customer)/user/[id]', params: { id: user.username ?? user.id } })}
+          >
+            <Avatar name={user.name} uri={user.avatarUrl ?? undefined} size={52} />
+            <Text style={styles.faceName} numberOfLines={1}>
+              {user.name}
+            </Text>
+            <Text style={styles.faceRole} numberOfLines={1}>
+              {role}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
 
 /**
  * A community: joining (or asking a college to take you), its posts, events, clubs and about, and for a college's
@@ -180,8 +216,23 @@ export function CommunityScreen() {
             <Text style={styles.link}>A club of {community.parent.name}</Text>
           </Pressable>
         ) : null}
+        {community.college?.address ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${community.college.address}. Open in maps`}
+            hitSlop={8}
+            onPress={() =>
+              Linking.openURL(
+                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${community.name}, ${community.college!.address}`)}`,
+              ).catch(() => undefined)
+            }
+          >
+            <Text style={styles.link}>{community.college.address}</Text>
+          </Pressable>
+        ) : null}
         {community.myRole ? <Badge label={ROLE_LABEL[community.myRole]} tone={community.myRole === 'member' ? 'neutral' : 'accent'} /> : null}
       </View>
+      <RunBy community={community} />
       <Place community={community} busy={busy} onJoin={join} onTakeBack={() => setLeaving(true)} />
       {failure && !leaving ? <ErrorBanner message={failure} /> : null}
       {tabs.length > 1 ? (
@@ -394,6 +445,10 @@ function Place({ community, busy, onJoin, onTakeBack }: { community: Community; 
 }
 
 const styles = StyleSheet.create({
+  faces: { gap: Spacing.three, paddingVertical: Spacing.two },
+  face: { width: 104, alignItems: 'center', gap: 2 },
+  faceName: { ...Typography.caption, fontFamily: Typography.bodyStrong.fontFamily, color: Brand.text, textAlign: 'center' },
+  faceRole: { ...Typography.caption, color: Brand.textMuted, textAlign: 'center' },
   container: { flex: 1, backgroundColor: Brand.bg },
   headerBar: { paddingHorizontal: Spacing.three },
   top: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.two, paddingBottom: Spacing.three },
