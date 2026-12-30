@@ -1,6 +1,6 @@
 import { customerTerms, percentOf, vendorSummary, vendorTerms } from '../terms';
 
-const terms = { commissionBps: 1000, platformFee: 500, acceptHours: 6, reportHours: 48, filesDays: 30, refundDays: 7, payoutFee: 590, minPayout: 10_000 };
+const terms = { commissionBps: 1000, platformFee: 500, acceptHours: 6, reportHours: 48, filesDays: 7, shopFilesHours: 24, refundDays: 7, payoutFee: 590, minPayout: 10_000 };
 
 describe('payment terms', () => {
   it('writes the commission as a percent', () => {
@@ -29,7 +29,7 @@ describe('payment terms', () => {
       'Accept an order within': '6 hours',
       "You're paid": '48 hours after delivery',
       Withdrawals: 'From ₹100, ₹5.90 each',
-      'Print files': 'Kept 30 days after delivery',
+      'Print files': 'You can open them for 24 hours after delivery',
     });
     expect(vendorSummary({ ...terms, platformFee: 0 }).find((r) => r.label === 'Platform fee')?.value).toBe('None');
   });

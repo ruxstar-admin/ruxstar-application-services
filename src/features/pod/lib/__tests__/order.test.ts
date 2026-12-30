@@ -19,16 +19,18 @@ describe('filesKept', () => {
   const now = Date.parse('2026-11-14T12:00:00Z');
   const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60_000).toISOString();
 
-  it('keeps files while the order is open and for 30 days after delivery', () => {
-    expect(filesKept({ status: 'printing', deliveredAt: null }, now)).toBe(true);
-    expect(filesKept({ status: 'delivered', deliveredAt: daysAgo(29) }, now)).toBe(true);
-    expect(filesKept({ status: 'delivered', deliveredAt: daysAgo(31) }, now)).toBe(false);
+  it('keeps files while the order is open, then 7 days after delivery for the customer and 24 hours for the shop', () => {
+    for (const who of ['customer', 'shop'] as const) expect(filesKept({ status: 'printing', deliveredAt: null }, who, now)).toBe(true);
+    expect(filesKept({ status: 'delivered', deliveredAt: daysAgo(6) }, 'customer', now)).toBe(true);
+    expect(filesKept({ status: 'delivered', deliveredAt: daysAgo(8) }, 'customer', now)).toBe(false);
+    expect(filesKept({ status: 'delivered', deliveredAt: daysAgo(0.9) }, 'shop', now)).toBe(true);
+    expect(filesKept({ status: 'delivered', deliveredAt: daysAgo(1.1) }, 'shop', now)).toBe(false);
   });
 
   it('drops them once the order is turned down, cancelled or refunded', () => {
-    expect(filesKept({ status: 'rejected', deliveredAt: null }, now)).toBe(false);
-    expect(filesKept({ status: 'cancelled', deliveredAt: null }, now)).toBe(false);
-    expect(filesKept({ status: 'refunded', deliveredAt: daysAgo(1) }, now)).toBe(false);
+    expect(filesKept({ status: 'rejected', deliveredAt: null }, 'customer', now)).toBe(false);
+    expect(filesKept({ status: 'cancelled', deliveredAt: null }, 'customer', now)).toBe(false);
+    expect(filesKept({ status: 'refunded', deliveredAt: daysAgo(1) }, 'customer', now)).toBe(false);
   });
 });
 

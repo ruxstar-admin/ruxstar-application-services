@@ -516,7 +516,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       ) : null}
 
       {terms.data ? (
-        <Text style={styles.faint}>{`Files are deleted ${terms.data.filesDays} days after delivery, or soon after an order is cancelled. A file you upload and don't order is deleted after 24 hours.`}</Text>
+        <Text style={styles.faint}>{`The shop can open your files for ${terms.data.shopFilesHours} hours after delivery, and you can for ${terms.data.filesDays} days. Then they're deleted, or soon after an order is cancelled. A file you upload and don't order is deleted after 24 hours.`}</Text>
       ) : null}
 
       {shop.pickup ? (

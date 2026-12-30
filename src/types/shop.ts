@@ -94,6 +94,7 @@ export interface PodTerms {
   acceptHours: number;
   reportHours: number;
   filesDays: number;
+  shopFilesHours: number;
   refundDays: number;
   payoutFee: number;
   minPayout: number;

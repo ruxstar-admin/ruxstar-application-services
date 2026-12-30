@@ -300,9 +300,9 @@ function OrderDetails({ order, onChanged }: { order: Order; onChanged: (order?: 
         {order.note ? <Text style={styles.muted}>{`Note: ${order.note}`}</Text> : null}
       </View>
       {order.files.map((file) => (
-        <FileRow key={file.id} file={file} onOpen={filesKept(order) ? () => openFile(file) : undefined} />
+        <FileRow key={file.id} file={file} onOpen={filesKept(order, 'customer') ? () => openFile(file) : undefined} />
       ))}
-      {!filesKept(order) && order.status === 'delivered' ? <Text style={styles.muted}>Files are kept for 30 days after delivery.</Text> : null}
+      {!filesKept(order, 'customer') && order.status === 'delivered' ? <Text style={styles.muted}>Files are kept for 7 days after delivery.</Text> : null}
 
       <Text style={styles.section}>{order.method === 'pickup' ? 'Collect from' : 'Deliver to'}</Text>
       <View style={styles.card}>
