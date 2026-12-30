@@ -46,6 +46,8 @@ export interface ShopProduct {
   extras: { option: string; value: string; price: number }[];
   tiers: { from: number; unitPrice: number }[];
   options: { option: string; values: string[] }[];
+  /** The customer may get a choice of couriers. */
+  byCourier?: boolean;
 }
 
 /** GET /v1/pod/shops/{id}: the public shop page. No phone, and a street address only when it offers pickup. */

@@ -92,6 +92,8 @@ export interface OrderChoice {
   /** Any case. The API checks it and takes it off the items. */
   couponCode?: string;
   address?: QuoteAddress;
+  /** On a quote, for products with `byCourier`: the courier picked, or null for the recommended one. */
+  courier?: number | null;
   /** Delivery when left out. Pickup only at shops with `pickup`; it has no delivery charge. */
   method?: 'delivery' | 'pickup';
 }
@@ -193,7 +195,21 @@ export interface DeliveryOptions {
 
 export type AssignChoice = { carrier: 'team'; placeId: string } | { carrier: 'partner' };
 
+/** A courier company the customer can pick. `charge` is then the delivery fee; `due` is YYYY-MM-DD, printing included. */
+export interface CourierChoice {
+  id: number;
+  name: string;
+  charge: number;
+  due: string | null;
+  labels: string[];
+  why: string;
+}
+
 export interface Quote extends OrderPrice {
+  /** Only when the order goes by courier and the quote asked for them. */
+  couriers?: CourierChoice[];
+  /** The one in the price. */
+  courier?: number;
   pages: number;
   minOrder: number;
   turnaroundDays: number;
@@ -238,6 +254,8 @@ export interface Order {
   readyBy: string | null;
   /** The shop needed longer: the date it first promised, and why. */
   readyMoved?: { from: string; reason: string; at: string } | null;
+  /** The courier company the customer picked and paid for; `courier` is the one that took it. */
+  pickedCourier?: { name: string; charge: number; due: string | null };
   deliveredAt: string | null;
   /** The customer can report a problem now: within 48 hours of delivery, or once it is late. */
   canReport: boolean;

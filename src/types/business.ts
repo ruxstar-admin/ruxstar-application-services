@@ -112,6 +112,8 @@ export interface PodPrice {
   /** What customers can choose, by option, once the shop has set it. */
   offered?: PodOffered[];
   tiers: PodTier[];
+  /** Packed weight of one unit (or page), in grams. */
+  unitGrams?: number | null;
 }
 
 export interface PodSetup {
@@ -213,6 +215,7 @@ export interface PodPriceInput {
   extras?: PodExtra[];
   offered?: PodOffered[];
   tiers?: PodTier[];
+  unitGrams?: number | null;
 }
 
 /** PATCH /v1/vendor/businesses/{id}/pod. `prices` replaces the prices of the products it names. */

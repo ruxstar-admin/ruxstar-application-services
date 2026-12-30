@@ -15,6 +15,7 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Brand, Radius, Spacing, Typography } from '@/constants/theme';
 import { CheckoutCoupons } from '@/features/coupons/components/CheckoutCoupons';
 import { AddressFields, addressErrors, contactErrors, usePrefilledAddress } from '@/features/pod/components/AddressFields';
+import { CourierChoices } from '@/features/pod/components/CourierChoices';
 import { cleanAddress } from '@/features/pod/lib/address';
 import { OrderPriceList } from '@/features/pod/components/OrderPriceList';
 import { PaymentTerms } from '@/features/pod/components/PaymentTerms';
@@ -119,6 +120,10 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const pickup = method === 'pickup' ? shop.pickup : null;
   const [note, setNote] = useState('');
   const [couponCode, setCouponCode] = useState<string | null>(null);
+  /** Null is the recommended one. */
+  const [courierId, setCourierId] = useState<number | null>(null);
+  /** Goes up when the price has to be asked again for the same choices. */
+  const [asked, setAsked] = useState(0);
   const [priced, setPriced] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -148,18 +153,23 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
   const findable = !!address.point || (/^[1-9]\d{5}$/.test(address.pincode) && address.line.trim().length >= 5);
   const gate = address.landmark?.trim();
   const drop = byDistance && findable ? { line: address.line.trim(), city: address.city.trim(), pincode: address.pincode, ...(gate ? { landmark: gate } : {}), point: address.point ?? null } : undefined;
-  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pageRanges, pages, couponCode, drop, method]);
+  // Outside the Ruxstar area some products go by a courier company the customer picks; the pincode is enough to ask.
+  const byCourier = !pickup && !!product.byCourier;
+  const goesTo = drop ?? (byCourier && /^[1-9]\d{5}$/.test(address.pincode) ? { city: address.city.trim() || undefined, pincode: address.pincode } : undefined);
+  const courier = byCourier ? courierId : undefined;
+  const choiceKey = JSON.stringify([token, productId, options, customSize, colour, qty, fileIds, pageRanges, pages, couponCode, goesTo, method, courier, asked]);
   const priceable = !rangeError && !missing && !sizeMissing && !pagesError && qty >= 1 && !(perPage && !colour);
   const current = priceable && priced?.key === choiceKey ? priced : null;
   const quote = current?.quote ?? null;
   const quoteError = current?.error ?? null;
   /** The offers stay on screen while a new price loads, so the list doesn't jump. */
   const offers = priceable ? (priced?.quote?.offers ?? null) : null;
+  const couriers = priceable && byCourier && goesTo && !quoteError ? (priced?.quote?.couriers ?? null) : null;
   useEffect(() => {
     if (!priceable) return;
     let live = true;
     const timer = setTimeout(() => {
-      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pageRanges, pages, couponCode: couponCode ?? undefined, address: drop, method })
+      OrderService.quote(token, { shopId: shop.id, product: productId, options, customSize, colour, quantity: qty, fileIds, pageRanges, pages, couponCode: couponCode ?? undefined, address: goesTo, method, courier })
         .then((q) => live && setPriced({ key: choiceKey, quote: q, error: null }))
         .catch((err) => live && setPriced({ key: choiceKey, quote: null, error: messageOf(err) }));
     }, QUOTE_DELAY_MS);
@@ -228,6 +238,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
     }
     setPlacing(true);
     setError(null);
+    const picked = quote.couriers?.find((c) => c.id === quote.courier);
     const body = {
       shopId: shop.id,
       product: productId,
@@ -240,6 +251,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
       ...(pickup ? { method, contact: { name: address.name.trim(), phone: address.phone } } : { address: cleanAddress(address) }),
       note: note.trim() || undefined,
       couponCode: quote?.coupon?.code,
+      courier: picked && { id: picked.id, charge: picked.charge, due: picked.due },
       returnTo: checkoutReturn(),
     };
     try {
@@ -254,6 +266,7 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         setCouponCode(null);
         setError(`${err.message} We took the coupon off. Check the new total and place the order again.`);
       } else {
+        if (picked && err instanceof ApiError && err.code === 'CONFLICT') setAsked((n) => n + 1);
         setError(messageOf(err));
       }
       Feedback.error();
@@ -485,6 +498,8 @@ function OrderForm({ shop, initialProduct }: { shop: Shop; initialProduct?: stri
         cityError={cityOk ? undefined : `${shop.name} delivers to ${shop.cities.map(titleCase).join(', ') || shop.city} only`}
       />
       <InputField label="Note for the shop" value={note} onChangeText={setNote} maxLength={500} multiline showCount placeholder="Optional: colours, placement, deadline…" />
+
+      {couriers?.length ? <CourierChoices couriers={couriers} value={quote?.courier ?? courierId} onChange={setCourierId} /> : null}
 
       {priceable ? (
         <>

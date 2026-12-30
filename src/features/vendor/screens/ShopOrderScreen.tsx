@@ -26,6 +26,7 @@ import { ReadyDate } from '@/features/vendor/components/ReadyDate';
 import { ParcelSheet } from '@/features/vendor/components/Sending';
 import { money } from '@/features/vendor/lib/pod';
 import { useAsyncResource } from '@/hooks/use-async-resource';
+import { pickedText } from '@/features/pod/lib/courier-choice';
 import { CourierCard } from '@/features/pod/components/CourierCard';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { IdempotentAttempt, keepIdempotencyKey, newIdempotencyKey, type WriteOptions } from '@/lib/api-client';
@@ -240,6 +241,7 @@ export function ShopOrderDetails<T extends ShopOrder | TeamOrder>({ order, desk,
       ) : null}
 
       <ReadyDate order={order} delay={desk.delay} canManage={can('orders.move')} onChanged={onChanged} />
+      {pickedText(order, true) ? <Text style={styles.muted}>{pickedText(order, true)}</Text> : null}
       {order.courier && (order.status === 'out_for_delivery' || order.status === 'delivered') ? <CourierCard courier={order.courier} delivered={order.status === 'delivered'} /> : null}
       {order.method !== 'pickup' ? <DeliverySection order={order} desk={desk} canManage={can('orders.move')} onChanged={onChanged} /> : null}
 
