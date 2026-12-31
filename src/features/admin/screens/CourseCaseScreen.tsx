@@ -19,6 +19,7 @@ import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { VendorCourse } from '@/types/coaching';
 import { useCan } from '../access';
+import { ClassAttendance } from '../components/ClassAttendance';
 import { Card, Fact, Facts, Note, ReasonSheet, consoleStyles, errorText } from '../components/parts';
 import { shortDate } from '../labels';
 
@@ -137,6 +138,8 @@ export function CourseCaseScreen({ id }: { id: string }) {
                 {b.cancelReason ? <Text style={consoleStyles.muted}>{`Cancelled: ${b.cancelReason}`}</Text> : null}
               </Card>
             ))}
+
+            {course.batches.length ? <ClassAttendance courseId={course.id} /> : null}
 
             {course.description ? (
               <Card>

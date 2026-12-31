@@ -411,3 +411,9 @@ export interface ConsoleSport {
   active: boolean;
   order: number;
 }
+
+/** Seven days of a ground's slots, for the console. */
+export interface Occupancy {
+  from: string;
+  days: { date: string; slots: number; booked: number; blocked: number; arrived: number; noShow: number }[];
+}

@@ -461,3 +461,15 @@ export interface LinkMaterialBody {
   /** Owner only: for every batch of the course. */
   wholeCourse?: boolean;
 }
+
+/** A class that has started, for the console. */
+export interface ConsoleClass {
+  id: string;
+  batch: { id: string; name: string };
+  startsAt: string;
+  endsAt: string;
+  status: 'held' | 'cancelled';
+  marked: boolean;
+  present: number;
+  students: number;
+}

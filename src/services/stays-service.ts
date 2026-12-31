@@ -7,6 +7,9 @@ import type {
   ConsolePropertyDetail,
   ConsolePropertyFilter,
   ConsoleReservation,
+  Complaint,
+  ComplaintStatus,
+  ComplaintTopic,
   DeskProperty,
   DeskReservation,
   DeskReservationsView,
@@ -67,6 +70,10 @@ export const StaysService = {
     apiPost<StayReservation>(`/v1/stays/orders/${id(reservationId)}/objection`, { reason }, token, options),
   withdrawObjection: (token: string, reservationId: string, options: WriteOptions) =>
     apiDelete<StayReservation>(`/v1/stays/orders/${id(reservationId)}/objection`, token, undefined, options),
+  /** Newest first. The property reads and answers them. */
+  complaints: (token: string, reservationId: string) => apiGetPage<Complaint>(`/v1/stays/orders/${id(reservationId)}/complaints`, token).then((p) => p.items),
+  complain: (token: string, reservationId: string, body: { topic: ComplaintTopic; text: string }, options: WriteOptions) =>
+    apiPost<Complaint>(`/v1/stays/orders/${id(reservationId)}/complaints`, { ...body }, token, options),
   /** Leave out `on` for the earliest day the notice period allows. */
   giveNotice: (token: string, reservationId: string, on: string | undefined, options: WriteOptions) =>
     apiPost<StayReservation>(`/v1/stays/orders/${id(reservationId)}/notice`, on ? { on } : {}, token, options),
@@ -104,6 +111,11 @@ export const StaysDeskService = {
     apiGetPage<DeskReservation>(`/v1/stays/desk/properties/${id(propertyId)}/reservations`, token, { view, cursor }),
   tenants: (token: string, propertyId: string, cursor?: string) =>
     apiGetPage<DeskReservation>(`/v1/stays/desk/properties/${id(propertyId)}/tenants`, token, { cursor }),
+  complaints: (token: string, propertyId: string, status: ComplaintStatus, cursor?: string) =>
+    apiGetPage<Complaint>(`/v1/stays/desk/properties/${id(propertyId)}/complaints`, token, { status, cursor }),
+  /** Once. The tenant is told what was done. */
+  answerComplaint: (token: string, complaintId: string, reply: string, options: WriteOptions) =>
+    apiPost<Complaint>(`/v1/stays/desk/complaints/${id(complaintId)}/resolve`, { reply }, token, options),
   reservation: (token: string, reservationId: string) => apiGet<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}`, token),
   movedIn: (token: string, reservationId: string, options: WriteOptions) =>
     apiPost<DeskReservation>(`/v1/stays/desk/orders/${id(reservationId)}/moved-in`, undefined, token, options),
@@ -142,6 +154,8 @@ export const ConsoleStaysService = {
     apiPost<{ property: VendorProperty; refunded: number }>(`/v1/ruxstar/stays/properties/${id(propertyId)}/take-down`, { reason }, token, { idempotencyKey: key }),
   objections: (token: string, status: ObjectionStatus, cursor?: string, mine = false) =>
     apiGetPage<ConsoleReservation>('/v1/ruxstar/stays/objections', token, { status, cursor, ...(mine ? { assignee: 'me' } : {}) }),
+  complaints: (token: string, status: ComplaintStatus, propertyId?: string, cursor?: string) =>
+    apiGetPage<Complaint>('/v1/ruxstar/stays/complaints', token, { status, propertyId, cursor }),
   /** `release` pays the owner; `refund` gives the tenant everything back and ends the stay. */
   decide: (token: string, reservationId: string, decision: 'release' | 'refund', note: string, key: string) =>
     apiPost<ConsoleReservation>(`/v1/ruxstar/stays/reservations/${id(reservationId)}/objection`, { decision, note }, token, { idempotencyKey: key }),

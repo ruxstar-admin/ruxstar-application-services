@@ -19,6 +19,7 @@ import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { ConsoleGroundDetail } from '@/types/turf';
 import { useCan } from '../access';
+import { GroundOccupancy } from '../components/GroundOccupancy';
 import { Card, Fact, Facts, Note, ReasonSheet, consoleStyles, errorText } from '../components/parts';
 import { shortDate } from '../labels';
 
@@ -121,6 +122,8 @@ export function GroundCaseScreen({ id }: { id: string }) {
             {ground.courtList.map((c) => (
               <CourtCard key={c.id} court={c} />
             ))}
+
+            {ground.courtList.length ? <GroundOccupancy groundId={ground.id} /> : null}
 
             {ground.description ? (
               <Card>

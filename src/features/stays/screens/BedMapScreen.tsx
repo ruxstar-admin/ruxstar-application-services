@@ -213,7 +213,7 @@ function Desk({ property }: { property: DeskProperty }) {
   const router = useRouter();
   const canSee = deskCan(property, 'stays.reservations');
   const canList = deskCan(property, 'stays.listing');
-  const go = (pathname: '/(customer)/stays-desk/[id]/reservations' | '/(customer)/stays-desk/[id]/tenants' | '/(customer)/stays-desk/[id]/listing' | '/(customer)/stays-desk/[id]/prices') =>
+  const go = (pathname: '/(customer)/stays-desk/[id]/reservations' | '/(customer)/stays-desk/[id]/tenants' | '/(customer)/stays-desk/[id]/complaints' | '/(customer)/stays-desk/[id]/listing' | '/(customer)/stays-desk/[id]/prices') =>
     router.push({ pathname, params: { id: property.id } });
 
   return (
@@ -228,6 +228,7 @@ function Desk({ property }: { property: DeskProperty }) {
           <>
             <Row icon="receipt-outline" title="Reservations" subtitle="To move in, staying and past, with each tenant" onPress={() => go('/(customer)/stays-desk/[id]/reservations')} />
             <Row icon="people-outline" title="Tenants" subtitle="Who’s staying now, with their phone and notice" onPress={() => go('/(customer)/stays-desk/[id]/tenants')} />
+            <Row icon="flag-outline" title="Tenant problems" subtitle="Water, food, repairs and more: read them and answer" onPress={() => go('/(customer)/stays-desk/[id]/complaints')} />
           </>
         ) : null}
         {canList ? (

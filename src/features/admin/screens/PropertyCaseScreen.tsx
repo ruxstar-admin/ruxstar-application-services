@@ -153,6 +153,7 @@ export function PropertyCaseScreen({ id }: { id: string }) {
 
             <View style={styles.links}>
               <TextLink label="Open the owner’s business" onPress={() => router.push({ pathname: '/(admin)/business/[id]', params: { id: property.business.id } })} />
+              {canOrders ? <TextLink label="Complaints from tenants" onPress={() => router.push({ pathname: '/(admin)/complaints', params: { propertyId: property.id } })} /> : null}
               {canOrders && data.reservations.objections ? <TextLink label="Open objections" onPress={() => router.push('/(admin)/objections')} /> : null}
               {canAudit ? <TextLink label="History for this property" onPress={() => router.push({ pathname: '/(admin)/audit', params: { target: property.id } })} /> : null}
             </View>

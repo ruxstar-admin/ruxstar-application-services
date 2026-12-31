@@ -32,6 +32,7 @@ import { reviewsOf } from '@/services/review-service';
 import { StaysService } from '@/services/stays-service';
 import type { StayReservation } from '@/types/stays';
 import { BookedBeds, RoomPrices } from '../components/BookedBeds';
+import { ReportProblem } from '../components/ReportProblem';
 import { StayTimeline } from '../components/StayTimeline';
 import { openStaysCheckout, staysReturn } from '../lib/checkout';
 import { TenantRent } from '../components/RentCard';
@@ -184,6 +185,8 @@ function StayView({ stay, reload, setStay, openPay, fresh }: { stay: StayReserva
         </Card>
       ) : null}
       {objection && objection.status !== 'open' && objection.note ? <Notice text={`Ruxstar: ${objection.note}`} /> : null}
+
+      {stay.movedInAt && !cancelled ? <ReportProblem stay={stay} /> : null}
 
       <BookedBeds stay={stay} onChanged={setStay} />
 

@@ -53,12 +53,12 @@ import type {
   TrendsFilter,
   StatsModule,
 } from '@/types/admin';
-import type { VendorCourse } from '@/types/coaching';
+import type { ConsoleClass, VendorCourse } from '@/types/coaching';
 import type { CouponFunder, CouponPatch, ManagedCoupon, NewCoupon } from '@/types/coupon';
 import type { VendorEvent } from '@/types/events';
 import type { Parcel, StaffOrder } from '@/types/order';
 import type { Team } from '@/types/team';
-import type { ConsoleGround, ConsoleGroundDetail, ConsoleGroundFilter, ConsoleSport, VendorGround } from '@/types/turf';
+import type { Occupancy, ConsoleGround, ConsoleGroundDetail, ConsoleGroundFilter, ConsoleSport, VendorGround } from '@/types/turf';
 
 export type SettleOutcome = 'refund_full' | 'refund_partial' | 'dismiss';
 
@@ -224,6 +224,8 @@ export const AdminService = {
   courses: (token: string, filter: CourseFilter, cursor?: string) =>
     apiGetPage<VendorCourse>('/v1/ruxstar/coaching/courses', token, { ...filter, q: filter.q?.trim() || undefined, cursor }),
   getCourse: (token: string, id: string) => apiGet<VendorCourse>(`/v1/ruxstar/coaching/courses/${id}`, token),
+  /** Classes that have started, newest first. */
+  classes: (token: string, id: string, cursor?: string) => apiGetPage<ConsoleClass>(`/v1/ruxstar/coaching/courses/${id}/classes`, token, { cursor }),
   /** Cancels its live batches and refunds every enrolment not yet paid out to the institute. */
   takeDownCourse: (token: string, id: string, reason: string, key: string) =>
     apiPost<VendorCourse>(`/v1/ruxstar/coaching/courses/${id}/take-down`, { reason }, token, keyed(key)),
@@ -231,6 +233,8 @@ export const AdminService = {
   grounds: (token: string, filter: ConsoleGroundFilter, cursor?: string) =>
     apiGetPage<ConsoleGround>('/v1/ruxstar/turf/grounds', token, { ...filter, q: filter.q?.trim() || undefined, cursor }),
   getGround: (token: string, id: string) => apiGet<ConsoleGroundDetail>(`/v1/ruxstar/turf/grounds/${id}`, token),
+  /** Seven days from `from` (YYYY-MM-DD). */
+  occupancy: (token: string, id: string, from: string) => apiGet<Occupancy>(`/v1/ruxstar/turf/grounds/${id}/occupancy`, token, { from }),
   /** Cancels every date still to come with a full refund; the owner and each customer see the reason. */
   takeDownGround: (token: string, id: string, reason: string, key: string) =>
     apiPost<{ ground: VendorGround; refunded: number }>(`/v1/ruxstar/turf/grounds/${id}/take-down`, { reason }, token, keyed(key)),

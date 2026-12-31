@@ -503,3 +503,22 @@ export interface ConsoleReservation extends ReservationFields {
   releaseAt: string | null;
   releasedAt: string | null;
 }
+
+export type ComplaintTopic = 'water' | 'electricity' | 'cleaning' | 'food' | 'internet' | 'repairs' | 'safety' | 'other';
+export type ComplaintStatus = 'open' | 'resolved';
+
+/** A problem a tenant reported to the property while living there. */
+export interface Complaint {
+  id: string;
+  reservationId: string;
+  orderNo: number;
+  property: { id: string; name: string };
+  tenant: { id: string; name: string };
+  room: string;
+  topic: ComplaintTopic;
+  text: string;
+  status: ComplaintStatus;
+  reply: string | null;
+  at: string;
+  resolvedAt: string | null;
+}

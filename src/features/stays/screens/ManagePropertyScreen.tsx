@@ -92,7 +92,7 @@ function Dashboard({ property, setProperty, reload, fresh }: { property: VendorP
   const open = property.status !== 'removed';
   const beds = property.rooms.reduce((n, r) => n + r.beds, 0);
   const editRoom = (roomId?: string) => router.push({ pathname: '/(vendor)/properties/[id]/room', params: roomId ? { id: property.id, roomId } : { id: property.id } });
-  const desk = (pathname: '/(customer)/stays-desk/[id]' | '/(customer)/stays-desk/[id]/reservations' | '/(customer)/stays-desk/[id]/tenants') =>
+  const desk = (pathname: '/(customer)/stays-desk/[id]' | '/(customer)/stays-desk/[id]/reservations' | '/(customer)/stays-desk/[id]/tenants' | '/(customer)/stays-desk/[id]/complaints') =>
     router.push({ pathname, params: { id: property.id } });
 
   const run = async (name: string, action: () => Promise<VendorProperty>) => {
@@ -211,6 +211,7 @@ function Dashboard({ property, setProperty, reload, fresh }: { property: VendorP
           <>
             <Row icon="receipt-outline" title="Reservations" subtitle={`${property.upcoming} to move in`} onPress={() => desk('/(customer)/stays-desk/[id]/reservations')} />
             <Row icon="people-outline" title="Tenants" subtitle={`${property.staying} staying now`} onPress={() => desk('/(customer)/stays-desk/[id]/tenants')} />
+            <Row icon="flag-outline" title="Tenant problems" subtitle="Water, food, repairs and more: read them and answer" onPress={() => desk('/(customer)/stays-desk/[id]/complaints')} />
           </>
         )}
         <Row
