@@ -31,6 +31,10 @@ export interface ManagedCoupon {
   /** Ruxstar switched this vendor coupon off; only Ruxstar can switch it back on. */
   stoppedByRuxstar: boolean;
   used: number;
+  /** Ruxstar's coupons only: the most it pays in all, what it has paid, and where it works (empty for everywhere). */
+  budget: number | null;
+  spent: number;
+  cities: string[];
   state: CouponState;
   createdAt: string;
   updatedAt: string;
@@ -59,11 +63,17 @@ export interface NewCoupon extends CouponTerms {
   businessIds?: string[];
   /** Ruxstar only: what it works on, print only when left out. It can't change later. */
   modules?: CouponModule[];
+  /** Ruxstar only. */
+  budget?: number | null;
+  cities?: string[];
 }
 
 export interface CouponPatch extends CouponTerms {
   active?: boolean;
   businessIds?: string[];
+  /** Ruxstar only. */
+  budget?: number | null;
+  cities?: string[];
 }
 
 /** A coupon a customer can pick at checkout. */

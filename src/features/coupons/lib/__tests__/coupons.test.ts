@@ -89,6 +89,9 @@ const coupon = (over: Partial<ManagedCoupon> = {}): ManagedCoupon => ({
   active: true,
   stoppedByRuxstar: false,
   used: 3,
+  budget: null,
+  spent: 0,
+  cities: [],
   state: 'active',
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
@@ -139,6 +142,17 @@ describe('coupon form', () => {
       businessIds: ['b1'],
     });
     expect(newCouponOf({ ...emptyDraft(), code: 'PCT', value: '10', cap: '' }, false).cap).toBeNull();
+  });
+
+  it('sends a budget and cities for Ruxstar coupons only', () => {
+    const d = { ...emptyDraft(), code: 'FEST50', kind: 'flat' as const, value: '50', budget: '5000', cities: 'Hyderabad, navi mumbai,hyderabad' };
+    expect(newCouponOf(d, false, true)).toMatchObject({ budget: 500_000, cities: ['hyderabad', 'navi mumbai'] });
+    expect(newCouponOf(d, true)).not.toHaveProperty('budget');
+    expect(draftErrors({ ...d, budget: '0' }, { creating: true, needsShops: false, today }).budget).toBeDefined();
+    const ours = coupon({ fundedBy: 'ruxstar', budget: 500_000, cities: ['hyderabad'] });
+    expect(patchOf(draftOf(ours), ours, false)).toEqual({});
+    expect(patchOf({ ...draftOf(ours), budget: '', cities: '' }, ours, false)).toEqual({ budget: null, cities: [] });
+    expect(patchOf({ ...draftOf(coupon()), budget: '10' }, coupon(), true)).toEqual({});
   });
 
   it('sends what a Ruxstar coupon works on, at least one', () => {

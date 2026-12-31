@@ -82,6 +82,8 @@ export interface StaffTicket extends Omit<Ticket, 'unread' | 'context'> {
   slaDueAt: string | null;
   /** Waiting for Ruxstar past its reply-by time. */
   overdue: boolean;
+  /** Late, so it was sent up once; the names of who was told. */
+  escalation?: { at: string; to: string[] } | null;
   lastFrom: 'customer' | 'staff';
 }
 

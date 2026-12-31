@@ -57,7 +57,8 @@ export const TeamReviewService = {
 
 /** `/v1/ruxstar/reports/reviews`: the console's reported reviews. */
 export const ReviewReportService = {
-  list: (token: string, status: 'open' | 'closed', cursor?: string) => apiGetPage<ReviewCase>('/v1/ruxstar/reports/reviews', token, { status, cursor }),
+  list: (token: string, status: 'open' | 'closed', cursor?: string, mine = false) =>
+    apiGetPage<ReviewCase>('/v1/ruxstar/reports/reviews', token, { status, cursor, ...(mine ? { assignee: 'me' } : {}) }),
   keep: (token: string, reviewId: string, options: WriteOptions) =>
     apiPost<ReviewCase>(`/v1/ruxstar/reports/reviews/${id(reviewId)}/keep`, undefined, token, options),
   /** The customer is told the reason. */

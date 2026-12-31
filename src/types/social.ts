@@ -178,6 +178,12 @@ export interface AppNotification {
   design?: { orderId: string; pictureId: string; url: string; answerBy: string };
   /** News about your print order: tapping opens it. */
   orderId?: string;
+  /** Staff: a help ticket sent up to you because it's late. */
+  consoleTicketId?: string;
+  /** Staff: the queue a late case waits in, like `kyc` or `post`. */
+  consoleQueue?: string;
+  /** Your post Ruxstar removed: tapping starts an appeal. */
+  appealPostId?: string;
   /** A new or cancelled order to your shop: tapping opens it in the vendor portal. */
   shopOrderId?: string;
   /** A new follower: tapping opens their profile. */

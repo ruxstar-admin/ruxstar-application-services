@@ -17,6 +17,7 @@ import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { PersonCase, PersonReportReason, ReportCase, ReportReason, ReportStatus } from '@/types/admin';
 import { useCan } from '../access';
+import { CaseAssign, CaseTags, MineFilter, NONE_MINE, useCaseWork } from '../components/CaseWork';
 import { OrderProblemsQueue } from '../components/OrderProblems';
 import { ReviewReportsQueue } from '../components/ReviewReports';
 import { Card, ConsoleScreen, Fact, Facts, ListFooter, Note, ReasonSheet, Row, consoleStyles, errorText } from '../components/parts';
@@ -117,9 +118,10 @@ function ReportDetail({ c, onDone }: { c: ReportCase; onDone: (done: ReportCase,
   );
 }
 
-function Queue({ status }: { status: ReportStatus }) {
+function Queue({ status, mine }: { status: ReportStatus; mine: boolean }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => AdminService.reports(token, status, cursor));
+  const list = usePaginated((cursor) => AdminService.reports(token, status, cursor, mine));
+  const cases = useCaseWork('post', status === 'open' ? list.items.map((c) => c.postId) : []);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -145,7 +147,7 @@ function Queue({ status }: { status: ReportStatus }) {
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={done ? <Note>{done}</Note> : null}
-      ListEmptyComponent={<EmptyState icon="flag-outline" title={status === 'open' ? 'No reported posts' : 'Nothing closed yet'} message={status === 'open' ? 'Posts people report show up here.' : undefined} />}
+      ListEmptyComponent={<EmptyState icon="flag-outline" title={mine ? NONE_MINE : status === 'open' ? 'No reported posts' : 'Nothing closed yet'} message={status === 'open' ? 'Posts people report show up here.' : undefined} />}
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item: c }) => {
         const author = c.post?.author;
@@ -167,6 +169,8 @@ function Queue({ status }: { status: ReportStatus }) {
               }
               onPress={() => setOpen(expanded ? null : c.postId)}
             />
+            <CaseTags work={cases.known[c.postId]} />
+            {expanded ? <CaseAssign kind="post" work={cases.known[c.postId]} onChange={cases.set} /> : null}
             {expanded ? (
               <ReportDetail
                 c={c}
@@ -238,9 +242,10 @@ function PersonDetail({ c, onDone }: { c: PersonCase; onDone: (done: PersonCase,
   );
 }
 
-function PeopleQueue({ status }: { status: ReportStatus }) {
+function PeopleQueue({ status, mine }: { status: ReportStatus; mine: boolean }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => AdminService.peopleReports(token, status, cursor));
+  const list = usePaginated((cursor) => AdminService.peopleReports(token, status, cursor, mine));
+  const cases = useCaseWork('person', status === 'open' ? list.items.map((c) => c.userId) : []);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -267,7 +272,7 @@ function PeopleQueue({ status }: { status: ReportStatus }) {
       onEndReachedThreshold={0.5}
       ListHeaderComponent={done ? <Note>{done}</Note> : null}
       ListEmptyComponent={
-        <EmptyState icon="person-outline" title={status === 'open' ? 'No reported people' : 'Nothing closed yet'} message={status === 'open' ? 'People others report show up here.' : undefined} />
+        <EmptyState icon="person-outline" title={mine ? NONE_MINE : status === 'open' ? 'No reported people' : 'Nothing closed yet'} message={status === 'open' ? 'People others report show up here.' : undefined} />
       }
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item: c }) => {
@@ -289,6 +294,8 @@ function PeopleQueue({ status }: { status: ReportStatus }) {
               }
               onPress={() => setOpen(expanded ? null : c.userId)}
             />
+            <CaseTags work={cases.known[c.userId]} />
+            {expanded ? <CaseAssign kind="person" work={cases.known[c.userId]} onChange={cases.set} /> : null}
             {expanded ? (
               <PersonDetail
                 c={c}
@@ -323,18 +330,26 @@ export function ReportsScreen() {
   const asked = subjects.find((s) => s.key === params.subject)?.key;
   const [subject, setSubject] = useState<Subject>(asked ?? (canReports ? 'posts' : 'orders'));
   const [status, setStatus] = useState<ReportStatus>('open');
+  const [picked, setMine] = useState(false);
+  const mine = picked && status === 'open';
+  const [seen, setSeen] = useState(params.subject);
+  if (params.subject !== seen) {
+    setSeen(params.subject);
+    if (asked) setSubject(asked);
+  }
   return (
     <ConsoleScreen title="Reports">
       <View style={styles.tabs}>
         {subjects.length > 1 ? <SegmentedTabs options={subjects} value={subject} onChange={setSubject} /> : null}
         <SegmentedTabs options={TABS} value={status} onChange={setStatus} />
+        {status === 'open' && subject !== 'orders' ? <MineFilter mine={picked} onChange={setMine} /> : null}
       </View>
       {subject === 'posts' ? (
-        <Queue key={`posts-${status}`} status={status} />
+        <Queue key={`posts-${status}-${mine}`} status={status} mine={mine} />
       ) : subject === 'people' ? (
-        <PeopleQueue key={`people-${status}`} status={status} />
+        <PeopleQueue key={`people-${status}-${mine}`} status={status} mine={mine} />
       ) : subject === 'reviews' ? (
-        <ReviewReportsQueue key={`reviews-${status}`} status={status} />
+        <ReviewReportsQueue key={`reviews-${status}-${mine}`} status={status} mine={mine} />
       ) : (
         <OrderProblemsQueue key={`orders-${status}`} status={status === 'open' ? 'open' : 'resolved'} />
       )}

@@ -28,12 +28,14 @@ interface BusinessProfileFieldsProps {
   locationNote?: string;
   /** A field was left with something that can't be right. */
   onProblem: (errors: ProfileErrors) => void;
+  /** The Ruxstar team corrects only the phone and address, and isn't at the shop. */
+  contactOnly?: boolean;
 }
 
 const ADDRESS: ProfileField[] = ['doorNo', 'building', 'street', 'area', 'pincode'];
 
 /** Name, phone, the v1 location picker (current location, state, city, address lines) and the description. */
-export function BusinessProfileFields({ values, errors, onChange, states, namePlaceholder, detailHint, locationNote, onProblem }: BusinessProfileFieldsProps) {
+export function BusinessProfileFields({ values, errors, onChange, states, namePlaceholder, detailHint, locationNote, onProblem, contactOnly }: BusinessProfileFieldsProps) {
   const cities = useMemo(() => states.find((s) => s.name === values.state)?.cities ?? [], [states, values.state]);
   const listed = cities.some((c) => same(c, values.city));
   const [otherCity, setOtherCity] = useState(() => !!values.city && !listed);
@@ -91,6 +93,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
 
   return (
     <>
+      {contactOnly ? null : (
       <InputField
         label="Business name (required)"
         value={values.name}
@@ -101,6 +104,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
         autoComplete="organization"
         maxLength={80}
       />
+      )}
       <InputField
         label="Business phone (required)"
         value={values.phone}
@@ -115,6 +119,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
 
       <Text style={styles.section}>Location</Text>
       {locationNote ? <Text style={styles.note}>{locationNote}</Text> : null}
+      {contactOnly ? null : (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Use current location"
@@ -126,6 +131,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
         {locating ? <ActivityIndicator size="small" color={Brand.text} /> : <Ionicons name="locate-outline" size={18} color={Brand.text} />}
         <Text style={styles.locateText}>{locating ? 'Finding your location…' : values.point ? 'Update from current location' : 'Use current location'}</Text>
       </Pressable>
+      )}
       {locateNote ? <Text style={styles.note}>{locateNote}</Text> : null}
 
       <SelectField
@@ -201,6 +207,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
         </>
       )}
 
+      {contactOnly ? null : (
       <InputField
         label="About (optional)"
         value={values.description}
@@ -211,6 +218,7 @@ export function BusinessProfileFields({ values, errors, onChange, states, namePl
         maxLength={DESCRIPTION_MAX}
         showCount
       />
+      )}
     </>
   );
 }

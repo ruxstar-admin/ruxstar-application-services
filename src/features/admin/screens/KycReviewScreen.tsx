@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { useLocalSearchParams } from 'expo-router';
 import { Badge } from '@/components/ui/Badge';
 import { ChoiceChips } from '@/components/ui/ChoiceChips';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -17,6 +18,7 @@ import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { CaseStatus, ReviewCase, ReviewStatus, ReviewTrack } from '@/types/admin';
 import { useCan } from '../access';
+import { CaseAssign, CaseTags, MineFilter, NONE_MINE, useCaseWork } from '../components/CaseWork';
 import { Card, ConsoleScreen, Fact, Facts, ListFooter, Note, ReasonSheet, Row, Section, consoleStyles, errorText } from '../components/parts';
 import { shortDate } from '../labels';
 
@@ -157,9 +159,10 @@ function CaseDetail({ c, onDecided }: { c: ReviewCase; onDecided: (done: ReviewC
   );
 }
 
-function Queue({ status, track }: { status: ReviewStatus; track: ReviewTrack }) {
+function Queue({ status, track, mine }: { status: ReviewStatus; track: ReviewTrack; mine: boolean }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => AdminService.reviewQueue(token, status, track, cursor));
+  const list = usePaginated((cursor) => AdminService.reviewQueue(token, status, track, cursor, mine));
+  const cases = useCaseWork('kyc', status === 'submitted' ? list.items.map((c) => c.id) : []);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -185,7 +188,7 @@ function Queue({ status, track }: { status: ReviewStatus; track: ReviewTrack }) 
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={done ? <Note>{done}</Note> : null}
-      ListEmptyComponent={<EmptyState icon="shield-checkmark-outline" title={status === 'submitted' ? 'Nothing waiting' : 'No cases here'} message={status === 'submitted' ? (track === 'delivery' ? 'New delivery partner requests show up here.' : 'New verification requests show up here.') : undefined} />}
+      ListEmptyComponent={<EmptyState icon="shield-checkmark-outline" title={mine ? NONE_MINE : status === 'submitted' ? 'Nothing waiting' : 'No cases here'} message={status === 'submitted' ? (track === 'delivery' ? 'New delivery partner requests show up here.' : 'New verification requests show up here.') : undefined} />}
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item: c }) => {
         const [label, tone] = STATUS[c.status];
@@ -200,6 +203,8 @@ function Queue({ status, track }: { status: ReviewStatus; track: ReviewTrack }) 
               right={<Badge label={label} tone={tone} />}
               onPress={() => setOpen(expanded ? null : c.id)}
             />
+            <CaseTags work={cases.known[c.id]} />
+            {expanded && c.status === 'submitted' ? <CaseAssign kind="kyc" work={cases.known[c.id]} onChange={cases.set} /> : null}
             {expanded ? (
               <CaseDetail
                 c={c}
@@ -218,15 +223,25 @@ function Queue({ status, track }: { status: ReviewStatus; track: ReviewTrack }) 
 }
 
 export function KycReviewScreen() {
-  const [track, setTrack] = useState<ReviewTrack>('base');
+  // A late-case notification opens the delivery partners' list with `track`.
+  const { track: asked } = useLocalSearchParams<{ track?: string }>();
+  const [seen, setSeen] = useState(asked);
+  const [track, setTrack] = useState<ReviewTrack>(asked === 'delivery' ? 'delivery' : 'base');
   const [status, setStatus] = useState<ReviewStatus>('submitted');
+  const [picked, setMine] = useState(false);
+  const mine = picked && status === 'submitted';
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked) setTrack(asked === 'delivery' ? 'delivery' : 'base');
+  }
   return (
     <ConsoleScreen title="Verification">
       <View style={styles.tabs}>
         <ChoiceChips options={TRACKS} value={track} onChange={setTrack} />
         <SegmentedTabs options={TABS} value={status} onChange={setStatus} />
+        {status === 'submitted' ? <MineFilter mine={picked} onChange={setMine} /> : null}
       </View>
-      <Queue key={`${track}:${status}`} status={status} track={track} />
+      <Queue key={`${track}:${status}:${mine}`} status={status} track={track} mine={mine} />
     </ConsoleScreen>
   );
 }

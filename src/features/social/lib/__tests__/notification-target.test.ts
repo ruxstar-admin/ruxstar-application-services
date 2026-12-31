@@ -13,6 +13,13 @@ describe('notificationHref', () => {
     expect(notificationHref(notificationLink('invoice', 'i1'))).toEqual({ pathname: '/(customer)/invoices/[id]', params: { id: 'i1' } });
   });
 
+  it('opens late work in the console, and an appeal for a removed post', () => {
+    expect(notificationHref(notificationLink('console_ticket', 't1'))).toEqual({ pathname: '/(admin)/support/[id]', params: { id: 't1' } });
+    expect(notificationHref(notificationLink('console_case', 'kyc_delivery'))).toEqual({ pathname: '/(admin)/(tabs)/kyc', params: { track: 'delivery' } });
+    expect(notificationHref(notificationLink('console_case', 'person'))).toEqual({ pathname: '/(admin)/(tabs)/reports', params: { subject: 'people' } });
+    expect(notificationHref(notificationLink('appeal', 'p1'))).toMatchObject({ params: { category: 'safety', contextType: 'post', contextId: 'p1' } });
+  });
+
   it('opens Work for team invites and the team for its owner', () => {
     expect(notificationHref({ workId: 'e1' })).toEqual({ pathname: '/(customer)/work/[id]', params: { id: 'e1' } });
     expect(notificationHref({ teamBusinessId: 'b1' })).toEqual({ pathname: '/(vendor)/businesses/[id]/team', params: { id: 'b1' } });

@@ -19,12 +19,12 @@ export function useSecondPerson(onSent?: () => void) {
   const [failure, setFailure] = useState<string | null>(null);
   const key = useRef(new IdempotentAttempt());
 
-  const send = async (reason: string) => {
-    if (!ask) return;
+  const send = async (reason: string, what = ask) => {
+    if (!what) return;
     setBusy(true);
     setFailure(null);
     try {
-      await AdminService.askApproval(token, ask, reason, key.current.keyFor(JSON.stringify([ask, reason])));
+      await AdminService.askApproval(token, what, reason, key.current.keyFor(JSON.stringify([what, reason])));
       key.current.settle();
       Feedback.success();
       setAsk(null);
@@ -40,11 +40,13 @@ export function useSecondPerson(onSent?: () => void) {
   };
 
   return {
-    needed(err: unknown, change: ApprovalChange): boolean {
+    /** With `reason` already given, it is sent on without asking again. */
+    needed(err: unknown, change: ApprovalChange, reason?: string): boolean {
       if (!needsSecondPerson(err)) return false;
       setSent(false);
       setFailure(null);
       setAsk(change);
+      if (reason) void send(reason, change);
       return true;
     },
     panel: (
@@ -59,7 +61,7 @@ export function useSecondPerson(onSent?: () => void) {
           confirmLabel="Send for approval"
           loading={busy}
           failure={failure}
-          onConfirm={send}
+          onConfirm={(reason) => send(reason)}
           onCancel={() => setAsk(null)}
         />
       </>

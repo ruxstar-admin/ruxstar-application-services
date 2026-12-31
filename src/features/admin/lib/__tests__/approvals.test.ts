@@ -1,7 +1,7 @@
 import type { Access } from '@/types/admin';
 import { allows, within } from '../../access';
 import { MODULE_LABEL } from '../../labels';
-import { approvalLabel, fieldLabel, fieldValue } from '../approvals';
+import { approvalLabel, fieldLabel, fieldValue, shownChanges } from '../approvals';
 
 jest.mock('@/hooks/use-auth-token', () => ({ useAuthToken: () => '' }));
 jest.mock('@/services/admin-service', () => ({ AdminService: {} }));
@@ -20,6 +20,13 @@ describe('changes waiting for approval', () => {
     expect(fieldValue('onlyCities', ['navi mumbai'], names)).toBe('Navi Mumbai');
     expect(fieldValue('managerId', null, names)).toBe('Ruxstar admins');
     expect(fieldValue('released', false, names)).toBe('On hold');
+    expect(fieldValue('budget', 500_000, names)).toBe('₹5,000');
+    expect(fieldValue('budget', null, names)).toBe('None');
+    expect(fieldValue('cities', ['hyderabad', 'navi mumbai'], names)).toBe('Hyderabad, Navi Mumbai');
+    expect(fieldValue('endsAt', '2026-12-31T23:59:59+05:30', names)).toContain('2026');
+    expect(fieldValue('location', { doorNo: '4', street: null, city: 'Hyderabad', state: 'Telangana', pincode: '500081' }, names)).toBe('4, Hyderabad, Telangana, 500081');
+    expect(shownChanges({ kind: 'coupon', changes: [{ field: 'code' }, { field: 'budget' }] })).toEqual([{ field: 'budget' }]);
+    expect(approvalLabel({ kind: 'business', label: 'Asha Prints', module: 'pod' }, MODULE_LABEL)).toBe('Asha Prints: details');
     expect(approvalLabel({ kind: 'module', label: 'pod settings', module: 'pod' }, MODULE_LABEL)).toBe('Print on demand settings');
   });
 });

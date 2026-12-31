@@ -23,6 +23,7 @@ import { Feedback } from '@/lib/haptics';
 import { ConsoleStaysService } from '@/services/stays-service';
 import type { ConsoleReservation, ObjectionStatus } from '@/types/stays';
 import { useCan } from '../access';
+import { CaseAssign, CaseTags, MineFilter, NONE_MINE, useCaseWork } from '../components/CaseWork';
 import { Card, ListFooter, consoleStyles, errorText } from '../components/parts';
 
 const STATUSES = [
@@ -107,11 +108,12 @@ function DecideSheet({ stay, onClose, onDone }: { stay: ConsoleReservation | nul
   );
 }
 
-function Results({ status, onDecide }: { status: ObjectionStatus; onDecide: (r: ConsoleReservation) => void }) {
+function Results({ status, mine, onDecide }: { status: ObjectionStatus; mine: boolean; onDecide: (r: ConsoleReservation) => void }) {
   const router = useRouter();
   const token = useAuthToken();
   const canDecide = useCan('orders.manage');
-  const list = usePaginated((cursor) => ConsoleStaysService.objections(token, status, cursor));
+  const list = usePaginated((cursor) => ConsoleStaysService.objections(token, status, cursor, mine));
+  const cases = useCaseWork('objection', status === 'open' ? list.items.map((r) => r.id) : []);
 
   if (list.loading) {
     return (
@@ -135,7 +137,7 @@ function Results({ status, onDecide }: { status: ObjectionStatus; onDecide: (r: 
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.5}
       ListEmptyComponent={
-        <EmptyState icon="shield-checkmark-outline" title={status === 'open' ? 'No open objections' : 'Nothing here'} message={status === 'open' ? 'When a tenant says something’s wrong after moving in, it shows up here.' : undefined} />
+        <EmptyState icon="shield-checkmark-outline" title={mine ? NONE_MINE : status === 'open' ? 'No open objections' : 'Nothing here'} message={status === 'open' ? 'When a tenant says something’s wrong after moving in, it shows up here.' : undefined} />
       }
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item: r }) => (
@@ -156,6 +158,8 @@ function Results({ status, onDecide }: { status: ObjectionStatus; onDecide: (r: 
               {r.objection.note ? <Text style={consoleStyles.muted}>{`Note: ${r.objection.note}`}</Text> : null}
             </>
           ) : null}
+          <CaseTags work={cases.known[r.id]} />
+          {status === 'open' ? <CaseAssign kind="objection" work={cases.known[r.id]} onChange={cases.set} /> : null}
           <View style={styles.links}>
             {status === 'open' && canDecide ? <TextLink label="Decide" onPress={() => onDecide(r)} /> : null}
             <TextLink label="Property" onPress={() => router.push({ pathname: '/(admin)/property/[id]', params: { id: r.property.id } })} />
@@ -170,6 +174,8 @@ function Results({ status, onDecide }: { status: ObjectionStatus; onDecide: (r: 
 export function ObjectionsScreen() {
   const router = useRouter();
   const [status, setStatus] = useState<ObjectionStatus>('open');
+  const [picked, setMine] = useState(false);
+  const mine = picked && status === 'open';
   const [deciding, setDeciding] = useState<ConsoleReservation | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -181,9 +187,10 @@ export function ObjectionsScreen() {
       </View>
       <View style={styles.controls}>
         <SegmentedTabs options={STATUSES} value={status} onChange={setStatus} />
+        {status === 'open' ? <MineFilter mine={picked} onChange={setMine} /> : null}
         {done ? <Text style={styles.done}>{done}</Text> : null}
       </View>
-      <Results key={`${status}|${round}`} status={status} onDecide={setDeciding} />
+      <Results key={`${status}|${mine}|${round}`} status={status} mine={mine} onDecide={setDeciding} />
       <DecideSheet
         stay={deciding}
         onClose={() => setDeciding(null)}

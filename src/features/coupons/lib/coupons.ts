@@ -99,7 +99,22 @@ export interface CouponDraft {
   businessIds: string[];
   /** Ruxstar's coupons only. */
   modules: CouponModule[];
+  /** Rupees, and city names with commas between. */
+  budget: string;
+  cities: string;
 }
+
+export const MAX_BUDGET_RUPEES = 100_00_00_000;
+export const cityList = (text: string) => [
+  ...new Set(
+    text
+      .split(',')
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean),
+  ),
+];
+export const cityNames = (cities: string[]) => cities.map((c) => c.replace(/\b\w/g, (l) => l.toUpperCase())).join(', ');
+const staffTerms = (d: CouponDraft) => ({ budget: d.budget ? paiseOf(d.budget) : null, cities: cityList(d.cities) });
 
 export const emptyDraft = (): CouponDraft => ({
   code: '',
@@ -115,6 +130,8 @@ export const emptyDraft = (): CouponDraft => ({
   listed: true,
   businessIds: [],
   modules: ['pod'],
+  budget: '',
+  cities: '',
 });
 
 export const draftOf = (c: ManagedCoupon): CouponDraft => ({
@@ -131,9 +148,11 @@ export const draftOf = (c: ManagedCoupon): CouponDraft => ({
   listed: c.listed,
   businessIds: c.businesses.map((b) => b.id),
   modules: WORKS_ON.filter((m) => c.modules.includes(m.key)).map((m) => m.key),
+  budget: c.budget ? rupeesOf(c.budget) : '',
+  cities: cityNames(c.cities ?? []),
 });
 
-export type DraftErrors = Partial<Record<'code' | 'value' | 'cap' | 'minOrder' | 'ends' | 'limit' | 'perCustomer' | 'shops' | 'modules', string>>;
+export type DraftErrors = Partial<Record<'code' | 'value' | 'cap' | 'minOrder' | 'ends' | 'limit' | 'perCustomer' | 'shops' | 'modules' | 'budget' | 'cities', string>>;
 
 /**
  * What's wrong with the draft, field by field. `creating` checks the code and discount, which can't change later;
@@ -163,6 +182,8 @@ export function draftErrors(
   if (d.perCustomer.trim() && numberError(d.perCustomer, 'whole', { min: 1, max: MAX_PER_CUSTOMER })) {
     errors.perCustomer = d.perCustomer.includes('.') || d.perCustomer.includes('-') ? 'Enter a whole number, or leave it empty' : `1 to ${MAX_PER_CUSTOMER}, or empty for no limit`;
   }
+  if (d.budget.trim() && numberError(d.budget, 'rupees', { min: 1, max: MAX_BUDGET_RUPEES })) errors.budget = '₹1 or more, or empty for no limit';
+  if (cityList(d.cities).some((c) => c.length < 2 || c.length > 60)) errors.cities = 'City names with commas between, like Hyderabad, Pune';
   if (needsShops && !d.businessIds.length) errors.shops = 'Pick at least one shop';
   return errors;
 }
@@ -185,7 +206,7 @@ export function newCouponOf(d: CouponDraft, withShops: boolean, withModules = fa
     ...(d.kind === 'percent' ? { cap: d.cap ? paiseOf(d.cap) : null } : {}),
     ...terms(d),
     ...(withShops ? { businessIds: d.businessIds } : {}),
-    ...(withModules ? { modules: d.modules } : {}),
+    ...(withModules ? { modules: d.modules, ...staffTerms(d) } : {}),
   };
 }
 
@@ -196,6 +217,11 @@ export function patchOf(d: CouponDraft, before: ManagedCoupon, withShops: boolea
   const patch: CouponPatch = {};
   for (const key of Object.keys(next) as (keyof typeof next)[]) {
     if (next[key] !== was[key]) Object.assign(patch, { [key]: next[key] });
+  }
+  if (before.fundedBy === 'ruxstar') {
+    const staff = staffTerms(d);
+    if (staff.budget !== before.budget) patch.budget = staff.budget;
+    if (staff.cities.join() !== before.cities.join()) patch.cities = staff.cities;
   }
   if (before.state !== 'scheduled') delete patch.startsAt;
   if (withShops && [...d.businessIds].sort().join() !== before.businesses.map((b) => b.id).sort().join()) patch.businessIds = d.businessIds;

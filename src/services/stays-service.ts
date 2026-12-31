@@ -140,8 +140,8 @@ export const ConsoleStaysService = {
   /** Reservations not moved in yet are refunded in full. */
   takeDown: (token: string, propertyId: string, reason: string, key: string) =>
     apiPost<{ property: VendorProperty; refunded: number }>(`/v1/ruxstar/stays/properties/${id(propertyId)}/take-down`, { reason }, token, { idempotencyKey: key }),
-  objections: (token: string, status: ObjectionStatus, cursor?: string) =>
-    apiGetPage<ConsoleReservation>('/v1/ruxstar/stays/objections', token, { status, cursor }),
+  objections: (token: string, status: ObjectionStatus, cursor?: string, mine = false) =>
+    apiGetPage<ConsoleReservation>('/v1/ruxstar/stays/objections', token, { status, cursor, ...(mine ? { assignee: 'me' } : {}) }),
   /** `release` pays the owner; `refund` gives the tenant everything back and ends the stay. */
   decide: (token: string, reservationId: string, decision: 'release' | 'refund', note: string, key: string) =>
     apiPost<ConsoleReservation>(`/v1/ruxstar/stays/reservations/${id(reservationId)}/objection`, { decision, note }, token, { idempotencyKey: key }),

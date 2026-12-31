@@ -17,6 +17,7 @@ import { Feedback } from '@/lib/haptics';
 import { AdminService } from '@/services/admin-service';
 import { CouponService } from '@/services/coupon-service';
 import { TeamCouponService } from '@/services/team-service';
+import { useSecondPerson } from '@/features/admin/components/SecondPerson';
 import { CouponFields } from '../components/CouponFields';
 import { couponShops, draftErrors, emptyDraft, newCouponOf } from '../lib/coupons';
 
@@ -29,6 +30,7 @@ function Form({ who, shops, placeId, pick }: { who: 'ruxstar' | 'vendor' | 'team
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const attempt = useRef(new IdempotentAttempt());
+  const second = useSecondPerson();
   const errors = draftErrors(draft, { creating: true, needsShops: who === 'vendor', needsModules: who === 'ruxstar', today: dateKey(new Date()) });
   const ready = Object.keys(errors).length === 0;
 
@@ -43,8 +45,9 @@ function Form({ who, shops, placeId, pick }: { who: 'ruxstar' | 'vendor' | 'team
       Feedback.success();
       router.back();
     } catch (err) {
-      Feedback.error();
       attempt.current.settle(err);
+      if (who === 'ruxstar' && second.needed(err, { kind: 'coupon', target: body.code, change: body })) return;
+      Feedback.error();
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -68,7 +71,8 @@ function Form({ who, shops, placeId, pick }: { who: 'ruxstar' | 'vendor' | 'team
             ? 'It works at this shop only. The discount comes out of the shop’s share, and Ruxstar’s commission is on the price after it.'
             : 'You pay for the discount: it comes out of your share, and Ruxstar’s commission is on the price after it.'}
       </Text>
-      <CouponFields draft={draft} onChange={setDraft} errors={errors} creating canMoveStart shops={shops} pickModules={who === 'ruxstar'} />
+      <CouponFields draft={draft} onChange={setDraft} errors={errors} creating canMoveStart shops={shops} pickModules={who === 'ruxstar'} staff={who === 'ruxstar'} />
+      {second.panel}
     </ScreenContainer>
   );
 }

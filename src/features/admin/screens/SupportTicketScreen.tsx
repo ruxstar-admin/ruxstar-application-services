@@ -379,6 +379,7 @@ export function SupportTicketScreen({ id }: { id: string }) {
                 <Info label="Priority" value={PRIORITY[data.priority].label} onPress={canManage ? () => show('priority') : undefined} />
                 {ctx ? <Info label="About" value={`${ctx.label}${ctxState ? ` (${ctxState})` : ''}`} /> : null}
                 {data.slaDueAt ? <Info label="Reply by" value={formatDateTime(data.slaDueAt)} warn={data.overdue} /> : null}
+                {data.escalation ? <Info label="Sent up to" value={`${data.escalation.to.join(', ') || 'Ruxstar admins'}, ${formatDateTime(data.escalation.at)}`} warn /> : null}
               </View>
               {canReopen ? <PrimaryButton label="Reopen verification" variant="outline" onPress={() => show('reopen')} disabled={busy} /> : null}
             </Block>

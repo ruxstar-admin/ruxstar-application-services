@@ -23,6 +23,7 @@ import type { PodProduct, PodProductInfo, PodSetup } from '@/types/business';
 import type { TeamMember } from '@/types/team';
 import { MemberRow } from '@/features/team/components/MemberRow';
 import { useCan } from '../access';
+import { CorrectDetails } from '../components/CorrectDetails';
 import { Card, Fact, Facts, Note, ReasonSheet, consoleStyles, errorText } from '../components/parts';
 import { shortDate } from '../labels';
 
@@ -235,6 +236,17 @@ export function BusinessCaseScreen({ id }: { id: string }) {
             </Card>
 
             {data.business.module === 'pod' ? <BusinessTeam businessId={data.business.id} /> : null}
+
+            {catalog.data ? (
+              <CorrectDetails
+                business={data.business}
+                catalog={catalog.data}
+                onSaved={(next) => {
+                  setData(next);
+                  setDone('Saved. The vendor has been told.');
+                }}
+              />
+            ) : null}
 
             <Actions
               c={data}

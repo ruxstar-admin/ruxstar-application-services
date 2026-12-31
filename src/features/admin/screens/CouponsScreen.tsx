@@ -15,8 +15,9 @@ import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { useRefetchOnFocus } from '@/hooks/use-refetch-on-focus';
 import { AdminService } from '@/services/admin-service';
-import type { CouponFunder } from '@/types/coupon';
+import type { CouponFunder, ManagedCoupon } from '@/types/coupon';
 import { useCan } from '../access';
+import { useSecondPerson } from '../components/SecondPerson';
 import { ListFooter, Note, consoleStyles, errorText } from '../components/parts';
 
 const TABS = [
@@ -26,6 +27,24 @@ const TABS = [
 
 /** Waits this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 350;
+
+/** Ruxstar pays for its own coupons, so what staff change on one waits for a second person. */
+function TeamCoupon({ coupon, canManage, onSaved }: { coupon: ManagedCoupon; canManage: boolean; onSaved: (after: ManagedCoupon) => void }) {
+  const token = useAuthToken();
+  const second = useSecondPerson();
+  return (
+    <CouponCard
+      coupon={coupon}
+      canEdit={canManage && coupon.fundedBy === 'ruxstar'}
+      canSwitch={canManage}
+      showVendor
+      save={(patch) => AdminService.updateCoupon(token, coupon.id, patch)}
+      onSaved={onSaved}
+      onBlocked={(err, patch) => second.needed(err, { kind: 'coupon', target: coupon.id, change: patch })}
+      panel={second.panel}
+    />
+  );
+}
 
 function Coupons({ funder, code }: { funder: CouponFunder; code: string | undefined }) {
   const token = useAuthToken();
@@ -67,14 +86,7 @@ function Coupons({ funder, code }: { funder: CouponFunder; code: string | undefi
       }
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item }) => (
-        <CouponCard
-          coupon={item}
-          canEdit={canManage && item.fundedBy === 'ruxstar'}
-          canSwitch={canManage}
-          showVendor
-          save={(patch) => AdminService.updateCoupon(token, item.id, patch)}
-          onSaved={(after) => list.setItems((items) => items.map((x) => (x.id === after.id ? after : x)))}
-        />
+        <TeamCoupon coupon={item} canManage={canManage} onSaved={(after) => list.setItems((items) => items.map((x) => (x.id === after.id ? after : x)))} />
       )}
     />
   );

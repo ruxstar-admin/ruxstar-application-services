@@ -19,6 +19,7 @@ import { ReviewReportService } from '@/services/review-service';
 import type { ReportStatus } from '@/types/admin';
 import type { ReviewCase, ReviewListing } from '@/types/review';
 import { useCan } from '../access';
+import { CaseAssign, CaseTags, NONE_MINE, useCaseWork } from './CaseWork';
 import { Card, Fact, Facts, ListFooter, Note, ReasonSheet, Row, consoleStyles, errorText } from './parts';
 import { shortDate } from '../labels';
 
@@ -117,9 +118,10 @@ function ReviewDetail({ c, onDone }: { c: ReviewCase; onDone: (done: ReviewCase,
 }
 
 /** Reported reviews of print shops, events, courses and grounds, one row per review. */
-export function ReviewReportsQueue({ status }: { status: ReportStatus }) {
+export function ReviewReportsQueue({ status, mine }: { status: ReportStatus; mine: boolean }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => ReviewReportService.list(token, status, cursor));
+  const list = usePaginated((cursor) => ReviewReportService.list(token, status, cursor, mine));
+  const cases = useCaseWork('review', status === 'open' ? list.items.map((c) => c.reviewId) : []);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -146,7 +148,7 @@ export function ReviewReportsQueue({ status }: { status: ReportStatus }) {
       onEndReachedThreshold={0.5}
       ListHeaderComponent={done ? <Note>{done}</Note> : null}
       ListEmptyComponent={
-        <EmptyState icon="star-outline" title={status === 'open' ? 'No reported reviews' : 'Nothing closed yet'} message={status === 'open' ? 'Reviews people report show up here.' : undefined} />
+        <EmptyState icon="star-outline" title={mine ? NONE_MINE : status === 'open' ? 'No reported reviews' : 'Nothing closed yet'} message={status === 'open' ? 'Reviews people report show up here.' : undefined} />
       }
       ListFooterComponent={<ListFooter list={list} />}
       renderItem={({ item: c }) => {
@@ -169,6 +171,8 @@ export function ReviewReportsQueue({ status }: { status: ReportStatus }) {
               }
               onPress={() => setOpen(expanded ? null : c.reviewId)}
             />
+            <CaseTags work={cases.known[c.reviewId]} />
+            {expanded ? <CaseAssign kind="review" work={cases.known[c.reviewId]} onChange={cases.set} /> : null}
             {expanded ? (
               <ReviewDetail
                 c={c}

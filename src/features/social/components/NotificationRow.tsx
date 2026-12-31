@@ -32,6 +32,8 @@ const TYPE_ICONS: Partial<Record<string, keyof typeof Ionicons.glyphMap>> = {
   'team.ended': 'people-outline',
   'business.suspended': 'alert-circle-outline',
   'business.restored': 'storefront-outline',
+  'business.updated': 'storefront-outline',
+  'console.late': 'alarm-outline',
   'delivery.offer': 'bicycle-outline',
   'delivery.updated': 'bicycle-outline',
   'support.replied': 'help-buoy-outline',

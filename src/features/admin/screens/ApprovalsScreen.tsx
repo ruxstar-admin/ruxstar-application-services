@@ -21,7 +21,7 @@ import type { Approval } from '@/types/admin';
 import { useAccess } from '../access';
 import { Card, ListFooter, Note, ReasonSheet, Row, consoleStyles, errorText } from '../components/parts';
 import { MODULE_LABEL } from '../labels';
-import { approvalLabel, fieldLabel, fieldValue } from '../lib/approvals';
+import { approvalLabel, fieldLabel, fieldValue, shownChanges } from '../lib/approvals';
 
 type Status = Approval['status'];
 
@@ -69,7 +69,7 @@ function Request({ a, onDecided }: { a: Approval; onDecided: (a: Approval) => vo
         right={a.status === 'pending' ? null : <Badge label={a.status === 'approved' ? 'Approved' : 'Rejected'} tone={a.status === 'approved' ? 'success' : 'error'} />}
       />
       <View style={styles.detail}>
-        {a.changes.map((c) => (
+        {shownChanges(a).map((c) => (
           <View key={c.field}>
             <Text style={consoleStyles.muted}>{fieldLabel(c.field)}</Text>
             <Text style={styles.value}>
@@ -155,7 +155,7 @@ export function ApprovalsScreen() {
     <SafeAreaView style={styles.container}>
       <View style={consoleStyles.pad}>
         <ScreenHeader title="Approvals" onBack={() => router.back()} />
-        <Text style={consoleStyles.muted}>When staff give access, change commission or delivery settings, or release held money, a second person decides here.</Text>
+        <Text style={consoleStyles.muted}>When staff give access, change commission or delivery settings, make or change a Ruxstar coupon, correct a business’s details, or release held money, a second person decides here.</Text>
         <SegmentedTabs options={TABS} value={status} onChange={setStatus} />
         {done ? <Note>{done}</Note> : null}
       </View>

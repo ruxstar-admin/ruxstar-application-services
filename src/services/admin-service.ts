@@ -9,6 +9,10 @@ import type {
   AuditEntry,
   AuditFilter,
   BusinessCase,
+  BusinessChange,
+  CaseKind,
+  CaseReviewer,
+  CaseWork,
   BusinessFilter,
   BusinessRow,
   CourseFilter,
@@ -69,8 +73,8 @@ export const AdminService = {
   /** Every dashboard number, or one module's with `module`. */
   stats: (token: string, module?: StatsModule) => apiGet<Stats>('/v1/ruxstar/stats', token, module ? { module } : undefined),
 
-  reviewQueue: (token: string, status: ReviewStatus, track: ReviewTrack, cursor?: string) =>
-    apiGetPage<ReviewCase>('/v1/ruxstar/kyc', token, { status, track, cursor }),
+  reviewQueue: (token: string, status: ReviewStatus, track: ReviewTrack, cursor?: string, mine = false) =>
+    apiGetPage<ReviewCase>('/v1/ruxstar/kyc', token, { status, track, cursor, ...(mine ? { assignee: 'me' } : {}) }),
   approveCase: (token: string, id: string, key: string) => apiPost<ReviewCase>(`/v1/ruxstar/kyc/${id}/approve`, undefined, token, keyed(key)),
   /** The reason (5 to 300 characters) is shown to the person, so it says what to fix. */
   rejectCase: (token: string, id: string, reason: string, key: string) =>
@@ -78,13 +82,14 @@ export const AdminService = {
   /** A case on hold after too many rejections gets one more try; the person is told. */
   reopenCase: (token: string, id: string, key: string) => apiPost<ReviewCase>(`/v1/ruxstar/kyc/${id}/reopen`, undefined, token, keyed(key)),
 
-  reports: (token: string, status: ReportStatus, cursor?: string) => apiGetPage<ReportCase>('/v1/ruxstar/reports', token, { status, cursor }),
+  reports: (token: string, status: ReportStatus, cursor?: string, mine = false) =>
+    apiGetPage<ReportCase>('/v1/ruxstar/reports', token, { status, cursor, ...(mine ? { assignee: 'me' } : {}) }),
   keepPost: (token: string, postId: string, key: string) => apiPost<ReportCase>(`/v1/ruxstar/reports/${postId}/keep`, undefined, token, keyed(key)),
   /** The author is notified with the reason. */
   removePost: (token: string, postId: string, reason: string, key: string) =>
     apiPost<ReportCase>(`/v1/ruxstar/reports/${postId}/remove`, { reason }, token, keyed(key)),
-  peopleReports: (token: string, status: ReportStatus, cursor?: string) =>
-    apiGetPage<PersonCase>('/v1/ruxstar/reports/people', token, { status, cursor }),
+  peopleReports: (token: string, status: ReportStatus, cursor?: string, mine = false) =>
+    apiGetPage<PersonCase>('/v1/ruxstar/reports/people', token, { status, cursor, ...(mine ? { assignee: 'me' } : {}) }),
   /** To act on the account instead, put it on hold; that closes these too. */
   dismissPerson: (token: string, userId: string, key: string) =>
     apiPost<PersonCase>(`/v1/ruxstar/reports/people/${userId}/dismiss`, undefined, token, keyed(key)),
@@ -115,6 +120,11 @@ export const AdminService = {
   saveStaff: (token: string, userId: string, grant: StaffGrant, key: string) =>
     apiPut<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, { ...grant }, keyed(key)),
   removeStaff: (token: string, userId: string, key: string) => apiDelete<StaffMember>(`/v1/ruxstar/staff/${userId}`, token, undefined, keyed(key)),
+
+  caseWork: (token: string, kind: CaseKind, ids: string[]) => apiGet<CaseWork[]>(`/v1/ruxstar/cases/${kind}`, token, { ids: ids.join(',') }),
+  caseReviewers: (token: string, kind: CaseKind, id: string) => apiGet<CaseReviewer[]>(`/v1/ruxstar/cases/${kind}/${id}/reviewers`, token),
+  assignCase: (token: string, kind: CaseKind, id: string, assigneeId: string | null, key: string) =>
+    apiPut<CaseWork>(`/v1/ruxstar/cases/${kind}/${id}/assignee`, token, { assigneeId }, keyed(key)),
 
   approvals: (token: string, status: Approval['status'], cursor?: string) => apiGetPage<Approval>('/v1/ruxstar/approvals', token, { status, cursor }),
   /** Nothing changes until a second person approves it. */
@@ -178,6 +188,9 @@ export const AdminService = {
   businesses: (token: string, filter: BusinessFilter, cursor?: string) =>
     apiGetPage<BusinessRow>('/v1/ruxstar/businesses', token, { ...filter, q: filter.q?.trim() || undefined, cursor }),
   getBusiness: (token: string, id: string) => apiGet<BusinessCase>(`/v1/ruxstar/businesses/${id}`, token),
+  /** Admins only; staff get APPROVAL_NEEDED and ask a second person. The vendor reads the reason. */
+  correctBusiness: (token: string, id: string, change: BusinessChange, reason: string, key: string) =>
+    apiPatch<BusinessCase>(`/v1/ruxstar/businesses/${id}`, { change, reason }, token, keyed(key)),
   /** The vendor is told the reason. */
   holdBusiness: (token: string, id: string, reason: string, key: string) =>
     apiPost<BusinessCase>(`/v1/ruxstar/businesses/${id}/suspend`, { reason }, token, keyed(key)),

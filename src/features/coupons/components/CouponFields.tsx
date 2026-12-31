@@ -23,6 +23,8 @@ interface CouponFieldsProps {
   shops?: { id: string; name: string }[];
   /** Ruxstar picks what a new coupon works on. */
   pickModules?: boolean;
+  /** Ruxstar pays for it: a total budget and the cities it works in. */
+  staff?: boolean;
 }
 
 function Label({ children, hint, error }: { children: string; hint?: string; error?: string }) {
@@ -35,7 +37,7 @@ function Label({ children, hint, error }: { children: string; hint?: string; err
 }
 
 /** The coupon form's fields. Amounts are typed in rupees; the draft keeps them as typed. */
-export function CouponFields({ draft, onChange, errors, creating, canMoveStart, shops, pickModules }: CouponFieldsProps) {
+export function CouponFields({ draft, onChange, errors, creating, canMoveStart, shops, pickModules, staff }: CouponFieldsProps) {
   const set = <K extends keyof CouponDraft>(key: K, value: CouponDraft[K]) => onChange({ ...draft, [key]: value });
   const percent = draft.kind === 'percent';
 
@@ -150,6 +152,29 @@ export function CouponFields({ draft, onChange, errors, creating, canMoveStart, 
           />
         </View>
       </View>
+
+      {staff ? (
+        <>
+          <InputField
+            label="Total budget (₹)"
+            value={draft.budget}
+            onChangeText={(t) => set('budget', cleanAmount(t))}
+            keyboardType="decimal-pad"
+            placeholder="No limit"
+            hint="The most Ruxstar pays for it in all. It stops working when that runs out."
+            error={errors.budget}
+          />
+          <InputField
+            label="Cities"
+            value={draft.cities}
+            onChangeText={(t) => set('cities', t)}
+            autoCapitalize="words"
+            placeholder="Everywhere"
+            hint="Works at businesses in these cities only. Put commas between them."
+            error={errors.cities}
+          />
+        </>
+      ) : null}
 
       <View style={styles.toggles}>
         <ToggleRow title="First order only" subtitle="For customers who haven't ordered before" value={draft.firstOrderOnly} onValueChange={(v) => set('firstOrderOnly', v)} />

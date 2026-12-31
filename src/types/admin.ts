@@ -1,8 +1,9 @@
 /** The Ruxstar console, `/v1/ruxstar` (Architecture decisions 41 to 43). */
 
 import type { ApptRuleSettings } from './appointments';
-import type { Business, BusinessModule, PayoutMethod } from './business';
+import type { Business, BusinessModule, LocationInput, PayoutMethod } from './business';
 import type { CourseCategory, CourseStatus } from './coaching';
+import type { CouponPatch, NewCoupon } from './coupon';
 import type { GroceryRuleSettings } from './grocery';
 import type { GymRuleSettings } from './gym';
 import type { HallsRuleSettings } from './halls';
@@ -272,7 +273,7 @@ export interface StaffGrant {
 /** A sensitive change staff asked for, which a second person approves or rejects. */
 export interface Approval {
   id: string;
-  kind: 'module' | 'staff' | 'release';
+  kind: 'module' | 'staff' | 'release' | 'coupon' | 'business';
   label: string;
   module: string;
   changes: { field: string; from: unknown; to: unknown }[];
@@ -286,7 +287,34 @@ export interface Approval {
   canDecide: boolean;
 }
 
-export type ApprovalChange = { kind: 'module'; target: ModuleName; change: ModulePatch } | { kind: 'staff'; target: string; change: StaffGrant } | { kind: 'release'; target: string };
+export type ApprovalChange = { kind: 'module'; target: ModuleName; change: ModulePatch } | { kind: 'staff'; target: string; change: StaffGrant } | { kind: 'release'; target: string }
+  | { kind: 'coupon'; target: string; change: NewCoupon | CouponPatch } | { kind: 'business'; target: string; change: BusinessChange };
+
+/** What the team can correct on a business. Prices stay with the vendor. */
+export interface BusinessChange {
+  phone?: string;
+  location?: LocationInput;
+  serveAll?: boolean;
+  cities?: string[];
+}
+
+export type CaseKind = 'kyc' | 'post' | 'person' | 'review' | 'objection';
+
+/** Who is on a case waiting for review, and by when it should be decided. */
+export interface CaseWork {
+  id: string;
+  assignee: { id: string; name: string } | null;
+  severity: 'high' | 'normal' | null;
+  waitingSince: string | null;
+  dueAt: string | null;
+  late: boolean;
+}
+
+export interface CaseReviewer {
+  id: string;
+  name: string;
+  title: string;
+}
 
 // Vendors' businesses.
 

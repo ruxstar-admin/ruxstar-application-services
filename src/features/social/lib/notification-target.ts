@@ -1,4 +1,5 @@
 import type { Href } from 'expo-router';
+import { contactSupport } from '@/features/support/lib/support';
 import type { AppNotification } from '@/types/social';
 
 type Target = Pick<
@@ -60,7 +61,20 @@ type Target = Pick<
   | 'welcomeKitId'
   | 'certificateId'
   | 'invoiceId'
+  | 'consoleTicketId'
+  | 'consoleQueue'
+  | 'appealPostId'
 >;
+
+/** The list a late case waits in, in the console. */
+const LATE_CASE: Record<string, Href> = {
+  kyc: '/(admin)/(tabs)/kyc',
+  kyc_delivery: { pathname: '/(admin)/(tabs)/kyc', params: { track: 'delivery' } },
+  post: { pathname: '/(admin)/(tabs)/reports', params: { subject: 'posts' } },
+  person: { pathname: '/(admin)/(tabs)/reports', params: { subject: 'people' } },
+  review: { pathname: '/(admin)/(tabs)/reports', params: { subject: 'reviews' } },
+  objection: '/(admin)/objections',
+};
 
 /** The screen a notification opens, from the notifications screen or a phone notification; undefined when it opens none. */
 export function notificationHref(n: Target): Href | undefined {
@@ -121,6 +135,9 @@ export function notificationHref(n: Target): Href | undefined {
   if (n.welcomeKitId) return { pathname: '/(customer)/community/college/[id]/welcome-kit', params: { id: n.welcomeKitId } };
   if (n.institutionAmbassadorsId) return { pathname: '/(customer)/community/college/[id]/ambassadors', params: { id: n.institutionAmbassadorsId } };
   if (n.clubProposalsId) return { pathname: '/(customer)/community/[id]/club-proposals', params: { id: n.clubProposalsId } };
+  if (n.consoleTicketId) return { pathname: '/(admin)/support/[id]', params: { id: n.consoleTicketId } };
+  if (n.consoleQueue) return LATE_CASE[n.consoleQueue] ?? '/(admin)/(tabs)';
+  if (n.appealPostId) return contactSupport('safety', { type: 'post', id: n.appealPostId, label: 'your post Ruxstar removed' });
   return undefined;
 }
 
@@ -186,6 +203,9 @@ const LINKS = {
   institution_welcome_kit: (id) => ({ welcomeKitId: id }),
   certificates: (id) => ({ certificateId: id }),
   invoice: (id) => ({ invoiceId: id }),
+  console_ticket: (id) => ({ consoleTicketId: id }),
+  console_case: (id) => ({ consoleQueue: id }),
+  appeal: (id) => ({ appealPostId: id }),
 } satisfies Record<string, (id: string) => Target>;
 
 /** The API's `link.screen` values. */

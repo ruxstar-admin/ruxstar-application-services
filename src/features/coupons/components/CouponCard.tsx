@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -13,7 +13,7 @@ import { dateKey, formatDay } from '@/lib/dates';
 import { ApiError } from '@/lib/api-error';
 import { Feedback } from '@/lib/haptics';
 import type { CouponPatch, ManagedCoupon } from '@/types/coupon';
-import { draftErrors, draftOf, patchOf, perCustomerLine, STATE, usesLine, worksAtLine } from '../lib/coupons';
+import { cityNames, draftErrors, draftOf, patchOf, perCustomerLine, STATE, usesLine, worksAtLine } from '../lib/coupons';
 import { CouponFields } from './CouponFields';
 
 const errorText = (err: unknown) =>
@@ -40,10 +40,13 @@ interface CouponCardProps {
   showVendor?: boolean;
   save: (patch: CouponPatch) => Promise<ManagedCoupon>;
   onSaved: (after: ManagedCoupon) => void;
+  /** Takes over a save this person can't make alone; `panel` then shows under the coupon. */
+  onBlocked?: (err: unknown, patch: CouponPatch) => boolean;
+  panel?: ReactNode;
 }
 
 /** One coupon: its code and state, everything about it when opened, and changing it. */
-export function CouponCard({ coupon: c, canEdit, canSwitch, shops, showVendor, save, onSaved }: CouponCardProps) {
+export function CouponCard({ coupon: c, canEdit, canSwitch, shops, showVendor, save, onSaved, onBlocked, panel }: CouponCardProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -67,6 +70,7 @@ export function CouponCard({ coupon: c, canEdit, canSwitch, shops, showVendor, s
       setDraft(draftOf(after));
       onSaved(after);
     } catch (err) {
+      if (onBlocked?.(err, body)) return setEditing(false);
       Feedback.error();
       setError(errorText(err));
     } finally {
@@ -96,7 +100,7 @@ export function CouponCard({ coupon: c, canEdit, canSwitch, shops, showVendor, s
       {open ? (
         <View style={styles.body}>
           {editing ? (
-            <CouponFields draft={draft} onChange={setDraft} errors={errors} creating={false} canMoveStart={c.state === 'scheduled'} shops={shops} />
+            <CouponFields draft={draft} onChange={setDraft} errors={errors} creating={false} canMoveStart={c.state === 'scheduled'} shops={shops} staff={c.fundedBy === 'ruxstar'} />
           ) : (
             <View style={styles.facts}>
               {showVendor && c.vendor ? <Fact label="Vendor" value={c.vendor.name} /> : null}
@@ -105,12 +109,15 @@ export function CouponCard({ coupon: c, canEdit, canSwitch, shops, showVendor, s
               <Fact label="Starts" value={c.startsAt ? formatDay(c.startsAt) : 'When made'} />
               <Fact label="Ends" value={c.endsAt ? formatDay(c.endsAt) : 'No end date'} />
               <Fact label="Total uses" value={c.limit !== null ? `${c.used} of ${c.limit}` : `${c.used}, no limit`} />
+              {c.fundedBy === 'ruxstar' ? <Fact label="Total budget" value={c.budget ? `${money(c.spent)} of ${money(c.budget)} used` : `No limit, ${money(c.spent)} used`} /> : null}
+              {c.fundedBy === 'ruxstar' ? <Fact label="Cities" value={cityNames(c.cities) || 'Everywhere'} /> : null}
               <Fact label="Per customer" value={perCustomerLine(c)} />
               <Fact label="First order only" value={c.firstOrderOnly ? 'Yes' : 'No'} />
               <Fact label="At checkout" value={c.listed ? 'Shown' : 'Code only'} />
               <Fact label="Paid by" value={c.fundedBy === 'ruxstar' ? 'Ruxstar' : 'The vendor'} />
             </View>
           )}
+          {panel}
           {c.stoppedByRuxstar ? (
             <Text style={styles.note}>{showVendor ? 'Ruxstar switched this off. The vendor can’t switch it back on.' : 'Ruxstar switched this coupon off. Message Ruxstar support to use it again.'}</Text>
           ) : null}
