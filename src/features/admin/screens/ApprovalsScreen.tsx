@@ -21,7 +21,7 @@ import type { Approval } from '@/types/admin';
 import { useAccess } from '../access';
 import { Card, ListFooter, Note, ReasonSheet, Row, consoleStyles, errorText } from '../components/parts';
 import { MODULE_LABEL } from '../labels';
-import { approvalLabel, fieldLabel, fieldValue, shownChanges } from '../lib/approvals';
+import { approvalLabel, fieldLabel, fieldValue, isNew, shownChanges } from '../lib/approvals';
 
 type Status = Approval['status'];
 
@@ -73,7 +73,8 @@ function Request({ a, onDecided }: { a: Approval; onDecided: (a: Approval) => vo
           <View key={c.field}>
             <Text style={consoleStyles.muted}>{fieldLabel(c.field)}</Text>
             <Text style={styles.value}>
-              {fieldValue(c.field, c.from, names)} → <Text style={styles.strong}>{fieldValue(c.field, c.to, names)}</Text>
+              {isNew(a) ? '' : `${fieldValue(c.field, c.from, names)} → `}
+              <Text style={styles.strong}>{fieldValue(c.field, c.to, names)}</Text>
             </Text>
           </View>
         ))}
