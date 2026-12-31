@@ -6,7 +6,7 @@ import { Brand } from '@/constants/theme';
 import { useAuthToken } from '@/hooks/use-auth-token';
 import { usePaginated } from '@/hooks/use-paginated';
 import { AdminService } from '@/services/admin-service';
-import type { AccountRow, AccountStatus } from '@/types/admin';
+import type { AccountRow, AccountStatus, PeopleFilter } from '@/types/admin';
 import { Card, ListFooter, Row, consoleStyles, errorText } from './parts';
 
 export const roleText = (a: Pick<AccountRow, 'roles'>) =>
@@ -21,18 +21,16 @@ export function AccountBadge({ status }: { status: AccountStatus }) {
 export function AccountResults({
   q,
   status,
-  verified,
-  joined,
+  extra,
   onPick,
 }: {
   q: string;
   status?: AccountStatus;
-  verified?: boolean;
-  joined?: 'today' | 'week';
+  extra?: PeopleFilter;
   onPick: (a: AccountRow) => void;
 }) {
   const token = useAuthToken();
-  const list = usePaginated((cursor) => AdminService.findAccounts(token, q, status, cursor, { verified, joined }));
+  const list = usePaginated((cursor) => AdminService.findAccounts(token, q, status, cursor, extra));
 
   if (list.loading) {
     return (

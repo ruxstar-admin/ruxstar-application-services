@@ -5,12 +5,14 @@ import { ScreenContainer } from '@/components/ui/ScreenContainer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Radius, Spacing } from '@/constants/theme';
 import { HelpArea, MoneyArea, PeopleArea, WaitingArea } from '../components/DashboardAreas';
+import { Growth } from '../components/Growth';
 import { ModuleStats } from '../components/ModuleStats';
 import { consoleStyles } from '../components/parts';
 import { GRID_GAP, SectionTile, cellWidth, tileCardInner } from '../components/tiles';
+import { allows, useAccess } from '../access';
 import { useConsoleMetrics } from '../hooks/use-console-metrics';
 import { MODULE_LABEL } from '../labels';
-import { AREA, BUSINESS_MODULES, isDashboardSection, moduleLine, type DashboardSection } from '../lib/dashboard';
+import { AREA, BUSINESS_MODULES, GROWTH_NEEDS, isDashboardSection, moduleLine, type DashboardSection } from '../lib/dashboard';
 import { MODULE_ICON } from '../lib/modules';
 import { asOfText, hasQueues, shownBlocks } from '../lib/stats';
 
@@ -21,7 +23,18 @@ const titleOf = (section: DashboardSection) => (section in AREA ? AREA[section a
 /** One dashboard area opened from its tile: its numbers, or under Businesses a tile per business. */
 export function DashboardSectionScreen({ section }: { section: string | undefined }) {
   if (!isDashboardSection(section)) return <NotFound />;
+  if (section === 'growth') return <GrowthSection />;
   return <Section section={section} />;
+}
+
+/** Loads its own numbers, so it doesn't wait for the dashboard's. */
+function GrowthSection() {
+  const access = useAccess();
+  return (
+    <ScreenContainer title={titleOf('growth')}>
+      <View style={styles.body}>{GROWTH_NEEDS.some((need) => allows(access, need)) ? <Growth /> : <Nothing />}</View>
+    </ScreenContainer>
+  );
 }
 
 function Section({ section }: { section: DashboardSection }) {

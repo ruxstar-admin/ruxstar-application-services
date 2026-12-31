@@ -343,6 +343,50 @@ export interface BusinessFilter {
   q?: string;
   module?: BusinessModule;
   state?: BusinessState;
+  /** Live businesses only: went live, sold, or sold nothing in the last 30 days. */
+  segment?: 'new' | 'active' | 'quiet';
+  city?: string;
+  /** Added between these days in India, `YYYY-MM-DD`, both included. */
+  from?: string;
+  to?: string;
+}
+
+export interface PeopleFilter {
+  verified?: boolean;
+  joined?: 'today' | 'week';
+  /** Joined between these days in India, `YYYY-MM-DD`, both included. */
+  from?: string;
+  to?: string;
+  city?: string;
+  /** The start of a college's name: its confirmed students. */
+  college?: string;
+  role?: 'customer' | 'vendor' | 'delivery';
+  interest?: BusinessModule;
+}
+
+export interface TrendsFilter {
+  from: string;
+  to: string;
+  module?: BusinessModule;
+  city?: string;
+}
+
+/** A total, and one number for each of `days`. */
+export interface Trend {
+  total: number;
+  days: number[];
+}
+
+/** Null where this person may not see it. Money is in paise. */
+export interface Trends {
+  days: string[];
+  people: Trend | null;
+  businesses: Trend | null;
+  orders: Trend | null;
+  collected: Trend | null;
+  refunded: Trend | null;
+  /** Lower case. */
+  cities: string[];
 }
 
 // Modules.

@@ -6,7 +6,9 @@ import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { Spacing } from '@/constants/theme';
 import type { AccountStatus } from '@/types/admin';
 import { AccountResults } from '../components/AccountResults';
+import { MoreFilters } from '../components/MoreFilters';
 import { ConsoleScreen } from '../components/parts';
+import { peopleFilter } from '../lib/more-filters';
 
 const FILTERS = [
   { key: 'all', label: 'Everyone' },
@@ -18,11 +20,15 @@ const FILTERS = [
 /** Waits this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 350;
 
+/** Starts again when a link opens this tab with other filters. */
 export function PeopleScreen() {
+  const params = useLocalSearchParams();
+  return <People key={JSON.stringify(params)} params={params} />;
+}
+
+function People({ params }: { params: Record<string, string | string[]> }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ status?: string; verified?: string; joined?: string }>();
-  const verified = params.verified === '1';
-  const joined = params.joined === 'today' || params.joined === 'week' ? params.joined : undefined;
+  const [extra, setExtra] = useState(() => peopleFilter(params));
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<AccountStatus | 'all'>(params.status === 'active' || params.status === 'locked' || params.status === 'deleted' ? params.status : 'all');
@@ -45,13 +51,13 @@ export function PeopleScreen() {
           accessibilityLabel="Search people"
         />
         <SegmentedTabs options={FILTERS} value={filter} onChange={setFilter} />
+        <MoreFilters list="people" value={extra} onChange={setExtra} />
       </View>
       <AccountResults
-        key={`${q}|${filter}|${verified ? 'v' : ''}|${joined ?? ''}`}
+        key={`${q}|${filter}|${JSON.stringify(extra)}`}
         q={q}
         status={filter === 'all' ? undefined : filter}
-        verified={verified || undefined}
-        joined={joined}
+        extra={extra}
         onPick={(a) => router.push({ pathname: '/(admin)/account/[id]', params: { id: a.id } })}
       />
     </ConsoleScreen>

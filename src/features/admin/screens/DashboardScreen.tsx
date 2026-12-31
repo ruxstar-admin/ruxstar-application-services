@@ -5,12 +5,12 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { money } from '@/features/vendor/lib/pod';
 import { useAuthStore } from '@/stores/auth-store';
-import { useAccess } from '../access';
+import { allows, useAccess } from '../access';
 import { ConsoleScreen, consoleStyles } from '../components/parts';
 import { GRID_GAP, SectionTile, cellWidth, tileCardInner } from '../components/tiles';
 import { useConsoleMetrics } from '../hooks/use-console-metrics';
 import { MODULE_LABEL } from '../labels';
-import { AREA, BUSINESS_MODULES, liveBusinesses, moduleLine, queueTotal, ticketsNeedingYou, type DashboardSection } from '../lib/dashboard';
+import { AREA, BUSINESS_MODULES, GROWTH_NEEDS, liveBusinesses, moduleLine, queueTotal, ticketsNeedingYou, type DashboardSection } from '../lib/dashboard';
 import { MODULE_ICON } from '../lib/modules';
 import { asOfText, hasQueues, shownBlocks } from '../lib/stats';
 
@@ -94,6 +94,9 @@ export function DashboardScreen() {
               ) : null}
               {businesses.length ? (
                 <SectionTile {...AREA.businesses} line={`${count(liveBusinesses(businesses))} live`} width={cell} onPress={open('businesses')} />
+              ) : null}
+              {GROWTH_NEEDS.some((need) => allows(access, need)) ? (
+                <SectionTile {...AREA.growth} line="Charts by date and city" width={cell} onPress={open('growth')} />
               ) : null}
               {delivery ? (
                 <SectionTile

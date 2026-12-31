@@ -17,6 +17,8 @@ import { timeAgo } from '@/lib/time';
 import { AdminService } from '@/services/admin-service';
 import type { BusinessFilter, BusinessState } from '@/types/admin';
 import type { BusinessModule } from '@/types/business';
+import { MoreFilters } from '../components/MoreFilters';
+import { vendorFilter } from '../lib/more-filters';
 import { Card, ListFooter, Row, consoleStyles, errorText } from '../components/parts';
 
 const STATES = [
@@ -85,7 +87,7 @@ function Results({ filter }: { filter: BusinessFilter }) {
 /** Every vendor's businesses, searchable and filtered by state. */
 export function BusinessesScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ module?: string; state?: string }>();
+  const params = useLocalSearchParams<{ module?: string; state?: string; segment?: string; city?: string; from?: string; to?: string }>();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [state, setState] = useState<BusinessState | 'all'>(STATES.some((s) => s.key === params.state) ? (params.state as BusinessState) : 'all');
@@ -96,7 +98,9 @@ export function BusinessesScreen() {
     return () => clearTimeout(t);
   }, [text]);
 
-  const filter: BusinessFilter = { ...(q ? { q } : {}), ...(state === 'all' ? {} : { state }), ...(module === 'all' ? {} : { module }) };
+  const [extra, setExtra] = useState(() => vendorFilter(params));
+
+  const filter: BusinessFilter = { ...(q ? { q } : {}), ...(state === 'all' ? {} : { state }), ...(module === 'all' ? {} : { module }), ...extra };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -107,8 +111,9 @@ export function BusinessesScreen() {
         <InputField value={text} onChangeText={setText} placeholder="Business name or id" autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search businesses" />
         <SegmentedTabs options={STATES} value={state} onChange={setState} />
         <ChoiceChips options={MODULES} value={module} onChange={setModule} secondary />
+        <MoreFilters list="businesses" value={extra} onChange={setExtra} />
       </View>
-      <Results key={`${q}|${state}|${module}`} filter={filter} />
+      <Results key={`${q}|${state}|${module}|${JSON.stringify(extra)}`} filter={filter} />
     </SafeAreaView>
   );
 }

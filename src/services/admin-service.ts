@@ -24,6 +24,7 @@ import type {
   ModuleTester,
   Overview,
   PayoutStatus,
+  PeopleFilter,
   Permission,
   PersonCase,
   ReportCase,
@@ -45,6 +46,8 @@ import type {
   StaffRefund,
   UnmatchedPayment,
   Stats,
+  Trends,
+  TrendsFilter,
   StatsModule,
 } from '@/types/admin';
 import type { VendorCourse } from '@/types/coaching';
@@ -101,14 +104,16 @@ export const AdminService = {
   settleOrder: (token: string, orderId: string, body: { outcome: SettleOutcome; amount?: number; note: string }, key: string) =>
     apiPost<StaffOrder>(`/v1/ruxstar/reports/orders/${orderId}/settle`, { ...body }, token, keyed(key)),
 
-  findAccounts: (token: string, q: string, status?: AccountStatus, cursor?: string, extra?: { verified?: boolean; joined?: 'today' | 'week' }) =>
+  findAccounts: (token: string, q: string, status?: AccountStatus, cursor?: string, { verified, ...extra }: PeopleFilter = {}) =>
     apiGetPage<AccountRow>('/v1/ruxstar/users', token, {
       q: q.trim() || undefined,
       status,
       cursor,
-      ...(extra?.verified ? { verified: 'true' } : {}),
-      ...(extra?.joined ? { joined: extra.joined } : {}),
+      ...(verified ? { verified: 'true' } : {}),
+      ...extra,
     }),
+  /** Counted live, by the same rules as `stats`. */
+  trends: (token: string, filter: TrendsFilter) => apiGet<Trends>('/v1/ruxstar/trends', token, { ...filter }),
   getAccount: (token: string, id: string) => apiGet<AccountDetail>(`/v1/ruxstar/users/${id}`, token),
   suspend: (token: string, id: string, reason: string, key: string) =>
     apiPost<AccountDetail>(`/v1/ruxstar/users/${id}/suspend`, { reason }, token, keyed(key)),

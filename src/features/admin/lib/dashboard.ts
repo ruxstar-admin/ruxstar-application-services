@@ -3,7 +3,7 @@ import type { SupportSummary } from '@/types/support';
 import type { Icon, Tint } from '../components/tiles';
 
 /** The dashboard's areas, each a tile on the home and a screen of its own. */
-export type DashboardArea = 'waiting' | 'help' | 'people' | 'money' | 'businesses';
+export type DashboardArea = 'waiting' | 'help' | 'people' | 'money' | 'businesses' | 'growth';
 
 /** Modules under Businesses, in the order the owner reads them. Delivery has its own tile. */
 export const BUSINESS_MODULES: readonly StatsModule[] = ['events', 'pod', 'coaching', 'turf', 'stays', 'shop', 'grocery', 'salon', 'clinic', 'halls', 'gym'];
@@ -14,6 +14,7 @@ export const AREA: Record<DashboardArea, { label: string; icon: Icon; tint: Tint
   people: { label: 'People', icon: 'people-outline', tint: 'purple' },
   money: { label: 'Money', icon: 'wallet-outline', tint: 'green' },
   businesses: { label: 'Businesses', icon: 'storefront-outline', tint: 'purple' },
+  growth: { label: 'Growth', icon: 'trending-up-outline', tint: 'green' },
 };
 
 const AREAS = Object.keys(AREA) as DashboardArea[];
@@ -24,6 +25,9 @@ export type DashboardSection = DashboardArea | StatsModule;
 
 export const isDashboardSection = (value: unknown): value is DashboardSection =>
   typeof value === 'string' && ((AREAS as string[]).includes(value) || STATS_MODULES.includes(value));
+
+/** Growth has something for anyone who may see one of its numbers. */
+export const GROWTH_NEEDS = ['users.view', 'businesses.view', 'orders.view', 'payouts.view'] as const;
 
 /** Everything waiting for Ruxstar that this person may see. */
 export const queueTotal = (q: Stats['queues']) => (q ? Object.values(q).reduce<number>((sum, n) => sum + (n ?? 0), 0) : 0);
