@@ -389,6 +389,48 @@ export interface Trends {
   cities: string[];
 }
 
+// What Ruxstar earns on each order. Money is in paise.
+
+export interface EarningsFilter {
+  from: string;
+  to: string;
+  module?: BusinessModule;
+}
+
+/** paid - refunded = vendor + rider + courier + deposit + ruxstar. */
+export interface EarningsSums {
+  paid: number;
+  refunded: number;
+  vendor: number;
+  rider: number;
+  courier: number;
+  deposit: number;
+  ruxstar: number;
+  college: number;
+  /** Estimated. Null before an admin entered a rate. */
+  gatewayFee: number | null;
+  contribution: number;
+}
+
+export interface EarningsRow extends EarningsSums {
+  id: string;
+  orderNo: number;
+  module: BusinessModule;
+  business: { id: string | null; name: string };
+  label: string;
+  paidAt: string;
+  /** A coupon Ruxstar paid for, already taken off `ruxstar`. */
+  discount: number;
+  /** False while money for it is still on hold. */
+  final: boolean;
+}
+
+export interface EarningsSummary extends EarningsSums {
+  orders: number;
+  /** Hundredths of a percent: 236 is 2.36%. */
+  rate: { bps: number; from: string } | null;
+}
+
 // Modules.
 
 export type ModuleName = 'pod' | 'events' | 'coaching' | 'stays' | 'turf' | 'shop' | 'grocery' | 'gigs' | 'salon' | 'clinic' | 'halls' | 'gym' | 'delivery' | 'ledger';

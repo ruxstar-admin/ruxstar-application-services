@@ -71,6 +71,7 @@ const SECTIONS: { title: string; icon: Icon; tint: Tint; items: Item[] }[] = [
     icon: 'wallet-outline',
     tint: 'green',
     items: [
+      { label: 'Earnings', icon: 'trending-up-outline', href: '/(admin)/earnings', needs: ['payouts.view'], closed: 'limited' },
       { label: 'Payouts', icon: 'wallet-outline', href: '/(admin)/payouts', needs: ['payouts.view'], closed: 'limited' },
       { label: 'Refunds', icon: 'wallet-outline', href: '/(admin)/refunds', needs: ['orders.view'], closed: 'limited' },
       { label: 'Hall deposits', icon: 'business-outline', href: '/(admin)/hall-deposits', needs: ['orders.view'], module: 'halls' },

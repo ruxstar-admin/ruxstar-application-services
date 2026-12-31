@@ -16,6 +16,9 @@ import type {
   BusinessFilter,
   BusinessRow,
   CourseFilter,
+  EarningsFilter,
+  EarningsRow,
+  EarningsSummary,
   EventFilter,
   HeldOrder,
   ModuleName,
@@ -152,6 +155,12 @@ export const AdminService = {
   /** The reason (5 to 300 characters) goes to the audit log; the vendor is told it was released early. */
   releaseHeld: (token: string, id: string, reason: string, key: string) =>
     apiPost<{ id: string; orderNo: number; amount: number; releasedAt: string }>(`/v1/ruxstar/held-orders/${id}/release`, { reason }, token, keyed(key)),
+
+  earnings: (token: string, filter: EarningsFilter, cursor?: string) => apiGetPage<EarningsRow>('/v1/ruxstar/earnings', token, { ...filter, cursor }),
+  earningsSummary: (token: string, filter: EarningsFilter) => apiGet<EarningsSummary>('/v1/ruxstar/earnings/summary', token, { ...filter }),
+  /** Admins only. Payments from now on are estimated at it; no money moves. */
+  setGatewayRate: (token: string, bps: number, key: string) =>
+    apiPut<Pick<EarningsSummary, 'rate'>>('/v1/ruxstar/earnings/gateway-rate', token, { bps }, keyed(key)),
 
   refunds: (token: string, status: 'failed' | 'pending') => apiGetPage<StaffRefund>('/v1/ruxstar/refunds', token, { status }),
   /** Cashfree is asked about the last attempt first, so the customer is never refunded twice. */
