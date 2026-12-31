@@ -352,6 +352,14 @@ export function CommunityScreen() {
             onPress={() => pickMenu(() => router.push({ pathname: '/(customer)/community/[id]/heads', params: { id } }))}
           />
         ) : null}
+        {community?.kind === 'club' && (runsParent || admin) ? (
+          <ListRow
+            icon="wallet-outline"
+            title="Budget"
+            subtitle="What the college gave and what the club spent"
+            onPress={() => pickMenu(() => router.push({ pathname: '/(customer)/community/[id]/budget', params: { id } }))}
+          />
+        ) : null}
         {community?.college?.me.student === 'active' ? (
           <ListRow
             icon="business-outline"

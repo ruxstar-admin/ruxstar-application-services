@@ -1,6 +1,8 @@
 import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost, apiPut, type WriteOptions } from '@/lib/api-client';
 import { toAuthor, toPost, type ApiAuthor, type ApiPost } from '@/services/social-service';
 import type {
+  ClubBudget,
+  ClubMoney,
   ClubProposal,
   ClubProposalBody,
   ClubProposalStatus,
@@ -83,4 +85,12 @@ export const CommunityService = {
   /** A club's heads (its admins), 1 to 5 linked students or verified representatives. Its college's representatives only. */
   setHeads: async (token: string, id: string, userIds: string[], options: WriteOptions) =>
     (await apiPut<ApiMember[]>(`${one(id)}/heads`, token, { userIds }, options)).map(toMember),
+
+  /** Its heads and its college's verified representatives only. */
+  budget: (token: string, id: string) => apiGet<ClubBudget>(`${one(id)}/budget`, token),
+  clubMoney: (token: string, id: string, cursor?: string) => apiGetPage<ClubMoney>(`${one(id)}/budget/entries`, token, { cursor }),
+  /** `budget` for the college's representatives, `spent` for the club's heads too. */
+  addClubMoney: (token: string, id: string, body: Pick<ClubMoney, 'kind' | 'amount' | 'note'>, options: WriteOptions) =>
+    apiPost<ClubBudget>(`${one(id)}/budget/entries`, { ...body }, token, options),
+  removeClubMoney: (token: string, id: string, entryId: string) => apiDelete<ClubBudget>(`${one(id)}/budget/entries/${encodeURIComponent(entryId)}`, token),
 };

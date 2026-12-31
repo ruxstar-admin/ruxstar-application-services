@@ -140,6 +140,7 @@ function StudentView({ institution, ambassadors, header }: { institution: Instit
 
 /** Its verified representatives read applications and approve or turn them down, and look after who holds a position. */
 function RepList({ institution, filter, top }: { institution: Institution; filter: Filter; top: React.ReactElement }) {
+  const router = useRouter();
   const token = useAuthToken();
   const me = useAuthStore((s) => s.userId);
   const list = usePaginated((cursor) => InstitutionService.ambassadorApplications(token, institution.id, filter === 'open' ? undefined : filter, cursor));
@@ -239,6 +240,17 @@ function RepList({ institution, filter, top }: { institution: Institution; filte
               ) : undefined
             }
           />
+          {item.status === 'approved' ? (
+            <TextLink
+              label="Hand over to another student"
+              onPress={() =>
+                router.push({
+                  pathname: '/(customer)/community/college/[id]/ambassadors/pick',
+                  params: { id: institution.id, replaces: item.id, position: item.position, from: item.user.name },
+                })
+              }
+            />
+          ) : null}
           {item.pitch ? <Text style={styles.pitch}>{item.pitch}</Text> : null}
           {item.status !== 'applied' ? null : backedByMe(item, me) ? (
             <Text style={styles.small}>You backed it.</Text>

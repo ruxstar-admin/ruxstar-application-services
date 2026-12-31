@@ -147,7 +147,7 @@ export const InstitutionService = {
   setAmbassadorTerm: (token: string, id: string, applicationId: string, until: string) =>
     apiPut<AmbassadorApplication>(`${one(id)}/ambassador-applications/${encodeURIComponent(applicationId)}/term`, token, { until }),
   /** Picks a linked student without an application. */
-  pickAmbassador: (token: string, id: string, body: { userId: string; position: AmbassadorPosition; until: string }, options: WriteOptions) =>
+  pickAmbassador: (token: string, id: string, body: { userId: string; position: AmbassadorPosition; until: string; replaces?: string }, options: WriteOptions) =>
     apiPost<AmbassadorApplication>(`${one(id)}/ambassadors`, { ...body }, token, options),
   /** Its representatives: NOT_FOUND until Ruxstar sends it. */
   welcomeKit: (token: string, id: string) => apiGet<WelcomeKit>(`${one(id)}/welcome-kit`, token),

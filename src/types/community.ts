@@ -83,6 +83,26 @@ export interface ClubProposal {
   createdAt: string;
 }
 
+/** All a college gave a club, what it spent and what is left, in paise. A record: no money moves through Ruxstar. */
+export interface ClubBudget {
+  budget: number;
+  spent: number;
+  /** Below zero when the club spent more than it was given. */
+  left: number;
+  /** You are one of the college's verified representatives. */
+  canGive: boolean;
+}
+
+export interface ClubMoney {
+  id: string;
+  kind: 'budget' | 'spent';
+  amount: number;
+  note: string;
+  by: InstitutionPerson;
+  at: string;
+  canRemove: boolean;
+}
+
 export interface ClubProposalBody {
   name: string;
   about?: string;
