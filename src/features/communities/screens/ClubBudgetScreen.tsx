@@ -146,9 +146,13 @@ export function ClubBudgetScreen() {
     <Budget club={data.data.club} first={data.data.budget} />
   ) : (
     <ScreenContainer title="Budget">
-      <AsyncBoundary loading={data.loading} error={data.error} hasData={false} onRetry={data.reload}>
-        <View />
-      </AsyncBoundary>
+      {data.error ? (
+        <ErrorBanner message={errorText(data.error)} onRetry={data.reload} />
+      ) : (
+        <AsyncBoundary loading={data.loading} error={null} hasData={false} onRetry={data.reload}>
+          <View />
+        </AsyncBoundary>
+      )}
     </ScreenContainer>
   );
 }

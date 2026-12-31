@@ -246,7 +246,7 @@ function RepList({ institution, filter, top }: { institution: Institution; filte
               onPress={() =>
                 router.push({
                   pathname: '/(customer)/community/college/[id]/ambassadors/pick',
-                  params: { id: institution.id, replaces: item.id, position: item.position, from: item.user.name },
+                  params: { id: institution.id, replaces: item.id, position: item.position, from: item.user.name, holder: item.user.id },
                 })
               }
             />

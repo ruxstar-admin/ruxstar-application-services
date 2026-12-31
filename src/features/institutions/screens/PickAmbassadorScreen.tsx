@@ -25,7 +25,7 @@ import { studentLine } from '../lib/institution';
 export function PickAmbassadorScreen() {
   const router = useRouter();
   const token = useAuthToken();
-  const { id, replaces, position: handed, from } = useLocalSearchParams<{ id: string; replaces?: string; position?: AmbassadorPosition; from?: string }>();
+  const { id, replaces, position: handed, from, holder } = useLocalSearchParams<{ id: string; replaces?: string; position?: AmbassadorPosition; from?: string; holder?: string }>();
   const held = useAsyncResource(() => InstitutionService.ambassadors(token, id), id);
   const open = held.data ? openPositions(held.data.items) : [];
   const [picked, setPicked] = useState<AmbassadorPosition | null>(null);
@@ -64,7 +64,7 @@ export function PickAmbassadorScreen() {
       filters={[{ key: 'active', label: 'Linked now' }]}
       filter="active"
       onFilter={() => undefined}
-      list={list}
+      list={holder ? { ...list, items: list.items.filter((s) => s.user.id !== holder) } : list}
       renderItem={({ item }) => <PersonRow person={item.user} lines={[studentLine(item)]} onPress={position ? () => setStudent(item) : undefined} />}
       empty={<EmptyState icon="school-outline" title="No students found" message="Only students linked to the college now can be picked." />}
     >

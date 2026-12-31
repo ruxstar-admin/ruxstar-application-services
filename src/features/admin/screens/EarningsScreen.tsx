@@ -143,8 +143,9 @@ function Orders({ filter }: { filter: EarningsFilter }) {
           <Card>
             <Row
               name={o.business.name || o.label}
-              title={`#${o.orderNo} · ${o.business.name || o.label}`}
-              subtitle={[BUSINESS_MODULES[o.module].label, formatDateTime(o.paidAt), o.final ? null : 'Can change'].filter(Boolean).join(' · ')}
+              title={o.business.name || o.label}
+              subtitle={[`#${o.orderNo}`, BUSINESS_MODULES[o.module].label, formatDateTime(o.paidAt), o.final ? null : 'Can change'].filter(Boolean).join(' · ')}
+              lines={3}
               right={<Badge label={`Earns ${signed(o.contribution)}`} tone={o.contribution < 0 ? 'error' : 'success'} />}
               onPress={() => setOpen(expanded ? null : o.id)}
             />
